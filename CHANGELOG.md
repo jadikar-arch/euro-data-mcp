@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-05)
 
 - **Norway, Slovenia and Switzerland** (`no`, `si`, `ch`): Statistics Norway (`ssb_*`), the Statistical Office of the
   Republic of Slovenia (`sistat_*`) and the Swiss Federal Statistical Office's STAT-TAB (`bfs_*`) through the shared
