@@ -1,0 +1,37 @@
+{
+  "_comment": "Hand-written metadata for Slovenia sources, used to build the find_data map. English→Slovenian terms live in si.SYNONYMS; `headline` marks the most-asked tables (see eu/hints.json).",
+  "sources": {
+    "SiStat": "Slovenia only; ~4,900 tables with regional detail down to statistical region (12) and municipality (občina); English titles"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "SiStat": {
+      "05C4003S.px": "population inhabitants people municipality city age half-yearly",
+      "05C1002S.px": "population inhabitants people total age sex cohesion region half-yearly",
+      "05C2001S.px": "population inhabitants age sex statistical region half-yearly",
+      "0762013S.px": "unemployment rate unemployed jobless monthly seasonally adjusted labour force survey",
+      "0762003S.px": "unemployment rate employment rate activity rate labour force survey quarterly",
+      "H281S.px": "inflation consumer prices cpi annual monthly",
+      "0400608S.px": "inflation consumer prices cpi price index monthly",
+      "0400609S.px": "harmonised consumer prices hicp inflation monthly",
+      "0301910S.px": "gdp gross domestic product economy national accounts annual growth",
+      "0300230S.px": "gdp gross domestic product economy national accounts quarterly expenditure growth",
+      "H280S.px": "gdp gross domestic product per capita",
+      "0309250S.px": "gdp regional gross domestic product statistical regions",
+      "0701015S.px": "wages earnings salaries average monthly gross net pay",
+      "0701030S.px": "wages earnings salaries average monthly statistical region",
+      "0419001S.px": "house prices dwellings housing price index quarterly",
+      "05J1002S.px": "births live births fertility annual",
+      "05L1002S.px": "deaths mortality annual",
+      "05L4002S.px": "life expectancy age sex",
+      "05N1002S.px": "migration immigration emigration international net migration",
+      "0867206S.px": "poverty at risk of poverty rate age sex",
+      "2164430S.px": "tourism tourist arrivals overnight stays guest nights accommodation monthly",
+      "1817515S.px": "electricity prices households energy quarterly",
+      "2787702S.px": "greenhouse gas emissions co2 climate",
+      "1360105S.px": "crime criminal offences reported adults prosecutor"
+    }
+  }
+}

@@ -16,6 +16,9 @@ description: Start here for official European open data - which countries and so
 | `fi` | Finland | StatFin (Statistics Finland) tables | English titles | `skill://fi/SKILL.md` |
 | `ee` | Estonia | Statistics Estonia tables | English titles | `skill://ee/SKILL.md` |
 | `lv` | Latvia | CSB (Central Statistical Bureau) tables | English titles | `skill://lv/SKILL.md` |
+| `no` | Norway | SSB (Statistics Norway) tables | English titles, Norwegian place names | `skill://no/SKILL.md` |
+| `si` | Slovenia | SiStat (Statistical Office of the Republic of Slovenia) tables | English titles, Slovenian variable codes | `skill://si/SKILL.md` |
+| `ch` | Switzerland | BFS (Swiss Federal Statistical Office) STAT-TAB cubes | German titles and labels | `skill://ch/SKILL.md` |
 
 `country_guide()` (no argument) returns this list live. Every other EU/EEA country has harmonised
 Eurostat data (filter `geo=<code>`) and its national portals' datasets through

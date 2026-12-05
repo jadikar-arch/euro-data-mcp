@@ -15,6 +15,6 @@ from __future__ import annotations
 
 from types import ModuleType
 
-from . import de, ee, eu, fi, lv, nl, se
+from . import ch, de, ee, eu, fi, lv, nl, no, se, si
 
-COUNTRIES: list[ModuleType] = [eu, de, nl, se, fi, ee, lv]
+COUNTRIES: list[ModuleType] = [eu, de, nl, se, fi, ee, lv, no, si, ch]

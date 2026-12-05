@@ -64,19 +64,30 @@ STOPWORDS = set(
     "hungary ireland italy latvia lithuania luxembourg malta netherlands poland portugal romania "
     "slovakia slovenia spain sweden norway iceland liechtenstein switzerland turkey turkiye "
     "albania montenegro serbia macedonia ukraine moldova "
-    # Swedish, Finnish, Estonian and Latvian places: the city is a code picked later, not a topic
-    "stockholm gothenburg goteborg malmo uppsala helsinki espoo tampere vantaa oulu turku tallinn tartu "
-    "narva parnu riga daugavpils liepaja jelgava jurmala lapland sverige suomi eesti latvija "
-    # Dutch places: CBS tables are per topic, the municipality or province is a code picked later
-    "amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht "
-    "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
-    "limburg brabant overijssel zeeland holland "
-    # Swedish, Finnish, Estonian and Latvian filler words ('number of', 'and')
-    "och antal av för ja lukumaara maara ning arv un skaits "
+    # Countries in their own languages
+    "sverige suomi eesti latvija norge noreg slovenija schweiz suisse svizzera "
+    # Swedish, Finnish, Estonian, Latvian, Norwegian and Slovenian filler words ('number of', 'and', 'how many')
+    "och antal av för ja lukumaara maara ning arv un skaits og antall hvor mange hva koliko stevilo podatki "
     # Dutch
     "de het een en van op voor met naar over bij uit door zijn wat hoe hoeveel welke gegevens "
     "cijfers aantal".split()
 )
+# Cities and regions: in find_data and the national table searches the place is a code picked later, not a topic,
+# so they are stopwords there. data.europa.eu searches keep them ('Basel III', 'Amsterdam parking'): see TOPIC_STOPWORDS.
+PLACES = set(
+    # Swedish, Finnish, Estonian, Latvian, Norwegian, Slovenian and Swiss
+    "stockholm gothenburg goteborg malmo uppsala helsinki espoo tampere vantaa oulu turku tallinn tartu "
+    "narva parnu riga daugavpils liepaja jelgava jurmala lapland "
+    "oslo bergen trondheim stavanger drammen kristiansand tromso tromsø "
+    "ljubljana maribor celje kranj koper velenje ptuj "
+    "zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano "
+    # Dutch municipalities and provinces
+    "amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht "
+    "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
+    "limburg brabant overijssel zeeland holland".split()
+)
+TOPIC_STOPWORDS = frozenset(STOPWORDS)  # filler words and country names only
+STOPWORDS |= PLACES
 
 
 def fold(s: str) -> str:
@@ -180,12 +191,12 @@ COUNTRY_NAMES: dict[str, str] = {
             "PT": "portugal portuguese",
             "RO": "romania romanian",
             "SK": "slovakia slovak",
-            "SI": "slovenia slovenian",
+            "SI": "slovenia slovenian slovenija ljubljana maribor celje kranj koper velenje ptuj",
             "ES": "spain spanish",
             "SE": "sweden swedish sverige stockholm gothenburg goteborg malmo uppsala",
-            "NO": "norway norwegian",
+            "NO": "norway norwegian norge noreg oslo bergen trondheim stavanger drammen kristiansand tromso tromsø",
             "IS": "iceland icelandic",
-            "CH": "switzerland swiss",
+            "CH": "switzerland swiss schweiz suisse svizzera zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano",
         }.items()
         for name in names.split()
     },

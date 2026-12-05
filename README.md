@@ -15,11 +15,14 @@ sources. You ask in plain language; the assistant picks a dataset, gets the figu
 | 🇫🇮 **Finland** | StatFin (Statistics Finland) |
 | 🇪🇪 **Estonia** | Statistics Estonia |
 | 🇱🇻 **Latvia** | CSB (Central Statistical Bureau) |
+| 🇳🇴 **Norway** | SSB (Statistics Norway) |
+| 🇸🇮 **Slovenia** | SiStat (Statistical Office of the Republic of Slovenia) |
+| 🇨🇭 **Switzerland** | BFS (Swiss Federal Statistical Office), STAT-TAB |
 
 Ask *"which countries do you cover?"* to list them. Other EU/EEA countries are covered by Eurostat.
 
 Example questions: *"Compare unemployment in Germany, France and the Netherlands"*,
-*"What was German inflation last month?"*, *"How many people live in Amsterdam?"*, *"How did Parliament vote on 8 July?"*
+*"What was German inflation last month?"*, *"How many people live in Amsterdam?"*, *"Population of Bergen and Trondheim"*, *"How did Parliament vote on 8 July?"*
 
 > Independent open-source project (EUPL-1.2), not affiliated with the EU or any statistics office.
 > Data is passed on unchanged, with a `source:` link and licence in every answer.
@@ -108,5 +111,7 @@ the [European Parliament](https://data.europarl.europa.eu), [data.europa.eu](htt
 (CC BY 4.0 / Commission reuse policy), [Destatis](https://www.destatis.de) and
 [GovData](https://www.govdata.de) (Datenlizenz Deutschland or per-dataset licence) and
 [CBS](https://www.cbs.nl) (CC BY 4.0), [SCB](https://www.scb.se) (CC0),
-[Statistics Finland](https://stat.fi) (CC BY 4.0), [Statistics Estonia](https://stat.ee) (CC BY-SA 4.0) and the
-[Latvian Central Statistical Bureau](https://stat.gov.lv) (reuse with attribution, terms like CC BY 4.0).
+[Statistics Finland](https://stat.fi) (CC BY 4.0), [Statistics Estonia](https://stat.ee) (CC BY-SA 4.0), the
+[Latvian Central Statistical Bureau](https://stat.gov.lv) (reuse with attribution, terms like CC BY 4.0),
+[Statistics Norway](https://www.ssb.no) (CC BY 4.0), the [Statistical Office of the Republic of Slovenia](https://www.stat.si)
+(free reuse with attribution) and the [Swiss Federal Statistical Office](https://www.bfs.admin.ch) (open use, source required).

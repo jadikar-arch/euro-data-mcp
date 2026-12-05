@@ -1,4 +1,5 @@
-"""PxWeb v1: the statistics API used by Sweden, Finland, Estonia, Latvia and many other offices.
+"""PxWeb v1: the statistics API used by Sweden, Finland, Estonia, Latvia, Norway, Slovenia, Switzerland and many
+other offices.
 
 One `PxSource` describes a national database; `register(mcp, src)` adds its four tools
 `<prefix>_search`, `_describe`, `_codes` and `_data`, and `map_entries(src)` gives its find_data rows.
@@ -17,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from collections import deque
@@ -52,7 +54,10 @@ RATE_LIMIT_PAUSE = 61.0  # seconds every request of a source waits after the ser
 MAX_CELLS = 20_000  # refuse queries above this many values before asking the server
 WALK_CONCURRENCY = 4
 MAX_DEFAULT_MEASURES = 6  # a table with more measures than this needs a choice, not a dump of all of them
-MISSING = {"", ".", "..", "...", "-", "--", ":", "x", "xx"}  # PxWeb symbols for 'no value' (compared in lower case)
+MISSING = {"", ".", "..", "...", "-", "--", ":", "x", "xx", "z", "n"}  # PxWeb symbols for 'no value' (lower case)
+PERIOD_CODE = re.compile(r"^\d{4}(?:[A-Z]\d{1,2})?$")  # '2025', '2026M10', '2026Q3', '2026H2'
+# a value with a quality flag: '22 M' (Slovenia) or '7310( )' (Switzerland: a statistically uncertain value)
+FLAGGED = re.compile(r"^(-?\d[\d.,]*)(?:\s+([A-Za-z]{1,2})|\s*(\(\s*\)))$")
 PERIOD = re.compile(r"(\d{4}(?:[A-Za-z]\d{1,2})?)\s*[-–]\s*(\d{4}(?:[A-Za-z]\d{1,2})?)\s*\.?\s*$")
 TRANSIENT = re.compile(r"error (?:429|5\d\d)|unreachable|timed out|limiting requests")
 
@@ -61,8 +66,21 @@ def never(_: str) -> bool:
     return False
 
 
+def period_key(code: str) -> tuple[int, str, int, str]:
+    """Sort key for period codes: '2026M9' before '2026M10' (a plain string sort puts M10 first).
+    Codes that are not periods sort by their text, before the periods."""
+    m = re.match(r"^(\d{4})(?:([A-Za-z])(\d{1,2}))?$", code)
+    if not m:
+        return (0, "", 0, code)
+    return (int(m.group(1)), (m.group(2) or "").upper(), int(m.group(3) or 0), code)
+
+
 def no_note(_: str) -> str:
     return ""
+
+
+def as_given(table_id: str) -> str:
+    return table_id
 
 
 @dataclass(frozen=True)
@@ -81,7 +99,22 @@ class PxSource:
     per_minute: int = 0  # at most this many requests in any 60 seconds (0 = no cap)
     listing: bool = False  # GET <base>?query=*&filter=* lists every table in one request
     archive: Callable[[str], bool] = never  # table id → it sits in an archive of discontinued tables
+    hidden: Callable[[str], bool] = never  # table id → not a statistics table (Slovenia's 'AA…' test matrices)
     note: Callable[[str], str] = no_note  # table id → a caveat printed with its data (e.g. Sweden's CKM rounding)
+    # listing item → table id, when it is not '<path>/<id>' (Norway: the number at the start of the title)
+    table_of: Callable[[dict[str, Any]], str] | None = None
+    # listing item → topic path (the one-request listing has folder codes only)
+    topic: Callable[[dict[str, Any]], str] | None = None
+    # table title → discontinued ('(closed series)' in Norway's titles)
+    closed: Callable[[str], bool] = never
+    # a table id as the user typed it → as the catalogue has it ('7459' → '07459')
+    fix_id: Callable[[str], str] = as_given
+    # the office's cell symbols → meaning ('z' → 'confidential'), printed with every answer that contains them
+    symbols: dict[str, str] = field(default_factory=dict)
+    # symbols that are a value, not a gap ('-' = nil in Norway and Slovenia): printed in the table, not omitted
+    kept: tuple[str, ...] = ()
+    # variable codes that hold the period when the server flags no time variable (Switzerland: 'Jahr')
+    time_codes: tuple[str, ...] = ()
 
 
 # ---- requests ---------------------------------------------------------------------------
@@ -168,7 +201,7 @@ def read_cache(src: PxSource, max_age: float = CATALOG_TTL) -> list[dict[str, st
         if time.time() - path.stat().st_mtime > max_age:
             return None
         rows = json.loads(path.read_text("utf-8"))
-        return finish([{k: r[k] for k in KEYS} for r in rows]) or None
+        return finish([{k: r[k] for k in KEYS} for r in rows if not src.hidden(r["id"])]) or None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -189,13 +222,13 @@ def row(src: PxSource, tid: str, title: str, path: str, updated: str) -> dict[st
         "title": title,
         "path": path,
         "updated": updated[:10],
-        "archived": "1" if src.archive(tid) else "",
+        "archived": "1" if src.archive(tid) or src.closed(title) else "",
     }
 
 
 async def list_all(src: PxSource) -> list[dict[str, str]] | None:
     """Every table from the server's search endpoint in one request (None when it does not offer one).
-    It gives folder codes, not folder names, so rows have no topic path."""
+    It gives folder codes, not folder names, so rows have no topic path unless the source's `topic` names them."""
     try:
         data = await call(src, "", params={"query": "*", "filter": "*"}, patient=True)
     except UserError as e:
@@ -203,12 +236,14 @@ async def list_all(src: PxSource) -> list[dict[str, str]] | None:
         return None
     if not isinstance(data, list) or len(data) < 20:
         return None
-    rows = []
+    rows: dict[str, dict[str, str]] = {}
     for it in data:
         if isinstance(it, dict) and it.get("id") and it.get("title"):
-            tid = f"{(it.get('path') or '').strip('/')}/{it['id']}".strip("/")
-            rows.append(row(src, tid, str(it["title"]).strip(), "", str(it.get("published") or "")))
-    return rows or None
+            tid = src.table_of(it) if src.table_of else f"{(it.get('path') or '').strip('/')}/{it['id']}".strip("/")
+            if tid not in rows and not src.hidden(tid):  # a table listed under several folders is one table
+                topic = src.topic(it) if src.topic else ""
+                rows[tid] = row(src, tid, str(it["title"]).strip(), topic, str(it.get("published") or ""))
+    return list(rows.values()) or None
 
 
 async def walk_folders(src: PxSource) -> list[dict[str, str]]:
@@ -228,11 +263,18 @@ async def walk_folders(src: PxSource) -> list[dict[str, str]]:
                 return
         subs = []
         for n in nodes if isinstance(nodes, list) else []:
+            if n.get("dbid") and not n.get("id"):  # a server whose root lists databases (Switzerland: one per cube)
+                n = {"id": n["dbid"], "type": "l", "text": n.get("text") or n["dbid"]}
             if not n.get("id"):
                 continue
             nid, text = f"{path}/{n['id']}" if path else n["id"], (n.get("text") or n["id"]).strip()
             if n.get("type") == "t":
-                tables[nid] = row(src, nid, text, " > ".join(trail), n.get("updated") or "")
+                item = {"id": n["id"], "path": path, "title": text}
+                tid = src.table_of(item) if src.table_of else nid  # the same id as the one-request listing gives
+                if tid in tables or src.hidden(tid):  # a table in several folders is one table
+                    continue
+                where = src.topic(item) if src.topic else " > ".join(trail)
+                tables[tid] = row(src, tid, text, where, n.get("updated") or "")
             elif n.get("type") == "l":
                 subs.append((nid, [*trail, text]))
         await asyncio.gather(*(walk(p, t) for p, t in subs))
@@ -344,7 +386,7 @@ def stem(path: str) -> str:
 async def resolve(src: PxSource, table_id: str) -> dict[str, str]:
     """The catalogue row of a table id: the full path, or its last segment alone when that is
     unambiguous; case and a trailing '.px' do not matter."""
-    tid = (table_id or "").strip().strip("/")
+    tid = src.fix_id((table_id or "").strip().strip("/"))
     if not tid:
         raise UserError(f"table_id is required. Use {src.prefix}_search or find_data to find one.")
     rows = await catalog(src)
@@ -403,6 +445,11 @@ async def table_meta(src: PxSource, tid: str) -> dict[str, Any]:
                     "contents": v["code"].lower() == "contentscode",
                 }
             )
+        if not any(v["time"] for v in out):  # some servers flag no time variable: recognise it by code and values
+            for v in out:
+                if v["code"] in src.time_codes and v["values"] and all(PERIOD_CODE.match(x) for x in v["values"]):
+                    v["time"] = v["inferred"] = True
+                    break
         return {"title": (data.get("title") or tid).strip(), "vars": out}
 
     return await META.get((src.prefix, tid), load)
@@ -450,6 +497,11 @@ def pick_values(src: PxSource, var: dict[str, Any], wanted: list[str]) -> list[s
     return list(dict.fromkeys(out))
 
 
+def heading(t: dict[str, str], title: str) -> str:
+    """'07459: Population, …': the table id, then its title, unless the title already starts with that id."""
+    return title if title.startswith(f"{t['short']}:") else f"{t['short']}: {title}"
+
+
 def span(var: dict[str, Any]) -> str:
     vals = var["values"]
     return f"{vals[0]}…{vals[-1]}" if len(vals) > 3 else ", ".join(vals)
@@ -463,7 +515,8 @@ def examples(var: dict[str, Any], n: int = 3) -> str:
 # ---- search -----------------------------------------------------------------------------
 
 
-# Words people use for what the tables call something else (all four offices publish English titles).
+# Words people use for what the tables call something else, in English titles (Switzerland's German titles are
+# reached through its term list).
 COMMON: dict[str, tuple[str, ...]] = {
     "cpi": ("consumer price",),
     "hicp": ("harmonised", "harmonized"),
@@ -524,11 +577,13 @@ def rank(rows: list[dict[str, str]], groups: list[list[str]]) -> tuple[list[dict
     """(tables, partial). Best first: groups found in the title, then in the folder trail (the topic),
     then anywhere (title, trail, id), then titles that start with the words ('Population by…' before
     '…whole population'), then most recently updated. When any table matches every word, only those are
-    returned; otherwise the tables matching some words, with partial=True."""
+    returned; otherwise the tables matching some words, with partial=True. Partial matches count each word by
+    how rare it is, so 'unemployment rate' puts unemployment tables before the many 'interest rates' tables."""
     pats = patterns(groups)
+    weight = [1.0] * len(pats)
 
-    def hits(text: str) -> int:
-        return sum(bool(p.search(text)) for p in pats)
+    def hits(text: str) -> float:
+        return sum(w for p, w in zip(pats, weight, strict=True) if p.search(text))
 
     def late(title: str) -> int:
         """Words before the first query word in the title (0 = it starts with it)."""
@@ -543,6 +598,12 @@ def rank(rows: list[dict[str, str]], groups: list[list[str]]) -> tuple[list[dict
             title = fold(r["title"])
             scored.append((-hits(title), -hits(fold(r["path"])), -anywhere, late(title), r))
     full = [t for t in scored if -t[2] == len(pats)]
+    if not full and len(pats) > 1:  # rescore with rare words counting more (idf over the whole catalogue)
+        df = [sum(1 for r in rows if p.search(r["hay"])) for p in pats]
+        weight[:] = [math.log((len(rows) + 1) / (d + 1)) + 1 for d in df]
+        scored = [
+            (-hits(fold(r["title"])), -hits(fold(r["path"])), -hits(r["hay"]), t[3], r) for t in scored for r in [t[-1]]
+        ]
     chosen = full or scored
     chosen.sort(key=lambda t: t[:4])
     return [t[-1] for t in chosen], not full and bool(scored)
@@ -582,9 +643,10 @@ def register(mcp: FastMCP, src: PxSource) -> None:
     async def describe(table_id: str) -> str:
         t = await resolve(src, table_id)
         m = await table_meta(src, t["id"])
-        out = [f"{t['short']}: {m['title']}"]
+        out = [heading(t, m["title"])]
         if t["archived"]:
-            out.append("status: discontinued (archive folder); prefer a current table")
+            why = "closed series" if src.closed(t["title"]) else "archive folder"
+            out.append(f"status: discontinued ({why}); prefer a current table")
         if t["updated"]:
             out.append(f"updated: {t['updated']}")
         if caveat := src.note(t["id"]):
@@ -665,7 +727,12 @@ def register(mcp: FastMCP, src: PxSource) -> None:
                 sel, n = {"filter": "item", "values": chosen[v["code"]]}, len(chosen[v["code"]])
             elif v["time"]:
                 n = max(1, min(last_n or 1, len(v["values"])))
-                sel = {"filter": "top", "values": [str(n)]}
+                # 'top' needs a time variable the server knows; an inferred one gets its newest periods by name
+                sel = (
+                    {"filter": "item", "values": sorted(v["values"], key=period_key)[-n:]}
+                    if v.get("inferred")
+                    else {"filter": "top", "values": [str(n)]}
+                )
             elif len(v["values"]) == 1 or (v["contents"] and len(v["values"]) <= MAX_DEFAULT_MEASURES):
                 sel, n = {"filter": "item", "values": list(v["values"])}, len(v["values"])
             elif v["elim"]:
@@ -707,22 +774,36 @@ def register(mcp: FastMCP, src: PxSource) -> None:
             elif len(sent) == len(measures):  # servers that name the column after the table, not the measure
                 labels = [names[c] for c in sent]
         show_measure = contents_var is not None or len(measures) > 1
-        time_at = next((i for i, c in enumerate(dims) if c.get("type") == "t"), None)
+        time_code = time_var["code"] if time_var else None
+        time_at = next((i for i, c in enumerate(dims) if c.get("type") == "t" or c.get("code") == time_code), None)
 
-        table, empty = [], {}
-        for rec in sorted(rows, key=lambda r: r["key"][time_at] if time_at is not None else "", reverse=True):
+        table, empty, flags = [], {}, set()
+        for rec in sorted(
+            rows, key=lambda r: period_key(r["key"][time_at]) if time_at is not None else (), reverse=True
+        ):
             head = [by_var.get(c.get("code"), {}).get(k, k) for c, k in zip(dims, rec["key"], strict=False)]
             for label, v in zip(labels, rec["values"], strict=False):
-                if v is None or str(v).strip().lower() in MISSING:
-                    empty[str(v or "empty")] = empty.get(str(v or "empty"), 0) + 1
+                text = "" if v is None else str(v).strip()
+                if text in src.kept:  # a symbol that is a value ('-' = nil): shown, explained below the table
+                    flags.add(text)
+                elif text.lower() in MISSING or text in src.symbols:
+                    empty[text or "empty"] = empty.get(text or "empty", 0) + 1
                     continue
-                table.append([*head, *([label] if show_measure else []), str(v)])
+                if (flagged := FLAGGED.match(text)) and (flag := flagged.group(2) or "( )") in src.symbols:
+                    # '22 M' would read as 22 million: print the flag apart and explain it below the table;
+                    # a bracket flag is printed the way the office prints it, '(7310)'
+                    number = flagged.group(1)
+                    text = f"({number})" if flag == "( )" else f"{number} ({flag})"
+                    flags.add(flag)
+                table.append([*head, *([label] if show_measure else []), text])
         names_ = [c.get("text") or c.get("code") for c in dims]
-        out = [f"{t['short']}: {m['title']}"]
+        out = [heading(t, m["title"])]
         if t["updated"]:
             out.append(f"updated: {t['updated']}")
         if not table:
             out.append("No values for these filters." + (f" Empty cells: {empty}" if empty else ""))
+            if meanings := [f"{k} = {src.symbols[k]}" for k in empty if k in src.symbols]:
+                out.append(f"# symbols ({src.agency}): " + "; ".join(meanings))
             return "\n".join(out)
         shown = table[:limit]
         out += compact_table([*names_, *(["measure"] if show_measure else []), "value"], shown)
@@ -730,6 +811,8 @@ def register(mcp: FastMCP, src: PxSource) -> None:
             out.append(f"# truncated: {limit} of {len(table)} values; narrow filters or raise limit")
         if empty:
             out.append(f"# omitted empty cells: {empty}")
+        if meanings := [f"{k} = {src.symbols[k]}" for k in [*sorted(flags), *empty] if k in src.symbols]:
+            out.append(f"# symbols ({src.agency}): " + "; ".join(dict.fromkeys(meanings)))
         if omitted:
             out.append(
                 "# omitted variables use the server default (normally the total): "

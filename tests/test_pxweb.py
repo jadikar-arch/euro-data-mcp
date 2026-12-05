@@ -1,4 +1,4 @@
-"""Offline tests for the shared PxWeb connector and the four countries built on it (se, fi, ee, lv)."""
+"""Offline tests for the shared PxWeb connector and the countries built on it (se, fi, ee, lv, no, si, ch)."""
 
 from __future__ import annotations
 
@@ -536,7 +536,30 @@ async def test_map_entries_have_period_updated_call_and_headline_marker(fake):
     assert pxweb.period_of("Population 1990-2025") == "1990–2025" and pxweb.period_of("No range here") == ""
 
 
-# ---- the four countries -----------------------------------------------------------------
+def test_partial_matches_put_the_rare_word_first_so_unemployment_rate_is_not_interest_rates():
+    rows = pxweb.finish(
+        [
+            {
+                "id": f"IR{i}",
+                "title": f"Interest rates on loans {i}",
+                "path": "",
+                "updated": "2026-11-27",
+                "archived": "",
+            }
+            for i in range(6)
+        ]
+        + [
+            {"id": "LFS", "title": "Labour force, unemployment", "path": "", "updated": "2026-11-25", "archived": ""},
+            {"id": "BIRTH", "title": "Births", "path": "", "updated": "2026-01-01", "archived": ""},
+        ]
+    )
+    hits, partial = pxweb.rank(rows, pxweb.query_groups(SRC, "unemployment rate"))
+    assert partial and hits[0]["id"] == "LFS" and len(hits) == 7
+    hits, partial = pxweb.rank(rows, pxweb.query_groups(SRC, "interest rates"))  # full matches keep their order
+    assert not partial and [r["id"] for r in hits][:2] == ["IR0", "IR1"]
+
+
+# ---- the countries ----------------------------------------------------------------------
 
 PAGES = {
     "se": (
@@ -549,11 +572,25 @@ PAGES = {
         "https://andmed.stat.ee/en/stat/rahvastik__rahvastikunaitajad-ja-koosseis__rahvaarv-ja-rahvastiku-koosseis/RV0240.PX",
     ),
     "lv": ("POP/IR/IRS/IRS010", "https://data.stat.gov.lv/pxweb/en/OSP_PUB/START__POP__IR__IRS/IRS010/"),
+    "no": ("07459", "https://www.ssb.no/en/statbank/table/07459"),
+    "si": ("05C4003S.px", "https://pxweb.stat.si/SiStatData/pxweb/en/Data/-/05C4003S.px"),
+    "ch": (
+        "px-x-0102010000_101/px-x-0102010000_101.px",
+        "https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0102010000_101/px-x-0102010000_101/px-x-0102010000_101.px",
+    ),
 }
-LICENCES = {"se": "CC0 1.0", "fi": "CC BY 4.0", "ee": "CC BY-SA 4.0", "lv": "CC BY 4.0"}
+LICENCES = {
+    "se": "CC0 1.0",
+    "fi": "CC BY 4.0",
+    "ee": "CC BY-SA 4.0",
+    "lv": "CC BY 4.0",
+    "no": "CC BY 4.0",
+    "si": "Statistical Office of the Republic of Slovenia (SURS)",
+    "ch": "Must provide the source: Swiss Federal Statistical Office (BFS)",
+}
 
 
-@pytest.mark.parametrize("cc", ["se", "fi", "ee", "lv"])
+@pytest.mark.parametrize("cc", ["se", "fi", "ee", "lv", "no", "si", "ch"])
 def test_each_country_is_wired_to_its_office(cc):
     import importlib
 
@@ -562,7 +599,8 @@ def test_each_country_is_wired_to_its_office(cc):
     table, url = PAGES[cc]
     assert src.page(table) == url
     assert LICENCES[cc] in src.licence
-    assert src.base.startswith("https://") and "/en/" in src.base  # English titles
+    # English titles, except Switzerland: most of its cubes exist in German only
+    assert src.base.startswith("https://") and ("/en/" in src.base or (cc == "ch" and src.base.endswith("/v1/de")))
     assert pkg.CODE == cc and src.name in pkg.HINTS["sources"] and src.name in pkg.map_builders()
     assert pkg.HINTS["headline"][src.name], "the most-asked tables must be marked headline"
     assert all(len(v) >= 1 for v in pkg.SYNONYMS.values())
@@ -626,9 +664,307 @@ async def test_a_table_caveat_is_printed_with_describe_and_data(fake):
     assert "note:" not in await call(mcp, "tst_describe", table_id="UN01")
 
 
+SSB_LISTING = [  # Norway: menu ids, one table in several folders, closed series marked in the title
+    {
+        "id": "NY3026",
+        "path": "/be/be01/folkemengde/SBMENU6924",
+        "title": "07459: Population, by sex and one-year age groups  (M) 1986 - 2026",
+        "published": "2026-02-25T08:00:00",
+    },
+    {
+        "id": "NY3026",
+        "path": "/in/in03/folkemengde/SBMENU6924",
+        "title": "07459: Population, by sex and one-year age groups  (M) 1986 - 2026",
+        "published": "2026-02-25T08:00:00",
+    },
+    {
+        "id": "KPI1",
+        "path": "/pp/pp01/kpi/SBMENU1",
+        "title": "03013: Consumer Price Index, by consumption group (2015=100) (closed series) 1979M01 - 2025M12",
+        "published": "2026-01-09T08:00:00",
+    },
+    {
+        "id": "OV1",
+        "path": "/tr04/x/SBMENU2",
+        "title": "14162: Guest nights, by type of accommodation and country of residence (C) 2016M01 - 2026M10",
+        "published": "2026-12-03T08:00:00",
+    },
+] + [
+    {"id": f"F{i}", "path": "/al/al03", "title": f"{20000 + i}: Filler table {i} 2000 - 2025", "published": ""}
+    for i in range(20)
+]
+
+
+async def test_norway_lists_tables_by_number_once_with_topic_regions_and_closed_series():
+    from europa_mcp.countries.no.source import SRC as NO
+
+    src = PxSource(**{**NO.__dict__, "base": BASE, "min_interval": 0.0, "per_minute": 0})
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    pxweb._loading.clear()
+    meta = {
+        "title": "07459: Population, by region, sex, age, contents and year",
+        "variables": TABLES["EMP/UN01"]["variables"],
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(url__startswith=BASE + "?").mock(return_value=httpx.Response(200, json=SSB_LISTING))
+        mock.get(BASE + "/07459").mock(return_value=httpx.Response(200, json=meta))
+        rows = {r["id"]: r for r in await pxweb.catalog(src)}
+        assert len(rows) == 23 and "07459" in rows  # the table number, once, though it sits in two folders
+        assert rows["07459"]["path"] == "Population > by region: municipality" and not rows["07459"]["archived"]
+        assert rows["14162"]["path"] == "Transport and tourism > by region: county"
+        assert rows["03013"]["archived"] == "1"  # '(closed series)' in the title
+        mcp = FastMCP("t")
+        pxweb.register(mcp, src)
+        out = await call(mcp, "ssb_describe", table_id="7459")  # the leading zero may be left out
+        assert out.startswith("07459: Population, by region")  # the number is not printed twice
+        assert [e["id"] for e in await pxweb.map_entries(src)].count("03013") == 0
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    assert NO.per_minute <= 40 and NO.listing  # SSB: x-ratelimit-policy 40;w=60s
+
+
+def test_slovenia_topics_come_from_the_table_code_and_the_test_matrix_is_hidden():
+    from europa_mcp.countries.si.source import SRC as SI
+
+    assert SI.topic({"id": "05C4003S.px", "path": ""}) == "Population, census and housing"
+    assert (
+        SI.topic({"id": "0400608S.px"}) == "Prices and inflation" and SI.topic({"id": "H281S.px"}) == "Key indicators"
+    )
+    assert SI.topic({"id": "99X.px"}) == ""
+    assert SI.listing and SI.kept == ("-",)
+    # a test matrix is not a discontinued table: it is left out of the catalogue, not marked archived
+    assert SI.hidden("AA00001S.px") and not SI.hidden("05C4003S.px") and not SI.archive("AA00001S.px")
+
+
+async def test_hidden_tables_are_left_out_of_the_listing_and_the_saved_catalogue():
+    src = PxSource(**{**SRC.__dict__, "prefix": "hid", "listing": True, "hidden": lambda t: t.startswith("AA")})
+    listing = [{"id": f"T{i:02}.px", "path": "", "title": f"Table {i}", "published": "2026-01-01"} for i in range(25)]
+    listing.append({"id": "AA00001S.px", "path": "", "title": "Test matrix", "published": "2026-01-01"})
+    pxweb.CATALOG.clear()
+    pxweb._loading.clear()
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(url__startswith=BASE + "?").mock(return_value=httpx.Response(200, json=listing))
+        rows = await pxweb.catalog(src)
+    assert len(rows) == 25 and not any(r["id"].startswith("AA") for r in rows)
+    from europa_mcp.common import cache_dir
+
+    saved = [{**r, "id": "AA9.px"} for r in rows[:1]] + rows[1:]  # a catalogue saved before the rule
+    (cache_dir() / "pxweb-hid.json").write_text(json.dumps(saved), "utf-8")
+    assert [r["id"] for r in pxweb.read_cache(src)] == [r["id"] for r in rows[1:]]
+    pxweb.CATALOG.clear()
+
+
+async def test_a_folder_walk_keys_tables_like_the_listing_and_keeps_a_table_in_two_folders_once():
+    """Norway's listing can fail: the walk then names tables by number too, so ssb_describe('07459') and the
+    headline hints still match, and a table that sits in two folders is one row."""
+    from europa_mcp.countries.no.source import SRC as NO
+
+    src = PxSource(**{**NO.__dict__, "prefix": "ssbw", "base": BASE, "listing": False, "min_interval": 0.0})
+    title = "07459: Population, by sex and one-year age groups (M) 1986 - 2026"
+    pxweb.CATALOG.clear()
+    pxweb._loading.clear()
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(BASE).mock(
+            return_value=httpx.Response(
+                200,
+                json=[
+                    {"id": "be", "type": "l", "text": "Population"},
+                    {"id": "in", "type": "l", "text": "Immigration"},
+                ],
+            )
+        )
+        for folder in ("be", "in"):
+            mock.get(f"{BASE}/{folder}").mock(
+                return_value=httpx.Response(200, json=[{"id": "07459", "type": "t", "text": title}])
+            )
+        rows = await pxweb.walk_folders(src)
+    assert [r["id"] for r in rows] == ["07459"]
+    assert rows[0]["path"] == "Population > by region: municipality"
+
+
+def test_periods_sort_by_number_so_month_ten_comes_after_month_nine():
+    months = [f"2025M{m}" for m in range(1, 13)]
+    assert sorted(months, key=pxweb.period_key)[-2:] == ["2025M11", "2025M12"]
+    assert sorted(["2027Q1", "2026Q4", "2026Q3"], key=pxweb.period_key) == ["2026Q3", "2026Q4", "2027Q1"]
+    assert sorted(["2025", "2024", "2026"], key=pxweb.period_key) == ["2024", "2025", "2026"]
+
+
+async def test_an_inferred_month_variable_asks_for_the_newest_months_and_nil_is_a_value():
+    """One-digit months: the newest two of 2025M1…2025M12 are M11 and M12 (not M8, M9), and the answer lists the
+    newest first. '-' (nil) is kept in the table as a value and explained, not dropped as a gap."""
+    src = PxSource(
+        **{
+            **SRC.__dict__,
+            "prefix": "mon",
+            "time_codes": ("Monat",),
+            "symbols": {"-": "nil", "..": "not available"},
+            "kept": ("-",),
+        }
+    )
+    months = [f"2025M{m}" for m in range(1, 13)]
+    meta = {
+        "title": "Guest nights",
+        "variables": [
+            {"code": "R", "text": "region", "values": ["1", "2"], "valueTexts": ["East", "West"]},
+            {"code": "Monat", "text": "Monat", "values": months, "valueTexts": months},
+        ],
+    }
+    answer = {
+        "columns": [
+            {"code": "R", "text": "region", "type": "d"},
+            {"code": "Monat", "text": "Monat", "type": "d"},
+            {"code": "N", "text": "Guest nights", "type": "c"},
+        ],
+        "data": [
+            {"key": ["1", "2025M11"], "values": ["5"]},
+            {"key": ["1", "2025M12"], "values": ["7"]},
+            {"key": ["2", "2025M12"], "values": ["-"]},
+            {"key": ["2", "2025M11"], "values": [".."]},
+        ],
+    }
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    pxweb._loading.clear()
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(BASE).mock(return_value=httpx.Response(200, json=[{"id": "G1", "type": "t", "text": "Guest nights"}]))
+        mock.get(BASE + "/G1").mock(return_value=httpx.Response(200, json=meta))
+        post = mock.post(BASE + "/G1").mock(return_value=httpx.Response(200, json=answer))
+        mcp = FastMCP("t")
+        pxweb.register(mcp, src)
+        out = await call(mcp, "mon_data", table_id="G1", filters={"R": ["*"]}, last_n=2)
+        sent = json.loads(post.calls.last.request.content)
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    month = next(q for q in sent["query"] if q["code"] == "Monat")
+    assert month["selection"] == {"filter": "item", "values": ["2025M11", "2025M12"]}
+    assert out.index("2025M12") < out.index("2025M11")  # newest first
+    assert "West|2025M12|-" in out and "# omitted empty cells: {'..': 1}" in out
+    assert "- = nil" in out and ".. = not available" in out
+
+
+async def test_quality_flags_are_printed_apart_and_every_symbol_is_explained():
+    """Slovenia: '22 M' is 22, a less reliable estimate (not 22 million); 'N' and 'z' cells are not values."""
+    src = PxSource(
+        **{
+            **SRC.__dict__,
+            "prefix": "sym",
+            "symbols": {"M": "less reliable estimate, use with caution", "N": "too unreliable", "z": "confidential"},
+        }
+    )
+    meta = {
+        "title": "Unemployed",
+        "variables": [
+            {
+                "code": "R",
+                "text": "region",
+                "values": ["1", "2", "3", "4"],
+                "valueTexts": ["East", "West", "North", "South"],
+            },
+            {"code": "Q", "text": "quarter", "values": ["2026Q2"], "valueTexts": ["2026Q2"], "time": True},
+        ],
+    }
+    answer = {
+        "columns": [
+            {"code": "R", "text": "region", "type": "d"},
+            {"code": "Q", "text": "quarter", "type": "t"},
+            {"code": "Unemployed", "text": "Unemployed", "type": "c"},
+        ],
+        "data": [
+            {"key": ["1", "2026Q2"], "values": ["22 M"]},
+            {"key": ["2", "2026Q2"], "values": ["4.6 M"]},
+            {"key": ["3", "2026Q2"], "values": ["N"]},
+            {"key": ["4", "2026Q2"], "values": ["z"]},
+        ],
+    }
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    pxweb._loading.clear()
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(BASE + "/U1").mock(return_value=httpx.Response(200, json=meta))
+        root = [{"id": "U1", "type": "t", "text": "Unemployed", "updated": "2026-09-09T00:00:00"}]
+        mock.get(BASE).mock(return_value=httpx.Response(200, json=root))
+        mock.post(BASE + "/U1").mock(return_value=httpx.Response(200, json=answer))
+        mcp = FastMCP("t")
+        pxweb.register(mcp, src)
+        out = await call(mcp, "sym_data", table_id="U1", filters={"R": ["*"]})
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    assert "East|22 (M)" in out and "West|4.6 (M)" in out and "22 M" not in out
+    assert "# omitted empty cells: {'N': 1, 'z': 1}" in out
+    assert (
+        "# symbols (Statistics Testland): M = less reliable estimate, use with caution; N = too unreliable; z = confidential"
+        in out
+    )
+    assert pxweb.FLAGGED.match("12.2 M") and not pxweb.FLAGGED.match("2026M10") and not pxweb.FLAGGED.match("M 12")
+
+
 def test_sweden_warns_about_the_cell_key_method_only_on_ckm_tables():
     from europa_mcp.countries.se.source import SRC as SE
 
     assert "randomly adjusted by up to ±3" in SE.note("BE/BE0101/BE0101A/BefolkManadCKM")
     assert "totals may not equal" in SE.note("BE/BE0101/BE0101H/FoddaKCKM")
     assert SE.note("BE/BE0101/BE0101A/BefolkningNy") == ""
+
+
+async def test_switzerland_walks_one_database_per_cube_and_finds_the_unflagged_year():
+    """The Swiss root lists databases ({'dbid'}), each holding one cube, and its cubes flag no time variable:
+    'Jahr' is recognised by code and values, and the newest years are asked for by name. '1620020( )' is an
+    uncertain value, printed '(1620020)'; 'X' is withheld."""
+    from europa_mcp.countries.ch.source import SRC as CH
+    from europa_mcp.countries.ch.source import page as ch_page
+
+    src = PxSource(**{**CH.__dict__, "prefix": "chx", "base": BASE, "min_interval": 0.0, "per_minute": 0})
+    db, cube = "px-x-0103010000_101", "px-x-0103010000_101.px"
+    meta = {
+        "title": "Ständige Wohnbevölkerung nach Kanton und Jahr",
+        "variables": [
+            {"code": "Kanton", "text": "Kanton", "values": ["0", "1"], "valueTexts": ["Schweiz", "Zürich"]},
+            {
+                "code": "Jahr",
+                "text": "Jahr",
+                "values": ["2023", "2024", "2025"],
+                "valueTexts": ["2023", "2024", "2025"],
+            },
+        ],
+    }
+    answer = {
+        "columns": [
+            {"code": "Kanton", "text": "Kanton", "type": "d"},
+            {"code": "Jahr", "text": "Jahr", "type": "d"},
+            {"code": "Wohnbev", "text": "Ständige Wohnbevölkerung", "type": "c"},
+        ],
+        "data": [
+            {"key": ["1", "2024"], "values": ["1620020( )"]},
+            {"key": ["1", "2025"], "values": ["1641113"]},
+            {"key": ["0", "2025"], "values": ["X"]},
+        ],
+    }
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    pxweb._loading.clear()
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(BASE).mock(return_value=httpx.Response(200, json=[{"dbid": db, "text": db}]))
+        mock.get(f"{BASE}/{db}").mock(
+            return_value=httpx.Response(
+                200, json=[{"id": cube, "type": "t", "text": meta["title"], "updated": "2026-08-27T09:00:00"}]
+            )
+        )
+        mock.get(f"{BASE}/{db}/{cube}").mock(return_value=httpx.Response(200, json=meta))
+        post = mock.post(f"{BASE}/{db}/{cube}").mock(return_value=httpx.Response(200, json=answer))
+        rows = await pxweb.walk_folders(src)
+        mcp = FastMCP("t")
+        pxweb.register(mcp, src)
+        described = await call(mcp, "chx_describe", table_id="0103010000_101")
+        out = await call(mcp, "chx_data", table_id=cube, filters={"Kanton": ["1"]}, last_n=2)
+        sent = json.loads(post.calls.last.request.content)
+    pxweb.CATALOG.clear()
+    pxweb.META.clear()
+    assert [(r["id"], r["path"]) for r in rows] == [(f"{db}/{cube}", "Population")]
+    assert "Jahr" in described and "2023" in described and "2025" in described
+    year = next(q for q in sent["query"] if q["code"] == "Jahr")
+    assert year["selection"] == {"filter": "item", "values": ["2024", "2025"]}
+    assert "1641113" in out and "|(1620020)" in out and "( )" not in out.split("# symbols")[0]
+    assert "# omitted empty cells: {'X': 1}" in out
+    assert "( ) = statistically uncertain value" in out and "X = not given for data protection reasons" in out
+    assert ch_page(f"{db}/{cube}") == f"https://www.pxweb.bfs.admin.ch/pxweb/de/{db}/{db}/{cube}"

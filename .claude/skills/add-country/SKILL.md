@@ -27,6 +27,12 @@ do not write tool code: copy `countries/lv/` (a `source.py` with one `PxSource`,
 folders. Probe the rate limit (a 429 with `Retry-After` means a cap) and the licence on the office's own page, then
 continue at step 3. Everything else (search, describe, codes, data, map rows, size and measure checks) is in
 `europa_mcp/pxweb.py`.
+Hooks for offices that differ (see `no`, `si`, `ch`): `table_of` (table id from a listing item, e.g. the number in
+Norway's titles), `topic` (topic from the id when the listing has folder codes only), `closed` (discontinued by title),
+`fix_id` (ids as users type them), `symbols` (cell symbols and quality flags with their meaning, from the office's own
+page), `kept` (symbols that are a value, such as `-` = nil, printed instead of omitted), `hidden` (tables that are not
+statistics, left out of the catalogue) and `time_codes` (time variable by code when the server flags none). Probe the
+cell symbols on real data.
 
 ## 1. Find and probe the APIs (no code yet)
 
