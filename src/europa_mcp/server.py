@@ -263,13 +263,17 @@ def language_words() -> dict[str, set[str]]:
 
 
 def scope_order(rows: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
-    """Order for a question. A country the question names comes first. Then the sources that cover every
+    """Order for a question. A country the question names comes first; when it names two or more, it is a
+    comparison and the EU sources (one comparable table) come first, then those countries' own. Then the sources that cover every
     country (Eurostat and the other EU sources) together with the countries whose language the question is
     written in, by relevance. The other countries' national sources come last: a neutral question ('life
     expectancy') is best answered by the comparable EU table, and four national tables must not push it out.
     Stable, so the relevance order inside each group is kept."""
     named, written = pointed_at(query)
-    level = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {})) | written
+    eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
+    if len(countries_in(query)) >= 2:  # a comparison: one comparable EU table first, then each country's own
+        return sorted(rows, key=lambda r: 0 if r["source"] in eu else 1 if r["source"] in named else 2)
+    level = eu | written
     return sorted(rows, key=lambda r: 0 if r["source"] in named else 1 if r["source"] in level else 2)
 
 

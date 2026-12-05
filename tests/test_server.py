@@ -207,3 +207,31 @@ def test_place_names_are_dropped_from_table_searches_but_kept_in_data_europa_sea
     assert not {"basel", "bern", "amsterdam", "bergen"} & TOPIC_STOPWORDS and "norway" in TOPIC_STOPWORDS
     rows = [{"title": "Basel III capital requirements"}, {"title": "Capital expenditure"}]
     assert best_matches(rows, "Basel III capital") == rows[:1]
+
+
+def test_questions_in_other_languages_name_their_country_and_drop_question_words():
+    """'Suomessa' (in Finland), 'Sloveniji', 'Tallinnas' are inflected names; 'Italia', 'Frankreich' are other
+    languages' names; 'heeft', 'har', 'hat' ('has') and 'kuinka monta' ('how many') are not topics."""
+    from europa_mcp.common import STOPWORDS, countries_in
+
+    assert countries_in("Työttömyysaste Suomessa") == ["FI"]
+    assert countries_in("Brezposelnost v Sloveniji") == ["SI"]
+    assert countries_in("Rahvaarv Tallinnas") == ["EE"]
+    assert countries_in("Tasso di disoccupazione in Italia") == ["IT"]
+    assert countries_in("Arbeitslosigkeit in Frankreich") == ["FR"]
+    assert countries_in("Popolazione di Lugano") == ["CH"]
+    assert {"heeft", "har", "hat", "kuinka", "monta", "suomessa", "italia"} <= STOPWORDS
+
+
+def test_a_comparison_of_countries_leads_with_the_eu_table_and_compare_is_not_a_topic():
+    """'Compare unemployment in Germany, France and the Netherlands' matched 'compared with full-timers' titles and
+    led with one country's office; a comparison wants one comparable table first."""
+    from europa_mcp.common import STOPWORDS
+
+    rows = [{"source": "CBS"}, {"source": "Destatis"}, {"source": "Eurostat"}, {"source": "SSB"}]
+    order = [
+        r["source"] for r in server.scope_order(rows, "Compare unemployment in Germany, France and the Netherlands")
+    ]
+    assert order == ["Eurostat", "CBS", "Destatis", "SSB"]
+    assert [r["source"] for r in server.scope_order(rows, "unemployment in the Netherlands")][0] == "CBS"
+    assert {"compare", "vergleiche", "vergelijk", "compara"} <= STOPWORDS

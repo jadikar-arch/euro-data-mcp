@@ -1,9 +1,134 @@
 {
-  "_comment": "Hand-written metadata for Switzerland sources, used to build the find_data map. English→German terms live in ch.SYNONYMS; `headline` marks the most-asked cubes (see eu/hints.json).",
+  "_comment": "Hand-written metadata for Switzerland sources, used to build the find_data map. English→German terms live in ch.SYNONYMS; `headline` marks the most-asked cubes (see eu/hints.json). `synonyms`: French and Italian → the German title words (STAT-TAB titles are German).",
   "sources": {
     "BFS": "Switzerland only (not in the EU; Eurostat has some EFTA data); ~580 STAT-TAB cubes with detail down to canton and commune (Gemeinde); German titles"
   },
-  "synonyms": {},
+  "synonyms": {
+    "habitants": [
+      "wohnbevölkerung",
+      "population"
+    ],
+    "abitanti": [
+      "wohnbevölkerung",
+      "population"
+    ],
+    "einwohner": [
+      "wohnbevölkerung"
+    ],
+    "popolazione": [
+      "wohnbevölkerung",
+      "population"
+    ],
+    "naissances": [
+      "lebendgeburten",
+      "births"
+    ],
+    "nascite": [
+      "lebendgeburten",
+      "births"
+    ],
+    "deces": [
+      "todesfälle",
+      "deaths"
+    ],
+    "decessi": [
+      "todesfälle",
+      "deaths"
+    ],
+    "mariages": [
+      "heiraten",
+      "marriages"
+    ],
+    "matrimoni": [
+      "heiraten",
+      "marriages"
+    ],
+    "divorzi": [
+      "scheidungen",
+      "divorces"
+    ],
+    "salaires": [
+      "bruttolohn",
+      "lohn",
+      "wages"
+    ],
+    "salaire": [
+      "bruttolohn",
+      "lohn",
+      "wages"
+    ],
+    "salari": [
+      "bruttolohn",
+      "lohn",
+      "wages"
+    ],
+    "nuitees": [
+      "logiernächte",
+      "nights spent"
+    ],
+    "pernottamenti": [
+      "logiernächte",
+      "nights spent"
+    ],
+    "hotelieres": [
+      "hotellerie"
+    ],
+    "hoteliere": [
+      "hotellerie"
+    ],
+    "alberghi": [
+      "hotellerie"
+    ],
+    "logements": [
+      "wohnungen",
+      "dwellings"
+    ],
+    "abitazioni": [
+      "wohnungen"
+    ],
+    "alloggi": [
+      "wohnungen",
+      "dwellings"
+    ],
+    "votations": [
+      "volksabstimmungen"
+    ],
+    "votazioni": [
+      "volksabstimmungen"
+    ],
+    "infractions": [
+      "straftaten"
+    ],
+    "reati": [
+      "straftaten"
+    ],
+    "criminalite": [
+      "straftaten"
+    ],
+    "criminalita": [
+      "straftaten"
+    ],
+    "esperance": [
+      "sterbetafeln",
+      "life expectancy"
+    ],
+    "aspettativa": [
+      "sterbetafeln",
+      "life expectancy"
+    ],
+    "rentes": [
+      "renten"
+    ],
+    "rendite": [
+      "renten"
+    ],
+    "aide sociale": [
+      "sozialhilfe"
+    ],
+    "assistenza sociale": [
+      "sozialhilfe"
+    ]
+  },
   "keywords": {},
   "entries": [],
   "headline": {

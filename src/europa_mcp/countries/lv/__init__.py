@@ -48,6 +48,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
         "bezdarba",
         "bezdarbnieki",
     ),
+    "rate": (
+        "līmenis",
+        "līmeni",
+    ),
     "labour": ("darbaspēks",),
     "housing": ("mājokļi",),
     "dwellings": ("dzīvokļi",),

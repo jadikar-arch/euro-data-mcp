@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1 (2026-12-05)
+
+- **Questions in other languages.** City and country names are recognised in their local and inflected forms
+  (*Suomessa*, *Tallinnas*, *Sloveniji*, *Ginevra*) and in French, Italian, Spanish, German and Dutch (*Italia*,
+  *Frankreich*, *Noorwegen*). Question words (*heeft*, *har*, *hat*, *kuinka monta*) no longer count as topics.
+  French and Italian questions find the German-titled Swiss tables (*Nuitées hôtelières*, *Pernottamenti*), and
+  more French, Italian and Spanish terms find Eurostat tables. Finnish *asukasta*, Estonian *määr*, Latvian
+  *līmenis* and Swedish *invånare* are in the term lists.
+- **Comparisons.** A question that names two or more countries leads with the comparable EU table, then each
+  country's own. *Compare* is no longer a topic word: "Compare unemployment in Germany, France and the
+  Netherlands" returned 2004 part-time tables ("compared with full-timers").
+- find_data eval: 21 questions in 11 languages and 3 comparisons added; dev hit@3 259/262 (99%), holdout 32/45.
+- README: charts made only with data fetched through Europa's tools (`docs/charts.py`, Plotly), a table of tested
+  questions per language, and short READMEs in 11 languages (`docs/README.<lang>.md`).
+
 ## 0.6.0 (2026-12-05)
 
 - **Norway, Slovenia and Switzerland** (`no`, `si`, `ch`): Statistics Norway (`ssb_*`), the Statistical Office of the

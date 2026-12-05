@@ -64,10 +64,23 @@ STOPWORDS = set(
     "hungary ireland italy latvia lithuania luxembourg malta netherlands poland portugal romania "
     "slovakia slovenia spain sweden norway iceland liechtenstein switzerland turkey turkiye "
     "albania montenegro serbia macedonia ukraine moldova "
-    # Countries in their own languages
-    "sverige suomi eesti latvija norge noreg slovenija schweiz suisse svizzera "
+    # Countries in their own languages, with the forms a question uses ('Suomessa' = in Finland)
+    "sverige sveriges suomi suomessa suomen eesti eestis latvija latvijas norge norges noreg slovenija sloveniji "
+    "slovenije slovenijo schweiz schweizer suisse svizzera deutschlands "
+    # Countries in French, Italian, Spanish and German
+    "allemagne germania alemania autriche osterreich belgique belgie belgien danemark danimarca dinamarca espana "
+    "espagne spagna spanien francia frankreich finlande finlandia finnland grece grecia griechenland irlande irlanda "
+    "irland italia italie italien niederlande norvege norvegia noruega norwegen pologne polonia polen suede svezia "
+    "suecia schweden suiza schweiz "
+    "slowenien slovenie eslovenia estland estonie lettland letland lettonie lettonia letonia noorwegen zwitserland zweden duitsland frankrijk italie spanje oostenrijk denemarken ierland griekenland polen "
     # Swedish, Finnish, Estonian, Latvian, Norwegian and Slovenian filler words ('number of', 'and', 'how many')
     "och antal av för ja lukumaara maara ning arv un skaits og antall hvor mange hva koliko stevilo podatki "
+    # question words ('how many people live in …', 'what is …') in those languages, German, Dutch and French
+    "hur manga har finns det kuinka monta montako paljonko onko kui palju mitu cik ir je hat haben gibt heeft "
+    "hebben combien "
+    # 'compare' ('compare unemployment in …' would match 'compared with' in table titles)
+    "compare comparing comparison versus vs vergleiche vergleich vergleichen vergelijk vergelijken compara comparar "
+    "comparer comparez confronta confrontare jamfor sammenlign vertaa vorrelda primerjaj salidzini "
     # Dutch
     "de het een en van op voor met naar over bij uit door zijn wat hoe hoeveel welke gegevens "
     "cijfers aantal".split()
@@ -78,9 +91,12 @@ PLACES = set(
     # Swedish, Finnish, Estonian, Latvian, Norwegian, Slovenian and Swiss
     "stockholm gothenburg goteborg malmo uppsala helsinki espoo tampere vantaa oulu turku tallinn tartu "
     "narva parnu riga daugavpils liepaja jelgava jurmala lapland "
-    "oslo bergen trondheim stavanger drammen kristiansand tromso tromsø "
-    "ljubljana maribor celje kranj koper velenje ptuj "
-    "zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano "
+    "stockholms goteborgs malmos helsingissa helsingin tampereella tampereen turussa turun oulussa oulun espoossa "
+    "espoon vantaalla vantaan tallinnas tallinna tartus narvas parnus rigas liepajas jelgavas "
+    "oslo bergen trondheim stavanger drammen kristiansand tromso tromsø bergens trondheims "
+    "ljubljana maribor celje kranj koper velenje ptuj ljubljani ljubljane mariboru maribora celju kranju kopru "
+    "zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano zurigo ginevra berna "
+    "basilea losanna "
     # Dutch municipalities and provinces
     "amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht "
     "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
@@ -167,36 +183,40 @@ COUNTRY_NAMES: dict[str, str] = {
     **{
         name: code
         for code, names in {
-            "AT": "austria austrian",
-            "BE": "belgium belgian",
+            "AT": "austria austrian autriche osterreich oostenrijk",
+            "BE": "belgium belgian belgique belgie belgien",
             "BG": "bulgaria bulgarian",
             "HR": "croatia croatian",
             "CY": "cyprus cypriot",
             "CZ": "czechia czech",
-            "DK": "denmark danish",
-            "EE": "estonia estonian eesti tallinn tartu narva parnu",
-            "FI": "finland finnish suomi helsinki espoo tampere vantaa oulu turku",
-            "FR": "france french",
-            "DE": "germany german deutschland berlin hamburg munich munchen cologne koln frankfurt stuttgart dusseldorf",
-            "EL": "greece greek",
+            "DK": "denmark danish danemark danimarca dinamarca denemarken",
+            "EE": "estonia estonian eesti eestis tallinn tallinnas tallinna tartu tartus narva narvas parnu parnus estland estonie",
+            "FI": "finland finnish suomi suomessa suomen helsinki helsingissa helsingin espoo espoossa espoon tampere finlande finlandia finnland "
+            "tampereella tampereen vantaa vantaalla vantaan oulu oulussa oulun turku turussa turun",
+            "FR": "france french francia frankreich frankrijk",
+            "DE": "germany german deutschland deutschlands berlin hamburg munich munchen cologne koln frankfurt stuttgart dusseldorf allemagne germania alemania duitsland",
+            "EL": "greece greek grece grecia griechenland griekenland",
             "HU": "hungary hungarian",
-            "IE": "ireland irish",
-            "IT": "italy italian",
-            "LV": "latvia latvian latvija riga daugavpils liepaja jelgava jurmala",
+            "IE": "ireland irish irlande irlanda irland ierland",
+            "IT": "italy italian italia italie italien",
+            "LV": "latvia latvian latvija latvijas riga rigas daugavpils liepaja liepajas jelgava jelgavas jurmala lettland letland lettonie lettonia letonia",
             "LT": "lithuania lithuanian",
             "LU": "luxembourg",
             "MT": "malta maltese",
-            "NL": "netherlands dutch nederland holland amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht",
-            "PL": "poland polish",
+            "NL": "netherlands dutch nederland nederlandse holland amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht niederlande",
+            "PL": "poland polish pologne polonia polen",
             "PT": "portugal portuguese",
             "RO": "romania romanian",
             "SK": "slovakia slovak",
-            "SI": "slovenia slovenian slovenija ljubljana maribor celje kranj koper velenje ptuj",
-            "ES": "spain spanish",
-            "SE": "sweden swedish sverige stockholm gothenburg goteborg malmo uppsala",
-            "NO": "norway norwegian norge noreg oslo bergen trondheim stavanger drammen kristiansand tromso tromsø",
+            "SI": "slovenia slovenian slovenija sloveniji slovenije slovenijo ljubljana ljubljani ljubljane maribor "
+            "mariboru maribora celje celju kranj kranju koper kopru velenje ptuj slowenien slovenie eslovenia",
+            "ES": "spain spanish espana espagne spagna spanien spanje",
+            "SE": "sweden swedish sverige sveriges stockholm stockholms gothenburg goteborg goteborgs malmo malmos uppsala suede svezia suecia schweden zweden",
+            "NO": "norway norwegian norge norges noreg oslo bergen bergens trondheim trondheims stavanger drammen norvege norvegia noruega norwegen "
+            "kristiansand tromso tromsø noorwegen",
             "IS": "iceland icelandic",
-            "CH": "switzerland swiss schweiz suisse svizzera zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano",
+            "CH": "switzerland swiss schweiz schweizer suisse svizzera zurich zurigo genf geneve geneva ginevra basel suiza "
+            "basilea bern berne berna lausanne losanna winterthur luzern lucerne lugano zwitserland",
         }.items()
         for name in names.split()
     },

@@ -1866,6 +1866,166 @@
     "une_rt_q",
     "tps00203"
    ]
+  },
+  {
+   "q": "Arbeitslosenquote in Deutschland",
+   "ok": [
+    "13211-0001",
+    "13211-0002",
+    "13211-0007"
+   ]
+  },
+  {
+   "q": "Wie viele Einwohner hat Zürich?",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px",
+    "px-x-0102010000_102/px-x-0102010000_102.px"
+   ]
+  },
+  {
+   "q": "Hoeveel inwoners heeft Amsterdam?",
+   "ok": [
+    "85644NED",
+    "03759ned",
+    "70072ned"
+   ]
+  },
+  {
+   "q": "Hur många invånare har Göteborg?",
+   "ok": [
+    "BE/BE0101/BE0101A/BefolkManadCKM",
+    "BE/BE0101/BE0101A/BefolkningCKM",
+    "BE/BE0101/BE0101A/BefolkningNy",
+    "BE/BE0101/BE0101G/MBefStatRegionCKM"
+   ]
+  },
+  {
+   "q": "Kuinka monta asukasta Helsingissä on?",
+   "ok": [
+    "vaerak/11ra.px",
+    "vaerak/11re.px"
+   ]
+  },
+  {
+   "q": "Työttömyysaste Suomessa",
+   "ok": [
+    "tyti/135y.px",
+    "tyti/135z.px"
+   ]
+  },
+  {
+   "q": "Rahvaarv Tallinnas",
+   "ok": [
+    "rahvastik/rahvastikunaitajad-ja-koosseis/rahvaarv-ja-rahvastiku-koosseis/RV0240.PX",
+    "rahvastik/rahvastikunaitajad-ja-koosseis/rahvaarv-ja-rahvastiku-koosseis/RV0282U.PX"
+   ]
+  },
+  {
+   "q": "Iedzīvotāju skaits Rīgā",
+   "ok": [
+    "POP/IR/IRD/IRD081"
+   ]
+  },
+  {
+   "q": "Hvor mange innbyggere har Bergen?",
+   "ok": [
+    "07459",
+    "01222"
+   ]
+  },
+  {
+   "q": "Brezposelnost v Sloveniji",
+   "ok": [
+    "0762013S.px",
+    "0762003S.px"
+   ]
+  },
+  {
+   "q": "Število prebivalcev Ljubljane",
+   "ok": [
+    "05C4003S.px"
+   ]
+  },
+  {
+   "q": "Population de Genève",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px",
+    "px-x-0102010000_102/px-x-0102010000_102.px"
+   ]
+  },
+  {
+   "q": "Nuitées hôtelières en Suisse",
+   "ok": [
+    "px-x-1003020000_101/px-x-1003020000_101.px",
+    "px-x-1003020000_102/px-x-1003020000_102.px",
+    "px-x-1003020000_103/px-x-1003020000_103.px"
+   ]
+  },
+  {
+   "q": "Salaires en Suisse",
+   "ok": [
+    "px-x-0304010000_201/px-x-0304010000_201.px",
+    "px-x-0304010000_101/px-x-0304010000_101.px"
+   ]
+  },
+  {
+   "q": "Popolazione di Lugano",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px"
+   ]
+  },
+  {
+   "q": "Pernottamenti in Svizzera",
+   "ok": [
+    "px-x-1003020000_101/px-x-1003020000_101.px",
+    "px-x-1003020000_102/px-x-1003020000_102.px",
+    "px-x-1003020000_103/px-x-1003020000_103.px"
+   ]
+  },
+  {
+   "q": "Tasso di disoccupazione in Italia",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Taux de chômage en France",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Compare unemployment in Germany, France and the Netherlands",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Vergleiche die Arbeitslosigkeit in Norwegen, der Schweiz und Slowenien",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Compara el paro en Noruega, Suiza y Eslovenia",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
   }
  ]
 }
