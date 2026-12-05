@@ -695,6 +695,99 @@
     ],
     "gdp": [
       "gross domestic product"
+    ],
+    "naissances": [
+      "births"
+    ],
+    "nascite": [
+      "births"
+    ],
+    "nacimientos": [
+      "births"
+    ],
+    "deces": [
+      "deaths"
+    ],
+    "decessi": [
+      "deaths"
+    ],
+    "defunciones": [
+      "deaths"
+    ],
+    "salaires": [
+      "wages",
+      "earnings"
+    ],
+    "salari": [
+      "wages",
+      "earnings"
+    ],
+    "salarios": [
+      "wages",
+      "earnings"
+    ],
+    "habitants": [
+      "population",
+      "inhabitants"
+    ],
+    "abitanti": [
+      "population",
+      "inhabitants"
+    ],
+    "habitantes": [
+      "population",
+      "inhabitants"
+    ],
+    "logements": [
+      "dwellings",
+      "housing"
+    ],
+    "viviendas": [
+      "dwellings",
+      "housing"
+    ],
+    "aspettativa": [
+      "life expectancy"
+    ],
+    "nuitees": [
+      "nights spent"
+    ],
+    "pernottamenti": [
+      "nights spent"
+    ],
+    "pernoctaciones": [
+      "nights spent"
+    ],
+    "loyers": [
+      "rent"
+    ],
+    "affitti": [
+      "rent"
+    ],
+    "alquileres": [
+      "rent"
+    ],
+    "migrazione": [
+      "migration",
+      "immigration"
+    ],
+    "exportations": [
+      "exports"
+    ],
+    "esportazioni": [
+      "exports"
+    ],
+    "exportaciones": [
+      "exports"
+    ],
+    "croissance": [
+      "growth"
+    ],
+    "crescita": [
+      "growth"
+    ],
+    "crecimiento": [
+      "growth"
     ]
   },
   "keywords": {

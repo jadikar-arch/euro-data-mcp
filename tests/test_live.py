@@ -102,7 +102,7 @@ async def test_cbs_end_to_end():
         )
 
 
-@pytest.mark.parametrize("cc", ["fi", "ee", "lv", "se"])
+@pytest.mark.parametrize("cc", ["fi", "ee", "lv", "no", "si", "se", "ch"])
 async def test_pxweb_headline_tables_exist_and_answer(cc, monkeypatch):
     """Each office's most-asked tables are still in its real catalogue, and one of them returns values."""
     import importlib
@@ -111,16 +111,23 @@ async def test_pxweb_headline_tables_exist_and_answer(cc, monkeypatch):
 
     pkg = importlib.import_module(f"europa_mcp.countries.{cc}")
     src = importlib.import_module(f"europa_mcp.countries.{cc}.source").SRC
-    if cc == "se":  # the isolated test cache is empty: use the saved list of a real run, if there is one
+    if cc in ("se", "ch"):  # the isolated test cache is empty: use the saved list of a real run, if there is one
         from platformdirs import user_cache_dir
 
         monkeypatch.setenv("EUROPA_CACHE_DIR", user_cache_dir("europa-mcp"))
-    if cc == "se" and pxweb.read_cache(src) is None:
-        pytest.skip("Sweden's table list takes about 12 minutes to build at SCB's rate limit; run it once first")
+    if cc in ("se", "ch") and pxweb.read_cache(src) is None:
+        pytest.skip(f"{src.agency}'s table list takes 10-12 minutes to build at its rate limit; run it once first")
     rows = await pxweb.catalog(src, wait=None)
     known = {r["id"] for r in rows} | {r["short"] for r in rows}
     missing = [i for i in pkg.HINTS["headline"][src.name] if i not in known]
     assert not missing, f"headline tables gone from {src.name}: {missing}"
+    closed = [
+        r["id"]
+        for r in rows
+        if r["archived"]
+        and (r["id"] in pkg.HINTS["headline"][src.name] or r["short"] in pkg.HINTS["headline"][src.name])
+    ]
+    assert not closed, f"headline tables now discontinued in {src.name}: {closed}"
     assert not pxweb.INCOMPLETE.get(src.prefix), f"{src.name}: some folders could not be listed"
     first = next(iter(pkg.HINTS["headline"][src.name]))
     mcp = server.mcp

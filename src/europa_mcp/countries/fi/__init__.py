@@ -17,8 +17,16 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
         "väestö",
         "väestön",
         "väkiluku",
+        "asukasta",
+        "asukkaat",
+        "asukkaita",
+        "asukasluku",
     ),
-    "inhabitants": ("asukkaat",),
+    "inhabitants": (
+        "asukasta",
+        "asukkaat",
+        "asukasluku",
+    ),
     "births": (
         "syntyneet",
         "syntyvyys",

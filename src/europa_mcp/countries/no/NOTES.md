@@ -1,0 +1,10 @@
+# Statistics Norway (SSB) Statbank PxWeb v1: probe findings (2026-12-05)
+- Base `https://data.ssb.no/api/v0/en/table`. Keyless JSON, the same PxWeb v1 protocol as SCB. Licence CC BY 4.0 (ssb.no/en/api: "Like the rest of ssb.no, the APIs use the license CC BY 4.0").
+- SSB's new API is PxWebApi v2 (`/api/pxwebapi/v2`, launched autumn 2025, built with SCB). The page says "PxWebApi v1 will remain available during a transition period" and gives no end date. When v1 goes, `pxweb.py` needs a v2 path for both SSB and SCB; the nightly live tests will show it.
+- Rate limit from the response headers: `x-ratelimit-policy: 40;w=60s`. The source keeps under it (36 a minute).
+- One-request listing `?query=*&filter=*`: 17,776 items in 1.4 s (4 MB), but only 7,840 tables: a table sits in several folders. The listing's `id` is a menu id (`NY3026`), not the table; every title starts with the five-digit table number (`07459: …`) and `GET /07459` serves the table, so the id is that number. `7459` (no leading zero) answers 400, hence `fix_id`.
+- 4,050 of the 7,840 are `(closed series)` in the title (e.g. CPI `03013`, 2015=100; the current CPI is `14700`, 2025=100). They are hidden like other offices' archives.
+- Title markers for regional level: `(M)` municipality, `(C)` county, `(UD)` urban district, `(US)` urban settlement. The listing has folder codes only; the 23 top folders (`be` Population…) give the topic, the markers its regional detail.
+- Region codes: `0` whole country, two digits county, four digits municipality. `03` and `0301` are both labelled `Oslo - Oslove`. Old units carry years in the label (`Bergen (1972-2019)`, `Viken (2020-2023)`).
+- JSON values: zeros are `0`; no value is `..` (seen in 09189 for early years) SSB's symbol page also lists `-` (nil), kept as a value (`kept`), and `:` confidential. If the listing fails, the folder walk names tables by the title number too (`table_of`).
+- Verified (07459, 1 Jan 2026): Oslo 728,714, Bergen 294,860, Trondheim 218,460. LFS unemployment (13760, seasonally adjusted) 2026M10 4.6 %. CPI 12-month rate (14700) 2026M10 3.6 %. GDP volume (09189) 2025 1.9 %.

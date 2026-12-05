@@ -54,6 +54,18 @@ async def test_tools_listed_with_short_docs():
         "csb_describe",
         "csb_codes",
         "csb_data",
+        "ssb_search",
+        "ssb_describe",
+        "ssb_codes",
+        "ssb_data",
+        "sistat_search",
+        "sistat_describe",
+        "sistat_codes",
+        "sistat_data",
+        "bfs_search",
+        "bfs_describe",
+        "bfs_codes",
+        "bfs_data",
         "find_data",
         "country_guide",
     }
@@ -89,7 +101,7 @@ async def test_country_guides_served_as_tool_and_skill_resources():
 def test_every_country_has_a_skill_and_hints():
     from europa_mcp.countries import COUNTRIES
 
-    assert [c.CODE for c in COUNTRIES] == ["eu", "de", "nl", "se", "fi", "ee", "lv"]
+    assert [c.CODE for c in COUNTRIES] == ["eu", "de", "nl", "se", "fi", "ee", "lv", "no", "si", "ch"]
     for c in COUNTRIES:
         assert (server.SKILLS_DIR / c.CODE / "SKILL.md").is_file(), c.CODE
         assert set(c.HINTS["sources"]) <= set(server.SOURCES)
@@ -173,3 +185,53 @@ def test_answering_rules_are_in_the_instructions_every_skill_and_the_template():
     for name, text in texts.items():
         assert "## Answering rules (official use)" in text, name
         assert [p for p in RULE_PHRASES if p not in text] == [], name
+
+
+def test_the_language_of_a_question_points_only_at_the_country_whose_words_it_uses():
+    """German words point at Destatis, not at Switzerland, which borrows the German list; Swiss words point at
+    BFS; a word two languages share points at both; 'handel' (German, Dutch, Swedish) and the English acronym
+    'KPI' do not point at Norway."""
+    assert server.pointed_at("Arbeitslosigkeit Quote") == (set(), {"Destatis", "GovData"})
+    assert server.pointed_at("Logiernächte nach Kanton") == (set(), {"BFS"})
+    assert {"SiStat", "CSB"} <= server.pointed_at("inflacija")[1]
+    assert "SSB" not in server.pointed_at("Handel Export")[1] and "BFS" not in server.pointed_at("Handel Export")[1]
+    assert "SSB" not in server.pointed_at("KPI of energy efficiency")[1]
+    assert server.pointed_at("befolkning Oslo")[0] == {"SSB"}
+
+
+def test_place_names_are_dropped_from_table_searches_but_kept_in_data_europa_searches():
+    from europa_mcp.common import STOPWORDS, TOPIC_STOPWORDS
+    from europa_mcp.countries.eu.dataeuropa import best_matches
+
+    assert {"basel", "bern", "amsterdam", "bergen"} <= STOPWORDS
+    assert not {"basel", "bern", "amsterdam", "bergen"} & TOPIC_STOPWORDS and "norway" in TOPIC_STOPWORDS
+    rows = [{"title": "Basel III capital requirements"}, {"title": "Capital expenditure"}]
+    assert best_matches(rows, "Basel III capital") == rows[:1]
+
+
+def test_questions_in_other_languages_name_their_country_and_drop_question_words():
+    """'Suomessa' (in Finland), 'Sloveniji', 'Tallinnas' are inflected names; 'Italia', 'Frankreich' are other
+    languages' names; 'heeft', 'har', 'hat' ('has') and 'kuinka monta' ('how many') are not topics."""
+    from europa_mcp.common import STOPWORDS, countries_in
+
+    assert countries_in("Työttömyysaste Suomessa") == ["FI"]
+    assert countries_in("Brezposelnost v Sloveniji") == ["SI"]
+    assert countries_in("Rahvaarv Tallinnas") == ["EE"]
+    assert countries_in("Tasso di disoccupazione in Italia") == ["IT"]
+    assert countries_in("Arbeitslosigkeit in Frankreich") == ["FR"]
+    assert countries_in("Popolazione di Lugano") == ["CH"]
+    assert {"heeft", "har", "hat", "kuinka", "monta", "suomessa", "italia"} <= STOPWORDS
+
+
+def test_a_comparison_of_countries_leads_with_the_eu_table_and_compare_is_not_a_topic():
+    """'Compare unemployment in Germany, France and the Netherlands' matched 'compared with full-timers' titles and
+    led with one country's office; a comparison wants one comparable table first."""
+    from europa_mcp.common import STOPWORDS
+
+    rows = [{"source": "CBS"}, {"source": "Destatis"}, {"source": "Eurostat"}, {"source": "SSB"}]
+    order = [
+        r["source"] for r in server.scope_order(rows, "Compare unemployment in Germany, France and the Netherlands")
+    ]
+    assert order == ["Eurostat", "CBS", "Destatis", "SSB"]
+    assert [r["source"] for r in server.scope_order(rows, "unemployment in the Netherlands")][0] == "CBS"
+    assert {"compare", "vergleiche", "vergelijk", "compara"} <= STOPWORDS

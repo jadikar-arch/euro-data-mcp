@@ -52,6 +52,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
         "töötuse",
         "töötud",
     ),
+    "rate": (
+        "määr",
+        "määra",
+    ),
     "labour": ("tööjõud",),
     "housing": ("eluase",),
     "dwellings": ("eluruumid",),

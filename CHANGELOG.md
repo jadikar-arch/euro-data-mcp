@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.6.1 (2026-12-05)
+
+- **Questions in other languages.** City and country names are recognised in their local and inflected forms
+  (*Suomessa*, *Tallinnas*, *Sloveniji*, *Ginevra*) and in French, Italian, Spanish, German and Dutch (*Italia*,
+  *Frankreich*, *Noorwegen*). Question words (*heeft*, *har*, *hat*, *kuinka monta*) no longer count as topics.
+  French and Italian questions find the German-titled Swiss tables (*Nuitées hôtelières*, *Pernottamenti*), and
+  more French, Italian and Spanish terms find Eurostat tables. Finnish *asukasta*, Estonian *määr*, Latvian
+  *līmenis* and Swedish *invånare* are in the term lists.
+- **Comparisons.** A question that names two or more countries leads with the comparable EU table, then each
+  country's own. *Compare* is no longer a topic word: "Compare unemployment in Germany, France and the
+  Netherlands" returned 2004 part-time tables ("compared with full-timers").
+- find_data eval: 21 questions in 11 languages and 3 comparisons added; dev hit@3 259/262 (99%), holdout 32/45.
+- README: charts made only with data fetched through Europa's tools (`docs/charts.py`, Plotly), a table of tested
+  questions per language, and short READMEs in 11 languages (`docs/README.<lang>.md`).
+
+## 0.6.0 (2026-12-05)
+
+- **Norway, Slovenia and Switzerland** (`no`, `si`, `ch`): Statistics Norway (`ssb_*`), the Statistical Office of the
+  Republic of Slovenia (`sistat_*`) and the Swiss Federal Statistical Office's STAT-TAB (`bfs_*`) through the shared
+  PxWeb connector, each with find_data rows, headline tables, a term list for local-language questions, a country skill
+  and source lines with the office's licence (SSB CC BY 4.0, SURS free reuse with attribution, BFS open use with source).
+- PxWeb connector: table ids taken from the title (Norway's listing has menu ids and lists a table in several folders),
+  `7459` accepted for `07459`, `(closed series)` hidden like archives, topics from the table code where the listing has
+  none, a server whose root lists databases (Switzerland), and a time variable recognised by its code when the server
+  flags none (`Jahr`). Periods sort by number (`2025M9` before `2025M10`). A folder walk names tables like the listing
+  and keeps a table in several folders once. Tables that are not statistics (Slovenia's test matrices) are left out.
+- Cell symbols: each office's symbols are omitted, counted and explained in a `# symbols` line; quality flags after a
+  number are kept apart (`22 (M)` = 22, a less reliable estimate, not 22 million). Norway's and Slovenia's `-` (nil, no
+  occurrence) is printed as a value, not dropped as a gap.
+- Table search: when no table has every word, partial matches are ranked by how rare the matched words are, so
+  `unemployment rate` no longer lists interest-rate tables first. A table code already in the title is not repeated.
+- Place names of the three countries count as countries for find_data (`population Bergen` leads with SSB). City names
+  are dropped from table searches only: `dataeu_search` keeps them (`Basel III`, `Amsterdam parking`).
+- find_data language detection: Switzerland borrows the German term list for search, but only Swiss words
+  (`Logiernächte`, `Kanton`) mark a question as Swiss; plain German points at Destatis.
+
 ## 0.5.1 (2026-11-26)
 
 - The package ships a snapshot of the `find_data` map (about 1 MB, 20,000 tables). A new install seeds its map from it, so `find_data` works at once, and the live build replaces the rows in the background. Answers that use snapshot rows say so, with the date.

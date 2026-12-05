@@ -1566,6 +1566,466 @@
     "POP/IR/IRS/IRS010",
     "POP/IR/IRV/IRV020"
    ]
+  },
+  {
+   "q": "arbeidsledighet Norge",
+   "ok": [
+    "13760",
+    "08518"
+   ]
+  },
+  {
+   "q": "unemployment rate Norway",
+   "ok": [
+    "13760",
+    "08518"
+   ]
+  },
+  {
+   "q": "konsumprisindeks",
+   "ok": [
+    "14700",
+    "14710"
+   ]
+  },
+  {
+   "q": "inflation in Norway",
+   "ok": [
+    "14700",
+    "14710"
+   ]
+  },
+  {
+   "q": "folkemengde Oslo",
+   "ok": [
+    "07459",
+    "06913",
+    "01222"
+   ]
+  },
+  {
+   "q": "population of Bergen",
+   "ok": [
+    "07459",
+    "06913",
+    "01222"
+   ]
+  },
+  {
+   "q": "boligpriser",
+   "ok": [
+    "07221",
+    "11386"
+   ]
+  },
+  {
+   "q": "house prices Norway",
+   "ok": [
+    "07221",
+    "11386"
+   ]
+  },
+  {
+   "q": "bnp Norge",
+   "ok": [
+    "09189",
+    "09190",
+    "11721"
+   ]
+  },
+  {
+   "q": "lønn Norge",
+   "ok": [
+    "11418",
+    "09174",
+    "09175"
+   ]
+  },
+  {
+   "q": "levealder Norge",
+   "ok": [
+    "05375",
+    "14569"
+   ]
+  },
+  {
+   "q": "strømpris Norge",
+   "ok": [
+    "09387",
+    "09007"
+   ]
+  },
+  {
+   "q": "innvandring Norge",
+   "ok": [
+    "11327",
+    "07822",
+    "10677"
+   ]
+  },
+  {
+   "q": "klimagassutslipp",
+   "ok": [
+    "13931",
+    "13932",
+    "09298"
+   ]
+  },
+  {
+   "q": "brezposelnost Slovenija",
+   "ok": [
+    "0762013S.px",
+    "0762003S.px"
+   ]
+  },
+  {
+   "q": "unemployment rate Slovenia",
+   "ok": [
+    "0762013S.px",
+    "0762003S.px"
+   ]
+  },
+  {
+   "q": "inflacija",
+   "ok": [
+    "H281S.px",
+    "0400608S.px",
+    "0400609S.px"
+   ]
+  },
+  {
+   "q": "inflation in Slovenia",
+   "ok": [
+    "H281S.px",
+    "0400608S.px",
+    "0400609S.px"
+   ]
+  },
+  {
+   "q": "prebivalstvo Ljubljana",
+   "ok": [
+    "05C4003S.px",
+    "05C2001S.px",
+    "05C1002S.px"
+   ]
+  },
+  {
+   "q": "population of Maribor",
+   "ok": [
+    "05C4003S.px",
+    "05C2001S.px",
+    "05C1002S.px"
+   ]
+  },
+  {
+   "q": "cene stanovanj",
+   "ok": [
+    "0419001S.px",
+    "0419005S.px"
+   ]
+  },
+  {
+   "q": "house prices Slovenia",
+   "ok": [
+    "0419001S.px",
+    "0419005S.px"
+   ]
+  },
+  {
+   "q": "bdp Slovenija",
+   "ok": [
+    "0301910S.px",
+    "0300230S.px",
+    "H280S.px",
+    "0309250S.px"
+   ]
+  },
+  {
+   "q": "plača Slovenija",
+   "ok": [
+    "0701015S.px",
+    "0701030S.px",
+    "0701029S.px"
+   ]
+  },
+  {
+   "q": "turisti prenočitve",
+   "ok": [
+    "2164430S.px",
+    "H074S.px",
+    "H073S.px",
+    "H072S.px"
+   ]
+  },
+  {
+   "q": "revščina Slovenija",
+   "ok": [
+    "0867206S.px",
+    "H153S.px"
+   ]
+  },
+  {
+   "q": "population of Zurich",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px",
+    "px-x-0102010000_102/px-x-0102010000_102.px",
+    "px-x-0102030000_101/px-x-0102030000_101.px",
+    "px-x-0102010000_103/px-x-0102010000_103.px"
+   ]
+  },
+  {
+   "q": "Wohnbevölkerung Genf",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px",
+    "px-x-0102010000_102/px-x-0102010000_102.px",
+    "px-x-0102030000_101/px-x-0102030000_101.px",
+    "px-x-0102010000_103/px-x-0102010000_103.px"
+   ]
+  },
+  {
+   "q": "wages Switzerland",
+   "ok": [
+    "px-x-0304010000_201/px-x-0304010000_201.px",
+    "px-x-0304010000_202/px-x-0304010000_202.px",
+    "px-x-0304010000_205/px-x-0304010000_205.px"
+   ]
+  },
+  {
+   "q": "Bruttolohn Schweiz",
+   "ok": [
+    "px-x-0304010000_201/px-x-0304010000_201.px",
+    "px-x-0304010000_202/px-x-0304010000_202.px",
+    "px-x-0304010000_205/px-x-0304010000_205.px"
+   ]
+  },
+  {
+   "q": "hotel overnight stays Switzerland",
+   "ok": [
+    "px-x-1003020000_102/px-x-1003020000_102.px",
+    "px-x-1003020000_101/px-x-1003020000_101.px",
+    "px-x-1003020000_103/px-x-1003020000_103.px"
+   ]
+  },
+  {
+   "q": "Logiernächte",
+   "ok": [
+    "px-x-1003020000_102/px-x-1003020000_102.px",
+    "px-x-1003020000_101/px-x-1003020000_101.px",
+    "px-x-1003020000_103/px-x-1003020000_103.px"
+   ]
+  },
+  {
+   "q": "births in Switzerland",
+   "ok": [
+    "px-x-0102020204_111/px-x-0102020204_111.px",
+    "px-x-0102020000_101/px-x-0102020000_101.px"
+   ]
+  },
+  {
+   "q": "life expectancy Switzerland",
+   "ok": [
+    "px-x-0102020300_102/px-x-0102020300_102.px",
+    "px-x-0102020300_101/px-x-0102020300_101.px"
+   ]
+  },
+  {
+   "q": "Sozialhilfe Schweiz",
+   "ok": [
+    "px-x-1304030000_121/px-x-1304030000_121.px",
+    "px-x-1304030000_304/px-x-1304030000_304.px",
+    "px-x-1304030000_302/px-x-1304030000_302.px"
+   ]
+  },
+  {
+   "q": "naturalisations Switzerland",
+   "ok": [
+    "px-x-0103030100_101/px-x-0103030100_101.px",
+    "px-x-0103030100_102/px-x-0103030100_102.px"
+   ]
+  },
+  {
+   "q": "Volksabstimmungen",
+   "ok": [
+    "px-x-1703030000_100/px-x-1703030000_100.px",
+    "px-x-1703010000_102/px-x-1703010000_102.px",
+    "px-x-1703030000_101/px-x-1703030000_101.px"
+   ]
+  },
+  {
+   "q": "road accidents Switzerland",
+   "ok": [
+    "px-x-1106010100_101/px-x-1106010100_101.px",
+    "px-x-1106010100_104/px-x-1106010100_104.px"
+   ]
+  },
+  {
+   "q": "unemployment Switzerland",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Arbeitslosenquote in Deutschland",
+   "ok": [
+    "13211-0001",
+    "13211-0002",
+    "13211-0007"
+   ]
+  },
+  {
+   "q": "Wie viele Einwohner hat Zürich?",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px",
+    "px-x-0102010000_102/px-x-0102010000_102.px"
+   ]
+  },
+  {
+   "q": "Hoeveel inwoners heeft Amsterdam?",
+   "ok": [
+    "85644NED",
+    "03759ned",
+    "70072ned"
+   ]
+  },
+  {
+   "q": "Hur många invånare har Göteborg?",
+   "ok": [
+    "BE/BE0101/BE0101A/BefolkManadCKM",
+    "BE/BE0101/BE0101A/BefolkningCKM",
+    "BE/BE0101/BE0101A/BefolkningNy",
+    "BE/BE0101/BE0101G/MBefStatRegionCKM"
+   ]
+  },
+  {
+   "q": "Kuinka monta asukasta Helsingissä on?",
+   "ok": [
+    "vaerak/11ra.px",
+    "vaerak/11re.px"
+   ]
+  },
+  {
+   "q": "Työttömyysaste Suomessa",
+   "ok": [
+    "tyti/135y.px",
+    "tyti/135z.px"
+   ]
+  },
+  {
+   "q": "Rahvaarv Tallinnas",
+   "ok": [
+    "rahvastik/rahvastikunaitajad-ja-koosseis/rahvaarv-ja-rahvastiku-koosseis/RV0240.PX",
+    "rahvastik/rahvastikunaitajad-ja-koosseis/rahvaarv-ja-rahvastiku-koosseis/RV0282U.PX"
+   ]
+  },
+  {
+   "q": "Iedzīvotāju skaits Rīgā",
+   "ok": [
+    "POP/IR/IRD/IRD081"
+   ]
+  },
+  {
+   "q": "Hvor mange innbyggere har Bergen?",
+   "ok": [
+    "07459",
+    "01222"
+   ]
+  },
+  {
+   "q": "Brezposelnost v Sloveniji",
+   "ok": [
+    "0762013S.px",
+    "0762003S.px"
+   ]
+  },
+  {
+   "q": "Število prebivalcev Ljubljane",
+   "ok": [
+    "05C4003S.px"
+   ]
+  },
+  {
+   "q": "Population de Genève",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px",
+    "px-x-0102010000_102/px-x-0102010000_102.px"
+   ]
+  },
+  {
+   "q": "Nuitées hôtelières en Suisse",
+   "ok": [
+    "px-x-1003020000_101/px-x-1003020000_101.px",
+    "px-x-1003020000_102/px-x-1003020000_102.px",
+    "px-x-1003020000_103/px-x-1003020000_103.px"
+   ]
+  },
+  {
+   "q": "Salaires en Suisse",
+   "ok": [
+    "px-x-0304010000_201/px-x-0304010000_201.px",
+    "px-x-0304010000_101/px-x-0304010000_101.px"
+   ]
+  },
+  {
+   "q": "Popolazione di Lugano",
+   "ok": [
+    "px-x-0102010000_101/px-x-0102010000_101.px"
+   ]
+  },
+  {
+   "q": "Pernottamenti in Svizzera",
+   "ok": [
+    "px-x-1003020000_101/px-x-1003020000_101.px",
+    "px-x-1003020000_102/px-x-1003020000_102.px",
+    "px-x-1003020000_103/px-x-1003020000_103.px"
+   ]
+  },
+  {
+   "q": "Tasso di disoccupazione in Italia",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Taux de chômage en France",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Compare unemployment in Germany, France and the Netherlands",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Vergleiche die Arbeitslosigkeit in Norwegen, der Schweiz und Slowenien",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
+  },
+  {
+   "q": "Compara el paro en Noruega, Suiza y Eslovenia",
+   "ok": [
+    "une_rt_m",
+    "une_rt_a",
+    "une_rt_q",
+    "tps00203"
+   ]
   }
  ]
 }

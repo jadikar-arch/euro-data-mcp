@@ -2,6 +2,8 @@
 
 <!-- mcp-name: io.github.jadikar-arch/europa-mcp -->
 
+**Read this in:** [Deutsch](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.de.md) · [Français](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.fr.md) · [Italiano](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.it.md) · [Español](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.es.md) · [Nederlands](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.nl.md) · [Svenska](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.sv.md) · [Norsk](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.nb.md) · [Suomi](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.fi.md) · [Eesti](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.et.md) · [Latviešu](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.lv.md) · [Slovenščina](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/README.sl.md)
+
 Europa is an [MCP](https://modelcontextprotocol.io) server that lets Claude, ChatGPT, Copilot,
 Cursor and other AI apps find and fetch public data from European statistics offices and EU
 sources. You ask in plain language; the assistant picks a dataset, gets the figures and names the source.
@@ -15,14 +17,57 @@ sources. You ask in plain language; the assistant picks a dataset, gets the figu
 | 🇫🇮 **Finland** | StatFin (Statistics Finland) |
 | 🇪🇪 **Estonia** | Statistics Estonia |
 | 🇱🇻 **Latvia** | CSB (Central Statistical Bureau) |
+| 🇳🇴 **Norway** | SSB (Statistics Norway) |
+| 🇸🇮 **Slovenia** | SiStat (Statistical Office of the Republic of Slovenia) |
+| 🇨🇭 **Switzerland** | BFS (Swiss Federal Statistical Office), STAT-TAB |
 
 Ask *"which countries do you cover?"* to list them. Other EU/EEA countries are covered by Eurostat.
 
 Example questions: *"Compare unemployment in Germany, France and the Netherlands"*,
-*"What was German inflation last month?"*, *"How many people live in Amsterdam?"*, *"How did Parliament vote on 8 July?"*
+*"What was German inflation last month?"*, *"How many people live in Amsterdam?"*, *"Population of Bergen and Trondheim"*, *"How did Parliament vote on 8 July?"*
 
 > Independent open-source project (EUPL-1.2), not affiliated with the EU or any statistics office.
 > Data is passed on unchanged, with a `source:` link and licence in every answer.
+
+## See it work
+
+Every number below was fetched through Europa's own MCP tools (no other data), then plotted with Plotly by
+[`docs/charts.py`](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/charts.py). The source line under each chart is the one the tool returned.
+
+**Eurostat, four countries in one call:** `eurostat_data("une_rt_m", {"geo": ["NO", "CH", "SI", "EU27_2020"], …})`
+
+![Unemployment rate in Norway, Switzerland, Slovenia and the EU, last 36 months](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/unemployment.png)
+
+**Three national offices, the latest city figures:** `ssb_data`, `sistat_data` and `bfs_data`
+
+![Population of the largest cities of Norway, Switzerland and Slovenia](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/cities.png)
+
+**A national series:** `bfs_data("1003020000_102", …)`, Swiss hotel nights per year, with the 2020 drop
+
+![Hotel overnight stays in Switzerland per year, 2015 to 2025](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/swiss-hotel-nights.png)
+
+## Ask in your language
+
+Questions work in the languages of the countries covered, not only in English. Europa translates the topic
+words, recognises city and country names in their local forms (*Suomessa*, *Sloveniji*, *Genève*) and leads with
+the national office. Each example below was tested and returns the right table first or second.
+
+| Language | Example question | Answered from |
+|---|---|---|
+| Deutsch | *Arbeitslosenquote in Deutschland* · *Wie viele Einwohner hat Zürich?* | Destatis · BFS |
+| Français | *Nuitées hôtelières en Suisse* · *Taux de chômage en France* | BFS · Eurostat |
+| Italiano | *Popolazione di Lugano* · *Tasso di disoccupazione in Italia* | BFS · Eurostat |
+| Español | *Tasa de paro en España* · *Esperanza de vida en España* | Eurostat |
+| Nederlands | *Hoeveel inwoners heeft Amsterdam?* · *Inflatie in Nederland* | CBS |
+| Svenska | *Hur många invånare har Göteborg?* · *Arbetslöshet i Sverige* | SCB |
+| Norsk | *Hvor mange innbyggere har Bergen?* · *Inflasjon i Norge* | SSB |
+| Suomi | *Kuinka monta asukasta Helsingissä on?* · *Työttömyysaste Suomessa* | Statistics Finland |
+| Eesti | *Rahvaarv Tallinnas* · *Töötuse määr Eestis* | Statistics Estonia |
+| Latviešu | *Iedzīvotāju skaits Rīgā* · *Inflācija Latvijā* | CSB |
+| Slovenščina | *Število prebivalcev Ljubljane* · *Brezposelnost v Sloveniji* | SiStat |
+
+Tables keep the language their office publishes them in (Destatis, CBS and BFS: German or Dutch; the others: English);
+the assistant translates the answer for you.
 
 ---
 
@@ -108,5 +153,7 @@ the [European Parliament](https://data.europarl.europa.eu), [data.europa.eu](htt
 (CC BY 4.0 / Commission reuse policy), [Destatis](https://www.destatis.de) and
 [GovData](https://www.govdata.de) (Datenlizenz Deutschland or per-dataset licence) and
 [CBS](https://www.cbs.nl) (CC BY 4.0), [SCB](https://www.scb.se) (CC0),
-[Statistics Finland](https://stat.fi) (CC BY 4.0), [Statistics Estonia](https://stat.ee) (CC BY-SA 4.0) and the
-[Latvian Central Statistical Bureau](https://stat.gov.lv) (reuse with attribution, terms like CC BY 4.0).
+[Statistics Finland](https://stat.fi) (CC BY 4.0), [Statistics Estonia](https://stat.ee) (CC BY-SA 4.0), the
+[Latvian Central Statistical Bureau](https://stat.gov.lv) (reuse with attribution, terms like CC BY 4.0),
+[Statistics Norway](https://www.ssb.no) (CC BY 4.0), the [Statistical Office of the Republic of Slovenia](https://www.stat.si)
+(free reuse with attribution) and the [Swiss Federal Statistical Office](https://www.bfs.admin.ch) (open use, source required).

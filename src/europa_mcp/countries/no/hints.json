@@ -1,0 +1,37 @@
+{
+  "_comment": "Hand-written metadata for Norway sources, used to build the find_data map. English→Norwegian terms live in no.SYNONYMS; `headline` marks the most-asked tables (see eu/hints.json). Ids are SSB table numbers.",
+  "sources": {
+    "SSB": "Norway only (not in the EU; Eurostat has some EEA data); ~3,800 current tables with regional detail down to municipality (kommune), city district and statistical tract; English titles"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "SSB": {
+      "07459": "population inhabitants people age sex gender region county municipality annual",
+      "05810": "historical long time series since 1845 age sex",
+      "06913": "population inhabitants key figures births deaths migration growth region municipality annual",
+      "01222": "population inhabitants change births deaths migration quarterly region municipality",
+      "13760": "unemployment rate unemployed persons jobless employment rate labour force survey monthly seasonally adjusted",
+      "08518": "unemployment unemployed persons jobless age sex quarterly",
+      "14700": "inflation consumer prices cpi price index goods services monthly",
+      "14710": "inflation consumer prices cpi price index total monthly since 1920",
+      "09189": "gdp gross domestic product economy national accounts annual growth",
+      "09190": "gdp gross domestic product economy national accounts quarterly growth",
+      "11721": "gdp gross domestic product economy national accounts monthly",
+      "11418": "wages earnings salaries average monthly pay occupation sector sex",
+      "07221": "house prices dwellings housing price index existing region quarterly",
+      "11386": "house prices new dwellings housing price index quarterly",
+      "04231": "births live births region municipality annual",
+      "05375": "life expectancy age sex",
+      "11327": "migration immigration emigration net immigration citizenship quarterly",
+      "05196": "citizenship nationality foreign citizens age sex",
+      "05183": "immigrants immigrant country background norwegian-born",
+      "08484": "crime offences reported police",
+      "13931": "greenhouse gas emissions co2 climate",
+      "09387": "electricity prices households energy grid rent taxes quarterly",
+      "06946": "household income median households",
+      "14162": "tourism guest nights accommodation hotels monthly"
+    }
+  }
+}

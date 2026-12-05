@@ -18,6 +18,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
         "folkmängd",
         "befolkningen",
         "folkmängden",
+        "invånare",
     ),
     "inhabitants": ("invånare",),
     "births": (

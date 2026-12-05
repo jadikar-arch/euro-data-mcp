@@ -11,7 +11,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from ...common import READ_ONLY, STOPWORDS, NotFound, UserError, cell, clip, fold, safe, source_line
+from ...common import READ_ONLY, TOPIC_STOPWORDS, NotFound, UserError, cell, clip, fold, safe, source_line
 from ...preview import preview
 from ...web import Memo, fetch, fetch_json
 
@@ -98,7 +98,7 @@ def dmy_to_iso(s: str) -> str:
 def best_matches(rows: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
     """Of a relevance-ranked pool, the rows that contain the most query words. Upstream matches any
     word, so a pool's tail holds 'stations' (weather) for 'electric vehicle charging stations'."""
-    words = [w.removesuffix("s") for w in fold(query).split() if len(w) > 2 and w not in STOPWORDS]
+    words = [w.removesuffix("s") for w in fold(query).split() if len(w) > 2 and w not in TOPIC_STOPWORDS]
     if not words:
         return rows
     hits = [

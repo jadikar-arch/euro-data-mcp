@@ -1,0 +1,163 @@
+{
+  "_comment": "Hand-written metadata for Switzerland sources, used to build the find_data map. English→German terms live in ch.SYNONYMS; `headline` marks the most-asked cubes (see eu/hints.json). `synonyms`: French and Italian → the German title words (STAT-TAB titles are German).",
+  "sources": {
+    "BFS": "Switzerland only (not in the EU; Eurostat has some EFTA data); ~580 STAT-TAB cubes with detail down to canton and commune (Gemeinde); German titles"
+  },
+  "synonyms": {
+    "habitants": [
+      "wohnbevölkerung",
+      "population"
+    ],
+    "abitanti": [
+      "wohnbevölkerung",
+      "population"
+    ],
+    "einwohner": [
+      "wohnbevölkerung"
+    ],
+    "popolazione": [
+      "wohnbevölkerung",
+      "population"
+    ],
+    "naissances": [
+      "lebendgeburten",
+      "births"
+    ],
+    "nascite": [
+      "lebendgeburten",
+      "births"
+    ],
+    "deces": [
+      "todesfälle",
+      "deaths"
+    ],
+    "decessi": [
+      "todesfälle",
+      "deaths"
+    ],
+    "mariages": [
+      "heiraten",
+      "marriages"
+    ],
+    "matrimoni": [
+      "heiraten",
+      "marriages"
+    ],
+    "divorzi": [
+      "scheidungen",
+      "divorces"
+    ],
+    "salaires": [
+      "bruttolohn",
+      "lohn",
+      "wages"
+    ],
+    "salaire": [
+      "bruttolohn",
+      "lohn",
+      "wages"
+    ],
+    "salari": [
+      "bruttolohn",
+      "lohn",
+      "wages"
+    ],
+    "nuitees": [
+      "logiernächte",
+      "nights spent"
+    ],
+    "pernottamenti": [
+      "logiernächte",
+      "nights spent"
+    ],
+    "hotelieres": [
+      "hotellerie"
+    ],
+    "hoteliere": [
+      "hotellerie"
+    ],
+    "alberghi": [
+      "hotellerie"
+    ],
+    "logements": [
+      "wohnungen",
+      "dwellings"
+    ],
+    "abitazioni": [
+      "wohnungen"
+    ],
+    "alloggi": [
+      "wohnungen",
+      "dwellings"
+    ],
+    "votations": [
+      "volksabstimmungen"
+    ],
+    "votazioni": [
+      "volksabstimmungen"
+    ],
+    "infractions": [
+      "straftaten"
+    ],
+    "reati": [
+      "straftaten"
+    ],
+    "criminalite": [
+      "straftaten"
+    ],
+    "criminalita": [
+      "straftaten"
+    ],
+    "esperance": [
+      "sterbetafeln",
+      "life expectancy"
+    ],
+    "aspettativa": [
+      "sterbetafeln",
+      "life expectancy"
+    ],
+    "rentes": [
+      "renten"
+    ],
+    "rendite": [
+      "renten"
+    ],
+    "aide sociale": [
+      "sozialhilfe"
+    ],
+    "assistenza sociale": [
+      "sozialhilfe"
+    ]
+  },
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "BFS": {
+      "px-x-0102010000_101.px": "population residents commune municipality canton district nationality swiss foreigners",
+      "px-x-0102010000_102.px": "population residents canton age sex marital status",
+      "px-x-0102030000_101.px": "historical long time series since 1860 age sex",
+      "px-x-0102020000_101.px": "demographic balance population change births deaths migration canton",
+      "px-x-0102020204_111.px": "births live births birth rate fertility monthly since 1803",
+      "px-x-0102020206_111.px": "deaths mortality death rate monthly since 1803",
+      "px-x-0102020202_110.px": "marriages marriage rate",
+      "px-x-0102020203_110.px": "divorces divorce rate",
+      "px-x-0102020300_102.px": "life expectancy period life tables mortality age sex",
+      "px-x-0103030100_101.px": "naturalisations citizenship acquisition canton",
+      "px-x-0103020200_101.px": "immigration immigrants canton nationality",
+      "px-x-0103020300_101.px": "emigration emigrants canton nationality",
+      "px-x-0104000000_101.px": "projections scenarios future 2055 forecast",
+      "px-x-0304010000_201.px": "wages earnings monthly gross wage salary region industry sex",
+      "px-x-0602010000_101.px": "employment employees jobs workplaces establishments canton industry",
+      "px-x-0602030000_203.px": "business enterprise start-ups closures active enterprises canton",
+      "px-x-0904030000_105.px": "new dwellings housing construction completed canton commune",
+      "px-x-1003020000_102.px": "hotels tourism arrivals overnight stays nights guests canton country of origin monthly",
+      "px-x-1106010100_101.px": "road traffic accidents injuries canton",
+      "px-x-1304030000_121.px": "social assistance welfare recipients canton",
+      "px-x-1305000000_102.px": "old-age pensions ahv canton",
+      "px-x-1703030000_100.px": "popular votes referendums results canton",
+      "px-x-1702020000_104.px": "elections national council party strength votes canton",
+      "px-x-1903020100_101.px": "crime offences police criminal code canton",
+      "px-x-0204000000_104.px": "emissions greenhouse gases air emissions accounts households industry"
+    }
+  }
+}
