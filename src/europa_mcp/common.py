@@ -67,6 +67,10 @@ STOPWORDS = set(
     # Countries in their own languages, with the forms a question uses ('Suomessa' = in Finland)
     "sverige sveriges suomi suomessa suomen eesti eestis latvija latvijas norge norges noreg slovenija sloveniji "
     "slovenije slovenijo schweiz schweizer suisse svizzera deutschlands "
+    "islandi islande islanda islandia ijsland hrvatska hrvatske hrvatskoj hrvatsku kroatien croatie croacia croazia "
+    "kroatie kypros kipros cipro chypre zypern cypern κυπροσ κυπρου κυπρο makedonija macedoine mazedonien "
+    "nordmazedonien северна македонија македонски македонска moldovei moldavie moldau moldawien moldavia "
+    "republica kosovo kosova kosove kosoves "
     # Countries in French, Italian, Spanish and German
     "allemagne germania alemania autriche osterreich belgique belgie belgien danemark danimarca dinamarca espana "
     "espagne spagna spanien francia frankreich finlande finlandia finnland grece grecia griechenland irlande irlanda "
@@ -75,6 +79,11 @@ STOPWORDS = set(
     "slowenien slovenie eslovenia estland estonie lettland letland lettonie lettonia letonia noorwegen zwitserland zweden duitsland frankrijk italie spanje oostenrijk denemarken ierland griekenland polen "
     # Swedish, Finnish, Estonian, Latvian, Norwegian and Slovenian filler words ('number of', 'and', 'how many')
     "och antal av för ja lukumaara maara ning arv un skaits og antall hvor mange hva koliko stevilo podatki "
+    # Icelandic, Croatian, Greek, Macedonian, Romanian and Albanian filler words
+    "hversu margir mikil hvad hvada fjoldi og fra hvernig eru ima broj za od sto koja koji koje kolika kolike podaci "
+    "αριθμοσ ποσοι ποσεσ ποσο ποια ποιο ποιοσ ποιοι τι ειναι στην στη στο στον και του τησ των για απο σε με "
+    "колку каков каква какво кои која кој што се во на од за и број бројот колкав колкава колкаво според по "
+    "numarul numar cati cate cum ce care pe al ale eshte numri ne dhe si ka cila cili cilat sa jane ishte sipas "
     # question words ('how many people live in …', 'what is …') in those languages, German, Dutch and French
     "hur manga har finns det kuinka monta montako paljonko onko kui palju mitu cik ir je hat haben gibt heeft "
     "hebben combien "
@@ -97,6 +106,14 @@ PLACES = set(
     "ljubljana maribor celje kranj koper velenje ptuj ljubljani ljubljane mariboru maribora celju kranju kopru "
     "zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano zurigo ginevra berna "
     "basilea losanna "
+    # Icelandic, Croatian, Cypriot, North Macedonian, Moldovan and Kosovan
+    "reykjavik reykjavikur reykjavikurborg kopavogur kopavogsbaer hafnarfjordur akureyri reykjanesbaer gardabaer "
+    "mosfellsbaer zagreb zagrebu zagreba rijeka rijeci osijek osijeku zadar zadru dubrovnik dubrovniku varazdin "
+    "karlovac sibenik nicosia lefkosia λευκωσια λευκωσιασ limassol lemesos λεμεσοσ λεμεσου larnaca larnaka λαρνακα "
+    "λαρνακασ paphos pafos παφοσ παφου famagusta skopje bitola kumanovo prilep tetovo ohrid veles stip strumica "
+    "gostivar скопје битола куманово прилеп тетово охрид велес штип струмица гостивар chisinau chisinaului balti "
+    "tiraspol cahul orhei comrat soroca ungheni pristina prishtina prishtine prishtines prizren peja pec peje gjakova "
+    "gjakove mitrovica mitrovice ferizaj gjilan vushtrri podujeve lipjan "
     # Dutch municipalities and provinces
     "amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht "
     "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
@@ -186,8 +203,10 @@ COUNTRY_NAMES: dict[str, str] = {
             "AT": "austria austrian autriche osterreich oostenrijk",
             "BE": "belgium belgian belgique belgie belgien",
             "BG": "bulgaria bulgarian",
-            "HR": "croatia croatian",
-            "CY": "cyprus cypriot",
+            "HR": "croatia croatian hrvatska hrvatske hrvatskoj hrvatsku kroatien croatie croacia croazia kroatie zagreb "
+            "zagrebu zagreba rijeka rijeci osijek osijeku zadar zadru dubrovnik dubrovniku",
+            "CY": "cyprus cypriot kypros kipros cipro chypre zypern cypern κυπροσ κυπρου κυπρο nicosia lefkosia λευκωσια "
+            "limassol lemesos λεμεσοσ larnaca larnaka λαρνακα paphos pafos παφοσ",
             "CZ": "czechia czech",
             "DK": "denmark danish danemark danimarca dinamarca denemarken",
             "EE": "estonia estonian eesti eestis tallinn tallinnas tallinna tartu tartus narva narvas parnu parnus estland estonie",
@@ -214,7 +233,12 @@ COUNTRY_NAMES: dict[str, str] = {
             "SE": "sweden swedish sverige sveriges stockholm stockholms gothenburg goteborg goteborgs malmo malmos uppsala suede svezia suecia schweden zweden",
             "NO": "norway norwegian norge norges noreg oslo bergen bergens trondheim trondheims stavanger drammen norvege norvegia noruega norwegen "
             "kristiansand tromso tromsø noorwegen",
-            "IS": "iceland icelandic",
+            "IS": "iceland icelandic islandi islande islanda islandia ijsland reykjavik reykjavikur kopavogur hafnarfjordur "
+            "akureyri",
+            "MK": "macedonia macedonian makedonija macedoine mazedonien nordmazedonien македонија македонски "
+            "македонска skopje скопје bitola битола kumanovo куманово ohrid охрид",
+            "MD": "moldova moldovan moldovei moldavie moldau moldawien moldavia chisinau chisinaului balti tiraspol",
+            "XK": "kosovo kosovar kosova kosove kosoves pristina prishtina prishtine prishtines prizren peja gjakova",
             "CH": "switzerland swiss schweiz schweizer suisse svizzera zurich zurigo genf geneve geneva ginevra basel suiza "
             "basilea bern berne berna lausanne losanna winterthur luzern lucerne lugano zwitserland",
         }.items()

@@ -66,6 +66,30 @@ async def test_tools_listed_with_short_docs():
         "bfs_describe",
         "bfs_codes",
         "bfs_data",
+        "hagstofa_search",
+        "hagstofa_describe",
+        "hagstofa_codes",
+        "hagstofa_data",
+        "dzs_search",
+        "dzs_describe",
+        "dzs_codes",
+        "dzs_data",
+        "cystat_search",
+        "cystat_describe",
+        "cystat_codes",
+        "cystat_data",
+        "makstat_search",
+        "makstat_describe",
+        "makstat_codes",
+        "makstat_data",
+        "statmd_search",
+        "statmd_describe",
+        "statmd_codes",
+        "statmd_data",
+        "ask_search",
+        "ask_describe",
+        "ask_codes",
+        "ask_data",
         "find_data",
         "country_guide",
     }
@@ -101,7 +125,24 @@ async def test_country_guides_served_as_tool_and_skill_resources():
 def test_every_country_has_a_skill_and_hints():
     from europa_mcp.countries import COUNTRIES
 
-    assert [c.CODE for c in COUNTRIES] == ["eu", "de", "nl", "se", "fi", "ee", "lv", "no", "si", "ch"]
+    assert [c.CODE for c in COUNTRIES] == [
+        "eu",
+        "de",
+        "nl",
+        "se",
+        "fi",
+        "ee",
+        "lv",
+        "no",
+        "si",
+        "ch",
+        "is",
+        "hr",
+        "cy",
+        "mk",
+        "md",
+        "xk",
+    ]
     for c in COUNTRIES:
         assert (server.SKILLS_DIR / c.CODE / "SKILL.md").is_file(), c.CODE
         assert set(c.HINTS["sources"]) <= set(server.SOURCES)

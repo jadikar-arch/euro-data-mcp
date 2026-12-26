@@ -1,0 +1,363 @@
+"""Iceland: Statistics Iceland (Hagstofa Íslands), through its PxWeb API.
+
+The package folder is named `is`, a Python keyword: `from . import is` is a syntax error, so import it with
+`importlib.import_module(".is", __name__)` (see NOTES.md).
+"""
+
+from __future__ import annotations
+
+from fastmcp import FastMCP
+
+from ...common import load_hints
+
+CODE = "is"
+NAME = "Iceland"
+HINTS = load_hints(__name__)
+
+# English → Icelandic statistics terms (nominative and common inflected forms). The tables have English titles, so
+# these let Icelandic questions find them (find_data and hagstofa_search apply them in both directions). Single words.
+SYNONYMS: dict[str, tuple[str, ...]] = {
+    "population": (
+        "mannfjöldi",
+        "mannfjölda",
+        "íbúar",
+        "íbúafjöldi",
+        "íbúa",
+        "fólksfjöldi",
+    ),
+    "inhabitants": (
+        "íbúar",
+        "íbúa",
+        "íbúafjöldi",
+    ),
+    "births": (
+        "fæðingar",
+        "fæðinga",
+        "fæddir",
+        "fædd",
+    ),
+    "deaths": (
+        "dánir",
+        "dauðsföll",
+        "andlát",
+        "dánarorsakir",
+    ),
+    "marriages": (
+        "hjónabönd",
+        "giftingar",
+        "hjónavígslur",
+    ),
+    "divorces": (
+        "hjónaskilnaðir",
+        "skilnaðir",
+    ),
+    "migration": (
+        "búferlaflutningar",
+        "flutningar",
+        "aðflutningur",
+    ),
+    "immigration": (
+        "aðfluttir",
+        "innflytjendur",
+    ),
+    "emigration": (
+        "brottfluttir",
+        "útflytjendur",
+    ),
+    "immigrants": (
+        "innflytjendur",
+        "innflytjenda",
+    ),
+    "households": (
+        "heimili",
+        "heimila",
+        "heimilin",
+    ),
+    "families": (
+        "fjölskyldur",
+        "fjölskyldna",
+    ),
+    "income": (
+        "tekjur",
+        "tekna",
+        "tekjum",
+    ),
+    "wages": (
+        "laun",
+        "launa",
+        "launavísitala",
+        "launum",
+    ),
+    "salaries": (
+        "laun",
+        "launa",
+    ),
+    "earnings": (
+        "laun",
+        "tekjur",
+    ),
+    "employment": (
+        "atvinna",
+        "atvinnu",
+        "starfandi",
+        "vinnumarkaður",
+    ),
+    "unemployment": (
+        "atvinnuleysi",
+        "atvinnuleysis",
+        "atvinnulausir",
+    ),
+    "labour": (
+        "vinnumarkaður",
+        "vinnumarkaði",
+        "vinnuafl",
+    ),
+    "housing": (
+        "húsnæði",
+        "húsnæðis",
+        "íbúðir",
+    ),
+    "dwellings": (
+        "íbúðir",
+        "íbúða",
+    ),
+    "rent": (
+        "leiga",
+        "leigu",
+        "húsaleiga",
+    ),
+    "prices": (
+        "verð",
+        "verðlag",
+        "verðs",
+        "verði",
+    ),
+    "inflation": (
+        "verðbólga",
+        "verðbólgu",
+        "verðbólgan",
+    ),
+    "consumer": (
+        "neysluverð",
+        "neyslu",
+        "neytenda",
+    ),
+    "cpi": (
+        "vísitala",
+        "neysluverðsvísitala",
+    ),
+    "energy": (
+        "orka",
+        "orku",
+        "orkunotkun",
+    ),
+    "electricity": (
+        "rafmagn",
+        "raforka",
+        "rafmagns",
+    ),
+    "emissions": (
+        "losun",
+        "losunar",
+        "útblástur",
+    ),
+    "environment": (
+        "umhverfi",
+        "umhverfið",
+    ),
+    "education": (
+        "menntun",
+        "skólar",
+        "skólamál",
+    ),
+    "students": (
+        "nemendur",
+        "nemenda",
+        "stúdentar",
+    ),
+    "schools": (
+        "skólar",
+        "skóla",
+    ),
+    "health": (
+        "heilbrigði",
+        "heilbrigðismál",
+        "heilsa",
+    ),
+    "crime": (
+        "afbrot",
+        "brot",
+        "sakamál",
+    ),
+    "traffic": (
+        "umferð",
+        "umferðarslys",
+    ),
+    "transport": (
+        "samgöngur",
+        "flutningar",
+    ),
+    "cars": (
+        "bílar",
+        "bifreiðar",
+        "bíla",
+    ),
+    "vehicles": (
+        "ökutæki",
+        "bifreiðar",
+    ),
+    "tourism": (
+        "ferðaþjónusta",
+        "ferðamenn",
+        "ferðamanna",
+        "gistinætur",
+    ),
+    "tourists": (
+        "ferðamenn",
+        "ferðamanna",
+    ),
+    "overnight": (
+        "gistinætur",
+        "gistinótta",
+    ),
+    "trade": (
+        "viðskipti",
+        "verslun",
+    ),
+    "exports": (
+        "útflutningur",
+        "útflutnings",
+        "útflutt",
+    ),
+    "imports": (
+        "innflutningur",
+        "innflutnings",
+        "innflutt",
+    ),
+    "gdp": (
+        "landsframleiðsla",
+        "landsframleiðslu",
+        "verg",
+    ),
+    "economy": (
+        "hagkerfi",
+        "efnahagur",
+        "efnahags",
+    ),
+    "debt": (
+        "skuldir",
+        "skulda",
+    ),
+    "companies": (
+        "fyrirtæki",
+        "fyrirtækja",
+    ),
+    "enterprises": (
+        "fyrirtæki",
+        "fyrirtækja",
+    ),
+    "agriculture": (
+        "landbúnaður",
+        "landbúnaðar",
+    ),
+    "fisheries": (
+        "sjávarútvegur",
+        "sjávarútvegs",
+        "fiskveiðar",
+        "afli",
+    ),
+    "fish": (
+        "fiskur",
+        "afli",
+        "fisk",
+    ),
+    "catch": (
+        "afli",
+        "afla",
+    ),
+    "elections": (
+        "kosningar",
+        "kosninga",
+        "kosningum",
+    ),
+    "pensions": (
+        "lífeyrir",
+        "lífeyris",
+        "eftirlaun",
+    ),
+    "construction": (
+        "byggingar",
+        "byggingariðnaður",
+        "framkvæmdir",
+    ),
+    "municipality": (
+        "sveitarfélag",
+        "sveitarfélög",
+        "sveitarfélagið",
+    ),
+    "municipalities": (
+        "sveitarfélög",
+        "sveitarfélaga",
+    ),
+    "census": (
+        "manntal",
+        "manntalið",
+    ),
+    "age": (
+        "aldur",
+        "aldri",
+        "aldurs",
+    ),
+    "sex": (
+        "kyn",
+        "kyni",
+    ),
+    "citizenship": (
+        "ríkisfang",
+        "ríkisborgararéttur",
+    ),
+    "life": ("lífslíkur",),
+    "expectancy": ("lífslíkur",),
+    "poverty": (
+        "fátækt",
+        "lífskjör",
+    ),
+    "waste": (
+        "úrgangur",
+        "úrgangs",
+        "sorp",
+    ),
+    "culture": (
+        "menning",
+        "menningar",
+    ),
+    "justice": (
+        "dómsmál",
+        "dómar",
+    ),
+    "bankruptcies": (
+        "gjaldþrot",
+        "gjaldþrota",
+    ),
+}
+
+
+def register(mcp: FastMCP) -> None:
+    from ... import pxweb
+    from .source import SRC
+
+    pxweb.register(mcp, SRC)
+
+
+def map_builders():
+    from . import mapping
+
+    return {"Hagstofa": mapping.build_hagstofa}
+
+
+async def start() -> None:
+    pass
+
+
+async def stop() -> None:
+    pass  # uses the shared web client, closed by the eu package

@@ -19,6 +19,12 @@ description: Start here for official European open data - which countries and so
 | `no` | Norway | SSB (Statistics Norway) tables | English titles, Norwegian place names | `skill://no/SKILL.md` |
 | `si` | Slovenia | SiStat (Statistical Office of the Republic of Slovenia) tables | English titles, Slovenian variable codes | `skill://si/SKILL.md` |
 | `ch` | Switzerland | BFS (Swiss Federal Statistical Office) STAT-TAB cubes | German titles and labels | `skill://ch/SKILL.md` |
+| `is` | Iceland | Hagstofa (Statistics Iceland) tables | English titles, Icelandic variable codes | `skill://is/SKILL.md` |
+| `hr` | Croatia | DZS (Croatian Bureau of Statistics) tables | English titles, Croatian variable codes | `skill://hr/SKILL.md` |
+| `cy` | Cyprus | CYSTAT (Statistical Service of Cyprus) tables | English titles | `skill://cy/SKILL.md` |
+| `mk` | North Macedonia | MakStat (State Statistical Office) tables | English titles | `skill://mk/SKILL.md` |
+| `md` | Moldova | NBS (National Bureau of Statistics) tables | English titles, Romanian variable codes | `skill://md/SKILL.md` |
+| `xk` | Kosovo | ASK (Kosovo Agency of Statistics) tables | English titles, Albanian variable codes | `skill://xk/SKILL.md` |
 
 `country_guide()` (no argument) returns this list live. Every other EU/EEA country has harmonised
 Eurostat data (filter `geo=<code>`) and its national portals' datasets through

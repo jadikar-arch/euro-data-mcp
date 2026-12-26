@@ -1,0 +1,33 @@
+{
+  "_comment": "Hand-written metadata for Moldova sources. English→Romanian terms live in md.SYNONYMS; `headline` marks the most-asked tables.",
+  "sources": {
+    "NBS Moldova": "Moldova only; ~1,740 current tables (plus ~400 discontinued) from the National Bureau of Statistics, with regions/districts (raioane) and urban/rural splits; English titles"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "NBS Moldova": {
+      "20 Populatia si procesele demografice/POP010/POPro/POP010100rcl.px": "population inhabitants usually resident total sex urban rural 1 january annual",
+      "20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px": "population inhabitants districts raioane regions chisinau balti age groups sex",
+      "20 Populatia si procesele demografice/POP020/POP020100.px": "population births deaths natural increase marriages vital statistics key demographic indicators",
+      "20 Populatia si procesele demografice/POP020/POP020700.px": "life expectancy at birth sex urban rural",
+      "20 Populatia si procesele demografice/POP030/POP030100.px": "births live births sex urban rural annual",
+      "20 Populatia si procesele demografice/POP040/POP040100.px": "deaths mortality age sex urban rural annual",
+      "20 Populatia si procesele demografice/POP070/POP07050.px": "migration international immigrants emigrants age sex",
+      "30 Statistica sociala/03 FM/03 MUN/MUN060/MUN160100.px": "unemployment rate quarterly labour force survey sex urban rural current year",
+      "30 Statistica sociala/03 FM/03 MUN/MUN010/serii anuale/MUN110600.px": "labour force participation employment rate unemployment rate education level annual",
+      "30 Statistica sociala/03 FM/SAL010/serii anuale/SAL010100.px": "wages salaries earnings average monthly gross net economic activity sector sex annual",
+      "40 Statistica economica/05 PRE/PRE010/serii lunare/PRE012100.px": "inflation consumer prices cpi price index monthly december previous year=100",
+      "40 Statistica economica/05 PRE/PRE010/serii lunare/PRE012400.px": "inflation consumer prices cpi annual rate year on year corresponding period previous year",
+      "40 Statistica economica/05 PRE/PRE010/serii anuale/PRE010200.px": "inflation consumer prices cpi annual december previous year=100 since 1991",
+      "40 Statistica economica/13 CNT/CNT210/Resurse/CNT210066.px": "gdp gross domestic product gross value added economic activity annual national accounts",
+      "40 Statistica economica/21 EXT/EXT010/serii lunare/EXT014000.px": "exports imports trade balance monthly euro foreign trade",
+      "40 Statistica economica/11 TUR/TUR020/TUR020200.px": "tourism overnight stays nights accommodation hotels",
+      "40 Statistica economica/11 TUR/TUR030/TUR030100.px": "tourism arrivals foreign visitors origin countries",
+      "30 Statistica sociala/04 NIV/NIV070/NIV0710/NIV070100.px": "poverty absolute poverty rate areas",
+      "30 Statistica sociala/09 PRO/PRO010100.px": "pensions pensioners category of pension 1 january",
+      "30 Statistica sociala/03 FM/SAL010/serii anuale/SAL010400reg.px": "wages salaries earnings average monthly gross regions districts sex"
+    }
+  }
+}

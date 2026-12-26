@@ -578,6 +578,30 @@ PAGES = {
         "px-x-0102010000_101/px-x-0102010000_101.px",
         "https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0102010000_101/px-x-0102010000_101/px-x-0102010000_101.px",
     ),
+    "is": (
+        "Ibuar/mannfjoldi/1_yfirlit/yfirlit_mannfjolda/MAN00101.px",
+        "https://px.hagstofa.is/pxen/pxweb/en/Ibuar/Ibuar__mannfjoldi__1_yfirlit__yfirlit_mannfjolda/MAN00101.px/",
+    ),
+    "hr": (
+        "Stanovništvo/Procjene stanovništva/SP31_2.px",
+        "https://web.dzs.hr/PXWeb/pxweb/en/Stanovni%C5%A1tvo/Stanovni%C5%A1tvo__Procjene%20stanovni%C5%A1tva/SP31_2.px/",
+    ),
+    "cy": (
+        "Population/Population/1820010E.px",
+        "https://cystatdb.cystat.gov.cy/pxweb/en/8.CYSTAT-DB/8.CYSTAT-DB__Population__Population/1820010E.px/",
+    ),
+    "mk": (
+        "Naselenie/Vitalna/100_Prirodno_Mk_ml.px",
+        "https://makstat.stat.gov.mk/PXWeb/pxweb/en/MakStat/MakStat__Naselenie__Vitalna/100_Prirodno_Mk_ml.px/",
+    ),
+    "md": (
+        "20 Populatia si procesele demografice/POP010/POPro/POP010100rcl.px",
+        "https://statbank.statistica.md/PxWeb/pxweb/en/20%20Populatia%20si%20procesele%20demografice/20%20Populatia%20si%20procesele%20demografice__POP010__POPro/POP010100rcl.px",
+    ),
+    "xk": (
+        "Population/Estimate, projection and structure of population/Population estimate/tab03.px",
+        "https://askdata.rks-gov.net/pxweb/en/ASKdata/ASKdata__Population__Estimate%2C%20projection%20and%20structure%20of%20population__Population%20estimate/tab03.px/",
+    ),
 }
 LICENCES = {
     "se": "CC0 1.0",
@@ -587,10 +611,16 @@ LICENCES = {
     "no": "CC BY 4.0",
     "si": "Statistical Office of the Republic of Slovenia (SURS)",
     "ch": "Must provide the source: Swiss Federal Statistical Office (BFS)",
+    "is": "CC BY 4.0",
+    "hr": "Croatian Bureau of Statistics",
+    "cy": "CYSTAT is acknowledged as the source",
+    "mk": "State Statistical Office of the Republic of North Macedonia (MakStat database)",
+    "md": "CC BY 4.0",
+    "xk": "no copyright is declared",
 }
 
 
-@pytest.mark.parametrize("cc", ["se", "fi", "ee", "lv", "no", "si", "ch"])
+@pytest.mark.parametrize("cc", ["se", "fi", "ee", "lv", "no", "si", "ch", "is", "hr", "cy", "mk", "md", "xk"])
 def test_each_country_is_wired_to_its_office(cc):
     import importlib
 
@@ -600,7 +630,9 @@ def test_each_country_is_wired_to_its_office(cc):
     assert src.page(table) == url
     assert LICENCES[cc] in src.licence
     # English titles, except Switzerland: most of its cubes exist in German only
-    assert src.base.startswith("https://") and ("/en/" in src.base or (cc == "ch" and src.base.endswith("/v1/de")))
+    assert src.base.startswith("https://") and (
+        "/en/" in src.base + "/" or (cc == "ch" and src.base.endswith("/v1/de"))
+    )
     assert pkg.CODE == cc and src.name in pkg.HINTS["sources"] and src.name in pkg.map_builders()
     assert pkg.HINTS["headline"][src.name], "the most-asked tables must be marked headline"
     assert all(len(v) >= 1 for v in pkg.SYNONYMS.values())
@@ -752,6 +784,33 @@ async def test_hidden_tables_are_left_out_of_the_listing_and_the_saved_catalogue
     saved = [{**r, "id": "AA9.px"} for r in rows[:1]] + rows[1:]  # a catalogue saved before the rule
     (cache_dir() / "pxweb-hid.json").write_text(json.dumps(saved), "utf-8")
     assert [r["id"] for r in pxweb.read_cache(src)] == [r["id"] for r in rows[1:]]
+    pxweb.CATALOG.clear()
+
+
+async def test_a_listing_per_database_keys_tables_by_database_and_skips_a_database_the_server_refuses():
+    """Croatia: the root lists databases and each one lists its own tables; one database answers 400 for good."""
+    src = PxSource(**{**SRC.__dict__, "prefix": "dbl", "listing": False, "db_listing": True, "min_interval": 0.0})
+    prices = [
+        {"id": f"P{i:02}.px", "path": "/Indices/Monthly", "title": f"Prices {i}", "published": "2026-11-01"}
+        for i in range(15)
+    ]
+    people = [
+        {"id": f"S{i:02}.px", "path": "/Estimates", "title": f"People {i}", "published": "2026-10-01"}
+        for i in range(10)
+    ]
+    pxweb.CATALOG.clear()
+    pxweb._loading.clear()
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(BASE).mock(
+            return_value=httpx.Response(200, json=[{"dbid": d, "text": d} for d in ("Prices", "Old census", "People")])
+        )
+        mock.get(url__startswith=BASE + "/Prices?").mock(return_value=httpx.Response(200, json=prices))
+        mock.get(url__startswith=BASE + "/Old%20census?").mock(return_value=httpx.Response(400))
+        mock.get(url__startswith=BASE + "/People?").mock(return_value=httpx.Response(200, json=people))
+        rows = await pxweb.catalog(src)
+    assert len(rows) == 25
+    first = next(r for r in rows if r["id"] == "Prices/Indices/Monthly/P00.px")
+    assert first["path"] == "Indices > Monthly" and first["updated"] == "2026-11-01"
     pxweb.CATALOG.clear()
 
 

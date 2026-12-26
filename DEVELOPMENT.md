@@ -11,7 +11,7 @@ src/europa_mcp/
   server.py         core: loads every country, serves the skills, find_data, country_guide, CLI
   sourcemap.py      the find_data map (SQLite FTS5) and its ranking
   common.py, web.py shared errors, text tables, settings, source lines and HTTP client (retries, short errors)
-  pxweb.py          the PxWeb connector shared by se, fi, ee, lv: throttled requests, catalogue (one-request listing or
+  pxweb.py          the PxWeb connector shared by se, fi, ee, lv, no, si, ch, is, hr, cy, mk, md, xk: throttled requests, catalogue (one-request listing or
                     folder walk, saved 24 h), the four tools <prefix>_search/describe/codes/data, map rows
   preview.py        first rows of publishers' CSV/JSON files (public hosts only, redirects re-checked)
   usage.py          opt-in anonymous usage log and the `europa-mcp usage` report
@@ -68,7 +68,7 @@ resources to the model.
 | `cbs_codes(dataset_id, dimension, query, limit=50)` | Look up region, period or measure codes by title (`Amsterdam` → `GM0363`). |
 | `cbs_data(dataset_id, measures, filters, latest, limit=500)` | Values of a CBS table; refuses queries above ~100k rows. |
 | `cbs_releases(days=14, limit=30)` | CBS tables getting new data soon. |
-| `scb_search(query, include_discontinued, limit=10)`, `statfin_…`, `statee_…`, `csb_…`, `ssb_…`, `sistat_…`, `bfs_…` | Find a table of Statistics Sweden / Finland / Estonia / Latvia / Norway / Slovenia / Switzerland (English or local words; whole-word match, all words must match). Switzerland's tables are German. |
+| `scb_search(query, include_discontinued, limit=10)`, `statfin_…`, `statee_…`, `csb_…`, `ssb_…`, `sistat_…`, `bfs_…`, `hagstofa_…`, `dzs_…`, `cystat_…`, `makstat_…`, `statmd_…`, `ask_…` | Find a table of Statistics Sweden / Finland / Estonia / Latvia / Norway / Slovenia / Switzerland / Iceland / Croatia / Cyprus / North Macedonia / Moldova / Kosovo (English or local words; whole-word match, all words must match). Switzerland's tables are German. |
 | `scb_describe(table_id)` … | Variables (value counts, required or optional, time) and measures of a table; the id may be the last path segment. |
 | `scb_codes(table_id, variable, query, limit=50)` … | Look up value codes by label (hierarchy dots ignored; periods newest first). |
 | `scb_data(table_id, filters, last_n, limit=500)` … | Values: newest period by default, `'*'` = all values, more than 6 measures must be chosen, refuses over 20,000 values. |
@@ -159,7 +159,7 @@ German sources (probe findings in `countries/de/NOTES.md`):
 |---|---|
 | GovData (CKAN action API) | `https://ckan.govdata.de/api/3/action` |
 | CBS OData v4 (keyless JSON) | `https://datasets.cbs.nl/odata/v1` |
-| PxWeb v1 (keyless JSON) | `api.scb.se/OV0104/v1/doris/en/ssd`, `pxdata.stat.fi/PxWeb/api/v1/en/StatFin`, `andmed.stat.ee/api/v1/en/stat`, `data.stat.gov.lv/api/v1/en/OSP_PUB`, `data.ssb.no/api/v0/en/table`, `pxweb.stat.si/SiStatData/api/v1/en/Data`, `www.pxweb.bfs.admin.ch/api/v1/de` |
+| PxWeb v1 (keyless JSON) | `api.scb.se/OV0104/v1/doris/en/ssd`, `pxdata.stat.fi/PxWeb/api/v1/en/StatFin`, `andmed.stat.ee/api/v1/en/stat`, `data.stat.gov.lv/api/v1/en/OSP_PUB`, `data.ssb.no/api/v0/en/table`, `pxweb.stat.si/SiStatData/api/v1/en/Data`, `www.pxweb.bfs.admin.ch/api/v1/de`, `px.hagstofa.is/pxen/api/v1/en`, `web.dzs.hr/PXWeb/api/v1/en`, `cystatdb.cystat.gov.cy/api/v1/en/8.CYSTAT-DB`, `makstat.stat.gov.mk/PXWeb/api/v1/en/MakStat`, `statbank.statistica.md/PxWeb/api/v1/en`, `askdata.rks-gov.net/api/v1/en/ASKdata` |
 | Destatis GENESIS table downloads (keyless CSV) | `https://genesis.destatis.de/genesisWS/downloads/00/tables/<id>_00.csv` |
 
 Not wrapped: the data.europa.eu registry (`/api/hub/repo`) serves the same metadata as search, but as slow RDF. The MQA reporter only serves PDFs, so `dataeu_quality` links to it instead. SHACL validation is publisher tooling and currently returns 503.

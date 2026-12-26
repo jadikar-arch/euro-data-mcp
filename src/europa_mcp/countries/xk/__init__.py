@@ -1,0 +1,103 @@
+"""Kosovo: Kosovo Agency of Statistics (ASK), through its ASKdata PxWeb API."""
+
+from __future__ import annotations
+
+from fastmcp import FastMCP
+
+from ...common import load_hints
+
+CODE = "xk"
+NAME = "Kosovo"
+HINTS = load_hints(__name__)
+
+# English → Albanian (and Serbian, Latin script) statistics terms. Table titles are mostly English, a few Albanian;
+# these let Albanian and Serbian questions find them (find_data and ask_search apply them in both directions).
+# Single words only.
+SYNONYMS: dict[str, tuple[str, ...]] = {
+    "population": ("popullsia", "popullsi", "popullsinë", "stanovništvo"),
+    "inhabitants": ("banorët", "banorë", "stanovnici"),
+    "births": ("lindjet", "lindje", "lindur", "rođeni", "rođenja"),
+    "deaths": ("vdekjet", "vdekje", "vdekur", "umrli", "smrti"),
+    "migration": ("migrimi", "migrim", "migracija", "migracije"),
+    "immigration": ("imigrimi", "imigracija"),
+    "emigration": ("emigrimi", "emigracija"),
+    "households": ("ekonomitë", "familjet", "domaćinstva"),
+    "marriages": ("martesat", "martesa", "brakovi"),
+    "divorces": ("shkurorëzimet", "razvodi"),
+    "income": ("ardhurat", "ardhura", "prihodi"),
+    "wages": ("pagat", "paga", "pagës", "plate", "plata"),
+    "salaries": ("rrogat", "rroga", "pagat"),
+    "earnings": ("pagat", "zarade"),
+    "employment": ("punësimi", "punësim", "zaposlenost"),
+    "employed": ("punësuar", "zaposleni"),
+    "unemployment": ("papunësia", "papunësi", "papunësisë", "nezaposlenost", "nezaposlenosti"),
+    "unemployed": ("papunë", "nezaposleni"),
+    "labour": ("punës", "punëtore", "radna"),
+    "poverty": ("varfëria", "varfëri", "siromaštvo"),
+    "housing": ("banimi", "banesat", "stanovanje"),
+    "dwellings": ("banesat", "banesa", "stanovi"),
+    "prices": ("çmimet", "çmimi", "çmime", "cene", "cena"),
+    "inflation": ("inflacioni", "inflacion", "inflacija", "inflacije"),
+    "consumer": ("konsumatorit", "konsumit", "potrošačke"),
+    "energy": ("energjia", "energji", "energija"),
+    "electricity": ("energjia", "elektrike", "struja", "električna"),
+    "environment": ("mjedisi", "mjedis", "životna", "sredina"),
+    "education": ("arsimi", "arsim", "arsimit", "obrazovanje"),
+    "students": ("studentët", "nxënësit", "studenti", "učenici"),
+    "schools": ("shkollat", "shkolla", "škole"),
+    "health": ("shëndetësia", "shëndeti", "shëndetësi", "zdravlje", "zdravstvo"),
+    "crime": ("krimi", "krime", "kriminal"),
+    "justice": ("drejtësia", "drejtësi", "pravda"),
+    "traffic": ("trafiku", "trafik", "saobraćaj"),
+    "transport": ("transporti", "transport", "prevoz"),
+    "vehicles": ("automjetet", "automjete", "vozila"),
+    "tourism": ("turizmi", "turizëm", "turizmit", "turizam"),
+    "visitors": ("vizitorët", "vizitorë", "posetioci"),
+    "hotels": ("hotelet", "hotele"),
+    "trade": ("tregtia", "tregti", "trgovina"),
+    "exports": ("eksporti", "eksport", "izvoz"),
+    "imports": ("importi", "import", "uvoz"),
+    "gdp": ("brendshëm", "bdp", "bpv"),
+    "economy": ("ekonomia", "ekonomi", "ekonomija"),
+    "debt": ("borxhi", "borxh", "dug"),
+    "enterprises": ("ndërmarrjet", "ndërmarrje", "preduzeća"),
+    "companies": ("bizneset", "biznese", "kompanije"),
+    "agriculture": ("bujqësia", "bujqësi", "poljoprivreda"),
+    "livestock": ("blegtoria", "blegtori", "stoka"),
+    "municipality": ("komuna", "komunë", "komunat", "komunave", "komunës", "opština", "opštine"),
+    "elections": ("zgjedhjet", "zgjedhje", "izbori"),
+    "pensions": ("pensionet", "pensione", "penzije"),
+    "construction": ("ndërtimi", "ndërtim", "građevinarstvo"),
+    "census": ("regjistrimi", "regjistrim", "popis"),
+    "gender": ("gjinia", "gjinisë", "pol"),
+    "women": ("gratë", "gra", "žene"),
+    "children": ("fëmijët", "fëmijë", "deca"),
+    "youth": ("rinia", "rinisë", "mladi"),
+    "culture": ("kultura", "kulturë", "kulturni"),
+    "sport": ("sporti", "sport"),
+    "water": ("uji", "ujë", "voda"),
+    "waste": ("mbetjet", "mbetje", "otpad"),
+    "internet": ("internet", "interneti"),
+    "remittances": ("remitencat", "dërgesat", "doznake"),
+}
+
+
+def register(mcp: FastMCP) -> None:
+    from ... import pxweb
+    from .source import SRC
+
+    pxweb.register(mcp, SRC)
+
+
+def map_builders():
+    from . import mapping
+
+    return {"ASK": mapping.build_ask}
+
+
+async def start() -> None:
+    pass
+
+
+async def stop() -> None:
+    pass  # uses the shared web client, closed by the eu package

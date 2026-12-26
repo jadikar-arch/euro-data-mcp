@@ -20,6 +20,12 @@ sources. You ask in plain language; the assistant picks a dataset, gets the figu
 | 🇳🇴 **Norway** | SSB (Statistics Norway) |
 | 🇸🇮 **Slovenia** | SiStat (Statistical Office of the Republic of Slovenia) |
 | 🇨🇭 **Switzerland** | BFS (Swiss Federal Statistical Office), STAT-TAB |
+| 🇮🇸 **Iceland** | Hagstofa (Statistics Iceland) |
+| 🇭🇷 **Croatia** | DZS (Croatian Bureau of Statistics) |
+| 🇨🇾 **Cyprus** | CYSTAT (Statistical Service of Cyprus) |
+| 🇲🇰 **North Macedonia** | MakStat (State Statistical Office) |
+| 🇲🇩 **Moldova** | NBS (National Bureau of Statistics of the Republic of Moldova) |
+| 🇽🇰 **Kosovo** | ASK (Kosovo Agency of Statistics) |
 
 Ask *"which countries do you cover?"* to list them. Other EU/EEA countries are covered by Eurostat.
 
@@ -65,6 +71,12 @@ the national office. Each example below was tested and returns the right table f
 | Eesti | *Rahvaarv Tallinnas* · *Töötuse määr Eestis* | Statistics Estonia |
 | Latviešu | *Iedzīvotāju skaits Rīgā* · *Inflācija Latvijā* | CSB |
 | Slovenščina | *Število prebivalcev Ljubljane* · *Brezposelnost v Sloveniji* | SiStat |
+| Íslenska | *Hversu margir búa í Reykjavík?* · *Hvað er atvinnuleysi á Íslandi?* | Hagstofa |
+| Hrvatski | *Koliko stanovnika ima Zagreb?* · *Kolika je stopa nezaposlenosti?* · *Inflacija u Hrvatskoj* | DZS |
+| Ελληνικά | *Πόσος είναι ο πληθυσμός της Κύπρου;* · *Ποσοστό ανεργίας στην Κύπρο* | CYSTAT |
+| Македонски | *Колку е невработеноста во Македонија?* · *просечна плата* | MakStat |
+| Română | *Care este rata șomajului în Moldova?* · *Câți locuitori are Chișinăul?* | NBS Moldova |
+| Shqip | *Popullsia e Prishtinës* · *Inflacioni në Kosovë* · *Norma e papunësisë* | ASK |
 
 Tables keep the language their office publishes them in (Destatis, CBS and BFS: German or Dutch; the others: English);
 the assistant translates the answer for you.
@@ -156,4 +168,9 @@ the [European Parliament](https://data.europarl.europa.eu), [data.europa.eu](htt
 [Statistics Finland](https://stat.fi) (CC BY 4.0), [Statistics Estonia](https://stat.ee) (CC BY-SA 4.0), the
 [Latvian Central Statistical Bureau](https://stat.gov.lv) (reuse with attribution, terms like CC BY 4.0),
 [Statistics Norway](https://www.ssb.no) (CC BY 4.0), the [Statistical Office of the Republic of Slovenia](https://www.stat.si)
-(free reuse with attribution) and the [Swiss Federal Statistical Office](https://www.bfs.admin.ch) (open use, source required).
+(free reuse with attribution), the [Swiss Federal Statistical Office](https://www.bfs.admin.ch) (open use, source required),
+[Statistics Iceland](https://hagstofa.is) (CC BY 4.0), the [Croatian Bureau of Statistics](https://dzs.gov.hr) (source must be named),
+the [Statistical Service of Cyprus](https://www.cystat.gov.cy) (free reuse, source acknowledged), the
+[State Statistical Office of North Macedonia](https://www.stat.gov.mk) (no licence stated, source cited), the
+[National Bureau of Statistics of Moldova](https://statistica.gov.md) (CC BY 4.0) and the
+[Kosovo Agency of Statistics](https://ask.rks-gov.net) (no copyright declared, source cited).

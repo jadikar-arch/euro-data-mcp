@@ -102,7 +102,7 @@ async def test_cbs_end_to_end():
         )
 
 
-@pytest.mark.parametrize("cc", ["fi", "ee", "lv", "no", "si", "se", "ch"])
+@pytest.mark.parametrize("cc", ["fi", "ee", "lv", "no", "si", "se", "ch", "is", "hr", "cy", "mk", "md", "xk"])
 async def test_pxweb_headline_tables_exist_and_answer(cc, monkeypatch):
     """Each office's most-asked tables are still in its real catalogue, and one of them returns values."""
     import importlib
@@ -111,12 +111,13 @@ async def test_pxweb_headline_tables_exist_and_answer(cc, monkeypatch):
 
     pkg = importlib.import_module(f"europa_mcp.countries.{cc}")
     src = importlib.import_module(f"europa_mcp.countries.{cc}.source").SRC
-    if cc in ("se", "ch"):  # the isolated test cache is empty: use the saved list of a real run, if there is one
+    slow = ("se", "ch", "is", "hr", "md")  # catalogues that take minutes to walk at the office's rate limit
+    if cc in slow:  # the isolated test cache is empty: use the saved list of a real run, if there is one
         from platformdirs import user_cache_dir
 
         monkeypatch.setenv("EUROPA_CACHE_DIR", user_cache_dir("europa-mcp"))
-    if cc in ("se", "ch") and pxweb.read_cache(src) is None:
-        pytest.skip(f"{src.agency}'s table list takes 10-12 minutes to build at its rate limit; run it once first")
+    if cc in slow and pxweb.read_cache(src) is None:
+        pytest.skip(f"{src.agency}'s table list takes minutes to build at its rate limit; run it once first")
     rows = await pxweb.catalog(src, wait=None)
     known = {r["id"] for r in rows} | {r["short"] for r in rows}
     missing = [i for i in pkg.HINTS["headline"][src.name] if i not in known]

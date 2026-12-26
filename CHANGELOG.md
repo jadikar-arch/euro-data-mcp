@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Iceland, Croatia, Cyprus, North Macedonia, Moldova and Kosovo** (`is`, `hr`, `cy`, `mk`, `md`, `xk`): their statistics
+  offices' PxWeb APIs through the shared connector, with `hagstofa_*`, `dzs_*`, `cystat_*`, `makstat_*`, `statmd_*` and
+  `ask_*` tools, find_data rows with headline tables, a term list for questions in Icelandic, Croatian, Greek, Macedonian,
+  Romanian and Albanian, a country skill each, and source lines with each office's reuse terms. Country and city names
+  in those languages (*Íslandi*, *Hrvatskoj*, *Κύπρου*, *Македонија*, *Chișinău*, *Prishtina*) point find_data at the
+  country's own source.
+
 ## 0.6.1 (2026-12-05)
 
 - **Questions in other languages.** City and country names are recognised in their local and inflected forms

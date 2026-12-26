@@ -29,7 +29,7 @@ continue at step 3. Everything else (search, describe, codes, data, map rows, si
 `europa_mcp/pxweb.py`.
 Hooks for offices that differ (see `no`, `si`, `ch`): `table_of` (table id from a listing item, e.g. the number in
 Norway's titles), `topic` (topic from the id when the listing has folder codes only), `closed` (discontinued by title),
-`fix_id` (ids as users type them), `symbols` (cell symbols and quality flags with their meaning, from the office's own
+`fix_id` (ids as users type them), `db_listing` (the root lists databases and each answers `?query=*&filter=*`; Croatia. Compare it with a folder walk first: Moldova's and Kosovo's search indexes are stale), `symbols` (cell symbols and quality flags with their meaning, from the office's own
 page), `kept` (symbols that are a value, such as `-` = nil, printed instead of omitted), `hidden` (tables that are not
 statistics, left out of the catalogue) and `time_codes` (time variable by code when the server flags none). Probe the
 cell symbols on real data.

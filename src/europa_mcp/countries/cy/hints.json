@@ -1,0 +1,37 @@
+{
+  "_comment": "Hand-written metadata for Cyprus sources, used to build the find_data map. English→Greek terms live in cy.SYNONYMS; `headline` marks the most-asked tables (ids as in the catalogue).",
+  "sources": {
+    "CYSTAT": "Cyprus only; ~880 tables, districts down to municipality in the 2021 census tables; English titles; codes are indices"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "CYSTAT": {
+      "Population/Population/1820010E.px": "population inhabitants total males females mid year end of year annual",
+      "Population/Population/1820055E.px": "population inhabitants district lefkosia nicosia lemesos limassol larnaka pafos ammochostos urban rural",
+      "Population/Population/1820025E.px": "population age group sex inhabitants",
+      "Population/Census of Population and Housing 2021/Population/Population - Place of Residence/1891108E.px": "population census 2021 municipality community lefkosia nicosia city town age sex",
+      "Population/Demography/1810010E.px": "births deaths marriages vital statistics annual natural change",
+      "Population/Deaths/1830226E.px": "life expectancy at birth",
+      "Population/Migration/1840010E.px": "migration immigration emigration arrivals departures net migration",
+      "Labour Market/Labour Force Survey/0110010E.px": "unemployment rate employment labour force survey quarterly employed unemployed participation",
+      "Labour Market/Labour Force Survey/0110011E.px": "unemployment rate employment labour force survey annual",
+      "Labour Cost and Earnings/Earnings/1110010E.px": "wages salaries average monthly earnings pay quarterly",
+      "Labour Cost and Earnings/Earnings/1110020E.px": "wages salaries average monthly earnings pay annual",
+      "Price Indices/Consumer Price Index/0410050E.px": "inflation rate consumer prices cpi annual",
+      "Price Indices/Consumer Price Index/0410055E.px": "inflation consumer price index cpi monthly timeseries",
+      "Price Indices/Harmonised Index of Consumer Prices/0420034E.px": "harmonised index of consumer prices hicp inflation monthly",
+      "National Accounts/Annual National Accounts/0610010E.px": "gdp gross domestic product gross national income economy annual",
+      "National Accounts/Quarterly National Accounts/0620005E.px": "gdp gross domestic product growth rate quarterly economy",
+      "Price Indices/House Price Index/0430008E.px": "house prices house price index property residential dwellings quarterly",
+      "Tourism/Tourists/Monthly/2021012E.px": "tourism tourist arrivals visitors monthly",
+      "Tourism/Tourists/Annual/2022010E.px": "tourism tourist arrivals visitors annual",
+      "Living Conditions, Social Protection/SurveyOnIncomeAndLivingConditionsOfTheHouseholdsEU-SILC/AtRiskOfPovertyAROP/1902010E.px": "poverty at risk of poverty rate age sex",
+      "Living Conditions, Social Protection/SurveyOnIncomeAndLivingConditionsOfTheHouseholdsEU-SILC/AtRiskOfPovertyOrSocialExclusionAROPE/1901010E.px": "poverty social exclusion arope rate age sex",
+      "Public Finance/Public Deficit and Public Debt/0510010E.px": "government debt deficit net borrowing public finance maastricht",
+      "Services/Road Transport, Motor Vehicles and Road Accidents/2230011E.px": "motor vehicles registrations cars annual",
+      "Living Conditions, Social Protection/Crime/Police Statistics/1941007E.px": "crime serious offences reported to the police annual"
+    }
+  }
+}
