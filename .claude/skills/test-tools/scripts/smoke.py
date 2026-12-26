@@ -1,6 +1,6 @@
 """Live smoke test: launch the real europa-mcp server over stdio and exercise every tool.
 
-Usage: .venv/bin/python .claude/skills/test-tools/scripts/smoke.py [--country eu|de|nl] [tool_name ...]
+Usage: .venv/bin/python .claude/skills/test-tools/scripts/smoke.py [--country <cc>] [tool_name ...]
 Exit code 0 = all checks passed, 1 = at least one failed.
 """
 
@@ -333,14 +333,14 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
     (
         "govdata_dataset",
         "Destatis dataset",
-        {"dataset_id": "bevolkerung-bundeslander-stichtag"},
-        [no_error, contains('values: govdata_table("12411-0010")', "files (n|format|name|url)")],
+        {"dataset_id": "kraftfahrzeugbestand-bundeslander-stichtag-kraftfahrzeugarten"},
+        [no_error, contains('values: govdata_table("46251-0010")', "files (n|format|name|url)")],
     ),
     (
         "govdata_preview",
         "Destatis file redirects",
-        {"dataset_id": "bevolkerung-bundeslander-stichtag"},
-        [contains('govdata_table("12411-0010")')],
+        {"dataset_id": "kraftfahrzeugbestand-bundeslander-stichtag-kraftfahrzeugarten"},
+        [contains('govdata_table("46251-0010")')],
     ),
     (
         "govdata_table",
