@@ -98,6 +98,8 @@ class PxSource:
     min_interval: float = 0.2  # seconds between requests to this server
     per_minute: int = 0  # at most this many requests in any 60 seconds (0 = no cap)
     listing: bool = False  # GET <base>?query=*&filter=* lists every table in one request
+    # the root lists databases and each one answers `?query=*&filter=*` with its tables (Croatia): one request per database
+    db_listing: bool = False
     archive: Callable[[str], bool] = never  # table id → it sits in an archive of discontinued tables
     hidden: Callable[[str], bool] = never  # table id → not a statistics table (Slovenia's 'AA…' test matrices)
     note: Callable[[str], str] = no_note  # table id → a caveat printed with its data (e.g. Sweden's CKM rounding)
@@ -227,10 +229,28 @@ def row(src: PxSource, tid: str, title: str, path: str, updated: str) -> dict[st
 
 
 async def list_all(src: PxSource) -> list[dict[str, str]] | None:
-    """Every table from the server's search endpoint in one request (None when it does not offer one).
-    It gives folder codes, not folder names, so rows have no topic path unless the source's `topic` names them."""
+    """Every table from the server's search endpoint in one request, or one per database with `db_listing`
+    (None when it does not offer one). It gives folder codes, not folder names, so rows have no topic path unless
+    the source's `topic` names them (or, per database, the codes are the names: Croatia)."""
     try:
-        data = await call(src, "", params={"query": "*", "filter": "*"}, patient=True)
+        if src.db_listing:  # one listing per database; the ids and paths start below the database
+            data = []
+            dbs = await call(src, "", patient=True)
+            for db in dbs if isinstance(dbs, list) else []:
+                if isinstance(db, dict) and db.get("dbid"):
+                    try:
+                        items = await call(src, db["dbid"], params={"query": "*", "filter": "*"}, patient=True)
+                    except UserError as e:
+                        if TRANSIENT.search(str(e)):
+                            raise  # walk the folders instead of saving a list that lost a database
+                        log.info("%s: database %s skipped: %s", src.name, db["dbid"], e)  # refused for good (400)
+                        continue
+                    for it in items if isinstance(items, list) else []:
+                        if isinstance(it, dict) and it.get("id"):
+                            folders = (it.get("path") or "").strip("/")
+                            data.append({**it, "path": f"{db['dbid']}/{folders}".strip("/"), "folders": folders})
+        else:
+            data = await call(src, "", params={"query": "*", "filter": "*"}, patient=True)
     except UserError as e:
         log.info("%s: no one-request listing (%s); walking the folders", src.name, e)
         return None
@@ -241,7 +261,7 @@ async def list_all(src: PxSource) -> list[dict[str, str]] | None:
         if isinstance(it, dict) and it.get("id") and it.get("title"):
             tid = src.table_of(it) if src.table_of else f"{(it.get('path') or '').strip('/')}/{it['id']}".strip("/")
             if tid not in rows and not src.hidden(tid):  # a table listed under several folders is one table
-                topic = src.topic(it) if src.topic else ""
+                topic = src.topic(it) if src.topic else " > ".join(f for f in it.get("folders", "").split("/") if f)
                 rows[tid] = row(src, tid, str(it["title"]).strip(), topic, str(it.get("published") or ""))
     return list(rows.values()) or None
 
@@ -299,7 +319,7 @@ async def walk_catalog(src: PxSource) -> list[dict[str, str]]:
     async def load():
         if (saved := read_cache(src)) is not None:
             return saved
-        rows = (await list_all(src)) if src.listing else None
+        rows = (await list_all(src)) if src.listing or src.db_listing else None
         complete = rows is not None
         if rows is None:
             rows = await walk_folders(src)
