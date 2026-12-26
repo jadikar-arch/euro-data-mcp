@@ -330,6 +330,15 @@ def test_json_rows_reads_geojson_and_wrapped_lists():
 # ---- find_data map ---------------------------------------------------------------------
 
 
+async def test_a_table_govdata_no_longer_lists_keeps_its_hand_written_row(fake, monkeypatch):
+    """12411-0010 lost its GovData dataset; the hints.json row keeps it findable (once, not twice when listed)."""
+    gone = {**mapping.HINTS["entries"][0], "id": "99999-0001", "call": 'govdata_table("99999-0001")'}
+    monkeypatch.setitem(mapping.HINTS, "entries", [*mapping.HINTS["entries"], gone])
+    rows = await mapping.build_destatis()
+    assert [r["id"] for r in rows] == ["12411-0010", "99999-0001"]
+    assert rows[1]["call"] == 'govdata_table("99999-0001")' and rows[1]["period"] == ""
+
+
 async def test_map_builders(fake):
     rows = await mapping.build_destatis()
     assert rows == [

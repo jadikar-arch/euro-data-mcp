@@ -12,6 +12,7 @@ import asyncio
 import json
 
 from ...sourcemap import Entry
+from . import HINTS
 from .govdata import DESTATIS, THEMES, ckan, organizations, short_format, table_id
 
 PAGE = 1000
@@ -52,6 +53,10 @@ async def build_destatis() -> list[Entry]:
                     "call": f'govdata_table("{tid}")',
                 }
             )
+    # Hand-written rows (hints.json `entries`) for tables GovData no longer lists: 12411-0010 lost its dataset in
+    # December 2026, but govdata_table still serves it from Destatis.
+    have = {e["id"] for e in out}
+    out += [{"period": "", "updated": "", **e} for e in HINTS["entries"] if e["id"] not in have]
     return out
 
 
