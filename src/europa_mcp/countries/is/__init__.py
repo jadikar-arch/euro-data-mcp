@@ -186,7 +186,6 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     ),
     "crime": (
         "afbrot",
-        "brot",
         "sakamál",
     ),
     "traffic": (

@@ -80,10 +80,12 @@ STOPWORDS = set(
     # Swedish, Finnish, Estonian, Latvian, Norwegian and Slovenian filler words ('number of', 'and', 'how many')
     "och antal av för ja lukumaara maara ning arv un skaits og antall hvor mange hva koliko stevilo podatki "
     # Icelandic, Croatian, Greek, Macedonian, Romanian and Albanian filler words
-    "hversu margir mikil hvad hvada fjoldi og fra hvernig eru ima broj za od sto koja koji koje kolika kolike podaci "
+    "hversu margir mikil hvad hvada fjoldi og fra hvernig eru broj za od sto koja koji koje kolika kolike podaci "
     "αριθμοσ ποσοι ποσεσ ποσο ποια ποιο ποιοσ ποιοι τι ειναι στην στη στο στον και του τησ των για απο σε με "
     "колку каков каква какво кои која кој што се во на од за и број бројот колкав колкава колкаво според по "
-    "numarul numar cati cate cum ce care pe al ale eshte numri ne dhe si ka cila cili cilat sa jane ishte sipas "
+    # (not the ones that are English words too, Romanian 'care', 'ce', Albanian 'si', 'sa'; but Albanian 'në' = 'in',
+    # in nearly every question)
+    "numarul numar cati eshte numri ne dhe cila cili cilat ishte sipas "
     # question words ('how many people live in …', 'what is …') in those languages, German, Dutch and French
     "hur manga har finns det kuinka monta montako paljonko onko kui palju mitu cik ir je hat haben gibt heeft "
     "hebben combien "
