@@ -6,6 +6,7 @@ Europa er en [MCP](https://modelcontextprotocol.io)-server som lar Claude, ChatG
 🇪🇺 Eurostat · European Parliament · data.europa.eu
 🇩🇪 Destatis, GovData · 🇳🇱 CBS · 🇸🇪 SCB · 🇫🇮 Statistics Finland · 🇪🇪 Statistics Estonia · 🇱🇻 CSB
 🇳🇴 SSB · 🇸🇮 SiStat · 🇨🇭 BFS (STAT-TAB)
+🇮🇸 Hagstofa · 🇭🇷 DZS · 🇨🇾 CYSTAT · 🇲🇰 MakStat · 🇲🇩 NBS · 🇽🇰 ASK
 
 ## Eksempelspørsmål
 
