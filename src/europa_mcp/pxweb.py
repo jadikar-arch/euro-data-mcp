@@ -232,6 +232,7 @@ async def list_all(src: PxSource) -> list[dict[str, str]] | None:
     """Every table from the server's search endpoint in one request, or one per database with `db_listing`
     (None when it does not offer one). It gives folder codes, not folder names, so rows have no topic path unless
     the source's `topic` names them (or, per database, the codes are the names: Croatia)."""
+    refused: list[str] = []  # databases without a listing (db_listing): walked instead
     try:
         if src.db_listing:  # one listing per database; the ids and paths start below the database
             data = []
@@ -243,7 +244,8 @@ async def list_all(src: PxSource) -> list[dict[str, str]] | None:
                     except UserError as e:
                         if TRANSIENT.search(str(e)):
                             raise  # walk the folders instead of saving a list that lost a database
-                        log.info("%s: database %s skipped: %s", src.name, db["dbid"], e)  # refused for good (400)
+                        log.info("%s: database %s has no listing (%s); walking it", src.name, db["dbid"], e)
+                        refused.append(db["dbid"])
                         continue
                     for it in items if isinstance(items, list) else []:
                         if isinstance(it, dict) and it.get("id"):
@@ -263,10 +265,14 @@ async def list_all(src: PxSource) -> list[dict[str, str]] | None:
             if tid not in rows and not src.hidden(tid):  # a table listed under several folders is one table
                 topic = src.topic(it) if src.topic else " > ".join(f for f in it.get("folders", "").split("/") if f)
                 rows[tid] = row(src, tid, str(it["title"]).strip(), topic, str(it.get("published") or ""))
+    INCOMPLETE[src.prefix] = 0
+    if refused:  # sets INCOMPLETE when a folder of those databases failed for a transient reason
+        for r in await walk_folders(src, refused):
+            rows.setdefault(r["id"], r)
     return list(rows.values()) or None
 
 
-async def walk_folders(src: PxSource) -> list[dict[str, str]]:
+async def walk_folders(src: PxSource, roots: list[str] | None = None) -> list[dict[str, str]]:
     """Every table by walking the folder tree. A folder the server refuses for good (HTTP 400) is skipped;
     folders that failed for transient reasons (rate limit, timeout) are tried again, and when some still fail
     the catalogue is marked incomplete (and not saved)."""
@@ -299,7 +305,7 @@ async def walk_folders(src: PxSource) -> list[dict[str, str]]:
                 subs.append((nid, [*trail, text]))
         await asyncio.gather(*(walk(p, t) for p, t in subs))
 
-    await walk("", [])
+    await asyncio.gather(*(walk(r, []) for r in roots or [""]))
     for path, (trail, _) in [(p, v) for p, v in failed.items() if TRANSIENT.search(v[1])]:  # one more try
         del failed[path]
         await walk(path, trail)
@@ -320,7 +326,7 @@ async def walk_catalog(src: PxSource) -> list[dict[str, str]]:
         if (saved := read_cache(src)) is not None:
             return saved
         rows = (await list_all(src)) if src.listing or src.db_listing else None
-        complete = rows is not None
+        complete = rows is not None and not INCOMPLETE.get(src.prefix)
         if rows is None:
             rows = await walk_folders(src)
             complete = not INCOMPLETE.get(src.prefix)

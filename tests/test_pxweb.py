@@ -787,8 +787,9 @@ async def test_hidden_tables_are_left_out_of_the_listing_and_the_saved_catalogue
     pxweb.CATALOG.clear()
 
 
-async def test_a_listing_per_database_keys_tables_by_database_and_skips_a_database_the_server_refuses():
-    """Croatia: the root lists databases and each one lists its own tables; one database answers 400 for good."""
+async def test_a_listing_per_database_keys_tables_by_database_and_walks_a_database_without_one():
+    """Croatia: the root lists databases and each one lists its own tables; one database refuses the listing
+    (400), so its folders are walked and its tables are not lost."""
     src = PxSource(**{**SRC.__dict__, "prefix": "dbl", "listing": False, "db_listing": True, "min_interval": 0.0})
     prices = [
         {"id": f"P{i:02}.px", "path": "/Indices/Monthly", "title": f"Prices {i}", "published": "2026-11-01"}
@@ -806,9 +807,12 @@ async def test_a_listing_per_database_keys_tables_by_database_and_skips_a_databa
         )
         mock.get(url__startswith=BASE + "/Prices?").mock(return_value=httpx.Response(200, json=prices))
         mock.get(url__startswith=BASE + "/Old%20census?").mock(return_value=httpx.Response(400))
+        mock.get(BASE + "/Old%20census").mock(
+            return_value=httpx.Response(200, json=[{"id": "C01.px", "type": "t", "text": "Farms 2003"}])
+        )
         mock.get(url__startswith=BASE + "/People?").mock(return_value=httpx.Response(200, json=people))
         rows = await pxweb.catalog(src)
-    assert len(rows) == 25
+    assert len(rows) == 26 and any(r["id"] == "Old census/C01.px" for r in rows)
     first = next(r for r in rows if r["id"] == "Prices/Indices/Monthly/P00.px")
     assert first["path"] == "Indices > Monthly" and first["updated"] == "2026-11-01"
     pxweb.CATALOG.clear()
