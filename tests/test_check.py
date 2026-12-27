@@ -13,6 +13,7 @@ from test_confirm import FakeOffice
 from test_table import DATA_TOOLS, fake_agri, fake_ep, fake_gov, fake_portal, fixed_today, fresh, fresh_de  # noqa: F401
 
 from europa_mcp import confirm, server, stats
+from europa_mcp.common import UserError
 from europa_mcp.stats import DataQuery
 from europa_mcp.table import DataTable
 
@@ -61,8 +62,8 @@ SCOPES = {
     "agri_data": ("agri_data", "pigmeat/prices", "agri_data", "oliveOil/production"),
     "dataeu_preview": ("dataeu_preview", "4420-food-prices", "dataeu_preview", "other"),
     "govdata_preview": ("govdata_preview", "einwohner-berlin", "govdata_preview", "other"),
-    "ep_meps": ("ep_meps", None, "ep_votes", None),
-    "ep_votes": ("ep_votes", None, "ep_meps", None),
+    "ep_meps": ("ep_meps", None, "ep_query", "meetings"),
+    "ep_votes": ("ep_votes", "2026-07-08", "ep_votes", "2026-07-09"),
     "ep_query": ("ep_query", "adopted-texts", "ep_query", "meetings"),
 }
 
@@ -161,4 +162,25 @@ async def test_declining_every_popup_never_loops(office):
 
 def test_round_two_mints_the_scope_the_tools_check():
     assert confirm.tool_scope("ep_query", "/Adopted-Texts/") == confirm.tool_scope("ep_query", "adopted-texts")
-    assert confirm.tool_scope("ep_votes", "anything") == confirm.tool_scope("ep_votes", None)
+    assert confirm.tool_scope("ep_query", "api/v2/meetings") == confirm.tool_scope("ep_query", "meetings")
+    assert confirm.tool_scope("agri_data", "/api/pigmeat/prices") == confirm.tool_scope("agri_data", "pigmeat/prices")
+    assert confirm.tool_scope("ep_meps", "x") == confirm.tool_scope("ep_meps", None)
+    with pytest.raises(UserError):
+        confirm.tool_scope("ep_votes", "8 July")
+
+
+async def test_ep_votes_token_is_for_one_sitting_day(fake_ep):  # noqa: F811
+    tok = confirm.issue(confirm.tool_scope("ep_votes", " 2026-07-08 "), "card")
+    other = await run(apps_client(), "ep_votes", {"date": "2026-07-09", "confirmation": tok})
+    assert other.startswith(REFUSED)
+    ok = await run(apps_client(), "ep_votes", {"date": "2026-07-08", "query": "x", "limit": 3, "confirmation": tok})
+    assert not ok.startswith(REFUSED)
+
+
+async def test_round_two_mints_ep_votes_with_the_date(office):
+    from europa_mcp import round2
+
+    item = round2.AnswerItem(tool="ep_votes", dataset_id="2026-07-08")
+    out = await round2.mint("dataset", [item], "card")
+    tok = re.search(r"confirmation=(\S+)", out)[1]
+    assert confirm.check(tok, "ep_votes:2026-07-08")

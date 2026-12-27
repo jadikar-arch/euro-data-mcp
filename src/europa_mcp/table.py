@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from .stats import DataQuery
 
 NOT_STATED = "not stated by the office"
-DEFAULT_CHOICE = "dataset choice: check turned off (developer setting)"
+CHECK_OFF = "dataset choice: check turned off (developer setting)"
 LATEST_NOTE = "period: latest only (default); use last_n, since/until for more"
 GeoLevel = Literal["country", "region", "municipality", "aggregate", "other"]
 

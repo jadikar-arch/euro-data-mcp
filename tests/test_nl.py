@@ -36,7 +36,7 @@ async def data(dataset_id, measures=None, filters=None, **kw):
 
     @safe
     async def run():
-        return render(await C.data(q), q, table.DEFAULT_CHOICE)
+        return render(await C.data(q), q, table.CHECK_OFF)
 
     return await run()
 

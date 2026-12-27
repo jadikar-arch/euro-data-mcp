@@ -12,6 +12,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -212,14 +213,24 @@ ROUND_TWO = (
     'Then run round 2: ask_user(questions=[{"id": "data", "kind": "data" (statistics tables, with country) or '
     '"dataset" (with tool), "datasets": [the chosen dataset]}]) and pass the returned confirmation unchanged.'
 )
-# Tools without a dataset id of their own: one scope per tool.
-_WHOLE_TOOLS = {"ep_meps", "ep_votes"}
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def tool_scope(tool: str, ident: str | None) -> str:
-    """The scope of a non-statistics data tool: '<tool>:<the id or endpoint the tool receives>'. Round 2 mints
-    with this same function, so a token and the call it is for agree."""
-    key = tool if tool in _WHOLE_TOOLS else str(ident or "").strip().strip("/")
+    """The scope of a non-statistics data tool, normalised here so round 2's raw id and the tool's own argument
+    agree: `<tool>:<id>` with the id stripped, without slashes, `api/` (agri) or `api/v2/` (ep_query), casefolded.
+    ep_votes: the id is the sitting date (YYYY-MM-DD), so one confirmed day does not unlock another.
+    ep_meps: one dataset (the current MEPs; its filters only narrow it), so one tool-wide scope."""
+    key = str(ident or "").strip().strip("/")
+    if tool == "ep_meps":
+        key = tool
+    elif tool == "ep_votes":
+        if not _DATE.fullmatch(key):
+            raise UserError("ep_votes needs the sitting day as its id (YYYY-MM-DD).")
+    elif tool == "agri_data":
+        key = key.removeprefix("api/")
+    elif tool == "ep_query":
+        key = key.removeprefix("api/v2/")
     return f"{tool}:{key}".casefold()
 
 
@@ -233,22 +244,18 @@ def _can_ask(ctx: Any) -> bool:
     return can_show_card(ctx) or can_elicit(ctx)
 
 
-def gate(ctx: Any, token: str | None, scope: str) -> tuple[str, str | None]:
-    """(the 'dataset choice:' line, the refusal): the refusal is set for an app that can ask the user and has no
-    valid confirmation of exactly this scope; the tool then returns it instead of data."""
-    if not required():
-        return choice_line(None), None
-    got = check(token, scope)
+def _decide(ctx: Any, got: Confirmed | None) -> tuple[str, str | None]:
     if got is None and _can_ask(ctx):
         return "", refusal()
     return choice_line(got), None
+
+
+def gate(ctx: Any, token: str | None, scope: str) -> tuple[str, str | None]:
+    """(the 'dataset choice:' line, the refusal): the refusal is set for an app that can ask the user and has no
+    valid confirmation of exactly this scope; the tool then returns it instead of data."""
+    return (choice_line(None), None) if not required() else _decide(ctx, check(token, scope))
 
 
 async def gate_query(ctx: Any, token: str | None, q: DataQuery) -> tuple[str, str | None]:
     """The same for a statistics query (the token must be for this query once resolved)."""
-    if not required():
-        return choice_line(None), None
-    got = await verify(token, q)
-    if got is None and _can_ask(ctx):
-        return "", refusal()
-    return choice_line(got), None
+    return (choice_line(None), None) if not required() else _decide(ctx, await verify(token, q))

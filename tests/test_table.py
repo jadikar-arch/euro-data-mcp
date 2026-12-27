@@ -13,7 +13,7 @@ from europa_mcp.stats import DataQuery
 from europa_mcp.table import DataTable, citation, geo_level, normalize_period, plain_number, query_call, render
 
 RETRIEVED = date(2026, 12, 27)
-CHOICE = table.DEFAULT_CHOICE
+CHOICE = table.CHECK_OFF
 
 
 @pytest.fixture(autouse=True)

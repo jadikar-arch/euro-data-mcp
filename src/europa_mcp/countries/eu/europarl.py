@@ -362,11 +362,11 @@ async def ep_votes(
 ) -> str:
     """Plenary votes on a sitting day (YYYY-MM-DD): item, outcome and for/against/abstain counts.
     query filters by topic text; mep_id adds how that MEP voted (roll-call votes only)."""
-    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("ep_votes", None))
-    if refused:
-        return refused
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date.strip()):
         raise UserError("date must be YYYY-MM-DD (a plenary sitting day).")
+    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("ep_votes", date))
+    if refused:
+        return refused
     try:
         decisions, titles = await sitting(date.strip())
     except NotFound:

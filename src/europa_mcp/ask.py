@@ -394,7 +394,7 @@ def register(mcp: FastMCP) -> None:
     ) -> ToolResult | mcp_types.InputRequiredResult | str:
         """Ask the user 1-3 questions {id, question, options, multiple?} in their language; you write the text.
         To confirm data, ask ONE question alone: {id, kind: "data" | "dataset", datasets: [{country, dataset_id, title,
-        preselect?}] (data, 1-5; combine: true) or [{tool, dataset_id, title}]}; pass the returned confirmation."""
+        preselect?}] (data, 1-5; combine: true) or [{tool, dataset_id, title}; ep_votes: dataset_id is the sitting day YYYY-MM-DD]}; pass the returned confirmation."""
         validate(questions)
         w = words(language)
         if questions[0].kind != "choice":
