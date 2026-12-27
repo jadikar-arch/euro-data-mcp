@@ -5,6 +5,7 @@ code and the tools dispatch on `country`. The tools are built by `register`, aft
 so the `country` parameter lists exactly the codes that exist.
 """
 
+import logging
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -14,6 +15,8 @@ from fastmcp.tools import ToolResult
 
 from .common import READ_ONLY, UserError, as_list, safe
 from .table import citation, render
+
+log = logging.getLogger("europa_mcp")
 
 
 @dataclass
@@ -140,14 +143,18 @@ def register(mcp: FastMCP) -> None:
         text = render(t, q, choice)
         try:
             apps = bool(ctx and ctx.client_supports_extension(UI_EXTENSION_ID))
-        except Exception:  # noqa: BLE001 - no session
+        except (AttributeError, RuntimeError):  # no session (called outside a request)
             apps = False
         if not apps:
             return text
         from . import views  # lazy: the views need prefab, plain clients never do
 
-        kind = views.chart_kind(t, view)
-        return ToolResult(content=text, structured_content=views.build_view(t, citation(t, q, choice), kind, view))
+        try:
+            app = views.build_view(t, citation(t, q, choice), views.chart_kind(t, view), view, q.limit)
+        except Exception:  # noqa: BLE001 - the text answer is never lost to a view
+            log.exception("stats_data view failed")
+            return text
+        return ToolResult(content=text, structured_content=app)
 
     docs = {
         stats_search: "Find statistics tables of a country's office by topic; leave places and years out (they are "

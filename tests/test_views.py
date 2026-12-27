@@ -40,7 +40,7 @@ def one_period_table(n=3, aggregate=True):
 
 
 def dump(app) -> str:
-    return json.dumps(app.to_json() if hasattr(app, "to_json") else app, default=str)
+    return json.dumps(app.to_json() if hasattr(app, "to_json") else app, default=str, ensure_ascii=False)
 
 
 def test_time_series_gives_a_line_chart():
@@ -182,3 +182,70 @@ async def test_errors_have_no_view(office):
     async with ui_client() as c:
         r = await c.call_tool("stats_data", {**ARGS, "country": "xx", "dataset_id": ""}, raise_on_error=False)
     assert not r.structured_content or "LineChart" not in json.dumps(r.structured_content)
+
+
+# --- review round 1 ------------------------------------------------------------------------------
+
+
+def test_view_shows_truncation_like_the_text():
+    t = series_table()
+    t.total_rows = 40
+    flat = dump(views.build_view(t, "c", "line", limit=6))
+    assert "rows: 6 of 40" in flat and "# cut at limit=6; raise limit or narrow filters" in flat
+    assert "# cut" not in dump(views.build_view(series_table(), "c", "line", limit=6))
+
+
+def test_line_aggregates_are_a_second_chart():
+    rows = []
+    for g, lv in (("AT", "country"), ("DE", "country"), ("EU27", "aggregate")):
+        for y in ("2022", "2023"):
+            rows.append({**row(1.0, geo=g, period=y), "levels": {"geo": lv}})
+    t = table(rows, ["geo", "period"])
+    assert views.chart_kind(t, "auto") == "line"
+    tree = views.build_view(t, "c", "line").to_json()
+    charts = list(_find(tree, "LineChart"))
+    assert len(charts) == 2 and "Aggregates" in dump(tree)
+    assert [len(c["series"]) for c in charts] == [2, 1]
+
+
+def test_aggregate_falls_back_to_the_geo_code_without_levels():
+    rows = [row(1.0, geo=g, period="2024") for g in ("AT", "DE", "EU27")]
+    flat = dump(views.build_view(table(rows, ["geo", "period"]), "c", "bar"))
+    assert flat.count('"BarChart"') == 2
+
+
+def test_mixed_units_are_a_table_with_the_reason():
+    rows = [
+        row(float(i), unit=u, period=y)
+        for i, (u, y) in enumerate((u, y) for u in ("PC", "THS") for y in ("2023", "2024"))
+    ]
+    t = table(rows, ["unit", "period"])
+    assert views.chart_kind(t, "auto") == "table" and views.chart_kind(t, "line") == "table"
+    assert "several units: shown as a table" in dump(views.build_view(t, "c", "table"))
+    t2 = series_table()
+    t2.rows[0]["unit"], t2.rows[1]["unit"] = "PC", "THS"
+    assert views.chart_kind(t2, "auto") == "table"
+
+
+def test_metadata_lines_are_the_texts():
+    from europa_mcp.stats import DataQuery
+    from europa_mcp.table import render
+
+    t = series_table()
+    t.definition, t.scale, t.frequency = "People out of work", "units", "annual"
+    t.fixed = [("sex", "T", "Total")]
+    t.notes = ["# note: provisional"]
+    text = render(t, DataQuery("xx", "ds1", {}), "c")
+    flat = dump(views.build_view(t, "c", "line"))
+    for line in text.splitlines()[1:4] + ["# note: provisional"]:
+        assert line in flat
+
+
+async def test_a_failing_view_keeps_the_text(office, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(views, "build_view", boom)
+    async with ui_client() as c:
+        r = await c.call_tool("stats_data", ARGS)
+    assert not r.structured_content and "source:" in text(r)

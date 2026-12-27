@@ -14,8 +14,9 @@ from prefab_ui.components import Card, CardContent, CardHeader, CardTitle, Colum
 from prefab_ui.components.charts import BarChart, ChartSeries, LineChart
 from prefab_ui.components.data_table import DataTableColumn
 
-from .table import NOT_STATED
+from .common import fmt_value
 from .table import DataTable as Table
+from .table import geo_level, meta_lines, rows_lines
 
 MAX_SERIES = 12
 VIEWS = ("auto", "table", "line", "bar")
@@ -34,10 +35,33 @@ def _combos(t: Table, dims: list[str]) -> list[tuple]:
     return list(seen)
 
 
+UNIT_DIMS = {"unit", "units", "unit_measure", "measure", "measures", "na_item", "indic", "contentscode", "statistic"}
+
+
+def mixed_units(t: Table) -> bool:
+    """Do the rows mix units: a unit-like dimension varies, or the rows carry different units?"""
+    if any(d.lower() in UNIT_DIMS or "unit" in d.lower() for d in _varying(t)):
+        return True
+    return len({r["unit"] for r in t.rows if r.get("unit")}) > 1
+
+
+def is_aggregate(r: dict) -> bool:
+    """A row of an aggregate (EU27, a national total among regions): the connector's `levels`, else the code of a
+    geo dimension judged by table.geo_level."""
+    lv = r.get("levels")
+    if lv:
+        return "aggregate" in lv.values()
+    return any(
+        geo_level(str(r["codes"].get(d, "")), str(r["labels"].get(d, ""))) == "aggregate"
+        for d in r["codes"]
+        if d.lower() in ("geo", "country")
+    )
+
+
 def fits(t: Table) -> Kind:
     """The chart the rows suit: line (time varies, ≤ MAX_SERIES series), bar (one period, one varying
     dimension) or table."""
-    if not t.rows:
+    if not t.rows or mixed_units(t):
         return "table"
     varying = _varying(t)
     others = [d for d in varying if d != "period"]
@@ -54,6 +78,11 @@ def chart_kind(t: Table, view: str) -> Kind:
         return "table"
     best = fits(t)
     return best if view in ("auto", "") or view == best else "table"
+
+
+def _num(v):
+    """The value as the text prints it (rounded like fmt_value), still a number so the view sorts; None = gap."""
+    return None if v is None else float(fmt_value(v))
 
 
 def _label(r: dict, dims: list[str]) -> str:
@@ -82,23 +111,23 @@ def _table_rows(t: Table, keys: dict[str, str]) -> list[dict]:
             cells[keys[d]] = r["codes"].get(d, "")
             if d != "period":
                 cells[keys[f"{d}_label"]] = r["labels"].get(d, "")
-        out.append({**cells, "value": r.get("value"), "flag": r.get("flag", "")})
+        v = r.get("value")
+        out.append({**cells, "value": _num(v), "flag": r.get("flag", "")})
     return out
 
 
-def _line(t: Table) -> LineChart:
-    others = [d for d in _varying(t) if d != "period"]
+def _line(t: Table, rows: list[dict], others: list[str]) -> LineChart:
     names = count()
     keys: dict[tuple, str] = {}
     labels: dict[str, str] = {}
     points: dict[str, dict] = {}
-    for r in t.rows:
+    for r in rows:
         combo = tuple(r["codes"].get(d, "") for d in others)
         if combo not in keys:
             keys[combo] = f"s{next(names)}"
             labels[keys[combo]] = _label(r, others) or t.title
         p = r["codes"].get("period", "")
-        points.setdefault(p, {"period": p})[keys[combo]] = r.get("value")  # None stays None: a gap
+        points.setdefault(p, {"period": p})[keys[combo]] = _num(r.get("value"))  # None stays None: a gap
     for p in points.values():
         for k in keys.values():
             p.setdefault(k, None)
@@ -113,7 +142,7 @@ def _line(t: Table) -> LineChart:
 
 
 def _bars(t: Table, rows: list[dict], dim: str) -> BarChart:
-    data = [{"x": _label(r, [dim]), "value": r.get("value")} for r in rows]
+    data = [{"x": _label(r, [dim]), "value": _num(r.get("value"))} for r in rows]
     return BarChart(
         data=data,
         series=[ChartSeries(data_key="value", label=t.unit or "value")],
@@ -122,33 +151,35 @@ def _bars(t: Table, rows: list[dict], dim: str) -> BarChart:
     )
 
 
-def _is_aggregate(r: dict, dim: str) -> bool:
-    return (r.get("levels") or {}).get(dim) == "aggregate"
-
-
-def build_view(t: Table, text_citation: str, kind: str, asked: str = "auto") -> PrefabApp:
-    """Table (sortable, searchable) and the chart `kind` over the same rows, the flags and the citation."""
+def build_view(t: Table, text_citation: str, kind: str, asked: str = "auto", limit: int = 0) -> PrefabApp:
+    """Metadata, row count, the chart `kind` over the same rows, a sortable table, the flags and the citation."""
     kind = kind if kind in ("line", "bar") else "table"
     cols, keys = _columns(t)
+    others = [d for d in _varying(t) if d != "period"]
+    apart = [r for r in t.rows if is_aggregate(r)]
+    main = [r for r in t.rows if not is_aggregate(r)]
+    if not main:  # only aggregates: nothing to set them apart from
+        main, apart = apart, []
     with PrefabApp(css_class="p-4") as app:
         with Card():
             with CardHeader():
                 CardTitle(f"{t.title} · {t.office}")
             with CardContent():
                 with Column(gap=4):
-                    if asked in ("line", "bar") and kind == "table":
+                    Text("\n".join(meta_lines(t) + t.notes), css_class="text-sm whitespace-pre-wrap")
+                    Text("\n".join(rows_lines(t, limit)), css_class="text-sm whitespace-pre-wrap")
+                    if kind == "table" and mixed_units(t):
+                        Text("several units: shown as a table", css_class="text-sm")
+                    elif asked in ("line", "bar") and kind == "table":
                         Text(f"A {asked} chart does not fit these rows; the table is shown.", css_class="text-sm")
-                    if kind == "line":
-                        _line(t)
-                    elif kind == "bar":
-                        dim = next(d for d in _varying(t) if d != "period")
-                        apart = [r for r in t.rows if _is_aggregate(r, dim)]
-                        main = [r for r in t.rows if not _is_aggregate(r, dim)]
-                        if main:
-                            _bars(t, main, dim)
-                        if apart:
-                            Text("Aggregates", css_class="font-medium text-sm")
-                            _bars(t, apart, dim)
+                    if kind in ("line", "bar"):
+                        dim = others[0] if others else ""
+                        for n, rows in enumerate((main, apart)):
+                            if not rows:
+                                continue
+                            if n:
+                                Text("Aggregates", css_class="font-medium text-sm")
+                            _line(t, rows, others) if kind == "line" else _bars(t, rows, dim)
                     DataTable(columns=cols, rows=_table_rows(t, keys), search=True, paginated=True, page_size=20)
                     used = sorted({r.get("flag", "") for r in t.rows if r.get("flag")})
                     if used:
@@ -156,6 +187,5 @@ def build_view(t: Table, text_citation: str, kind: str, asked: str = "auto") -> 
                             f"{f} = {t.flag_legend.get(f) or 'not explained by the office'}" for f in used
                         )
                         Text(f"flags: {legend}", css_class="text-sm")
-                    Text(f"unit: {t.unit or NOT_STATED}", css_class="text-sm")
                     Text(text_citation, css_class="text-xs whitespace-pre-wrap")
     return app

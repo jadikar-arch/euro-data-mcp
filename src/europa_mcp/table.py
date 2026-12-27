@@ -378,11 +378,9 @@ def citation(t: DataTable, q: DataQuery, choice: str, retrieved: date | None = N
     )
 
 
-def render(t: DataTable, q: DataQuery, choice: str) -> str:
-    """The shared text layout: header, metadata lines, fixed, keys, the table, flags, row count, notes, citation."""
-    head = f"{t.dataset_id}: {t.title} · {t.office}" + (f" · updated {t.updated}" if t.updated else "")
+def meta_lines(t: DataTable) -> list[str]:
+    """The definition, unit/scale/price basis/frequency and fixed lines of the text (the view shows the same)."""
     out = [
-        head,
         f"definition: {t.definition or NOT_STATED}",
         f"unit: {t.unit or NOT_STATED} · scale: {t.scale or NOT_STATED} · "
         f"price basis: {t.price_basis or NOT_STATED} · frequency: {t.frequency or NOT_STATED}",
@@ -391,6 +389,21 @@ def render(t: DataTable, q: DataQuery, choice: str) -> str:
         out.append(
             "fixed: " + "; ".join(cell(f"{d}={c} ({lab})" if lab and lab != c else f"{d}={c}") for d, c, lab in t.fixed)
         )
+    return out
+
+
+def rows_lines(t: DataTable, limit: int) -> list[str]:
+    """'rows: n of N' and, when the table was cut, the note that says so."""
+    out = [f"rows: {len(t.rows)} of {max(t.total_rows, len(t.rows))}"]
+    if t.total_rows > len(t.rows):
+        out.append(f"# cut at limit={limit}; raise limit or narrow filters")
+    return out
+
+
+def render(t: DataTable, q: DataQuery, choice: str) -> str:
+    """The shared text layout: header, metadata lines, fixed, keys, the table, flags, row count, notes, citation."""
+    head = f"{t.dataset_id}: {t.title} · {t.office}" + (f" · updated {t.updated}" if t.updated else "")
+    out = [head, *meta_lines(t)]
     out.append(
         f"keys: {', '.join(t.dims) or 'none (a single value)'}   (one row per key; join other datasets on these)"
     )
@@ -418,9 +431,7 @@ def render(t: DataTable, q: DataQuery, choice: str) -> str:
         out.append(
             "flags: " + "; ".join(f"{f} = {t.flag_legend.get(f) or 'not explained by the office'}" for f in used)
         )
-    out.append(f"rows: {len(t.rows)} of {max(t.total_rows, len(t.rows))}")
-    if t.total_rows > len(t.rows):
-        out.append(f"# cut at limit={q.limit}; raise limit or narrow filters")
+    out += rows_lines(t, q.limit)
     out += t.notes
     out.append(citation(t, q, choice))
     return "\n".join(out)
