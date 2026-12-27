@@ -1016,6 +1016,7 @@ class PxConnector:
                 kind=dimension_kind(v),
                 total=v["total"],
                 eliminable=bool(v.get("elim")),
+                required=not v.get("elim") and not v["total"] and len(v["values"]) > 1 and not v["time"],
             )
             for v in m["vars"]
         ]

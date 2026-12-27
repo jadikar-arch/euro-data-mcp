@@ -142,17 +142,21 @@ def initial(d: Dimension, ref: DatasetRef) -> list[str]:
     return codes or ([d.total] if d.total else [d.codes[0][0]] if d.codes else [])
 
 
+def has_total(d: Dimension) -> bool:
+    return bool(d.total) and d.total in {c for c, _ in d.codes}
+
+
 def open_default(d: Dimension, ref: DatasetRef) -> list[str]:
-    """The codes a query must name for a dimension (so that it runs the same on every office): the model's
-    pre-selection, the total, or - where the office would refuse to guess - the first value. [] when the
-    office itself aggregates the dimension (or it has one value)."""
+    """The codes a query must name for a dimension, so that it runs as confirmed on every office: the model's
+    pre-selection, else the total, else - only where the office refuses to guess (`required`) - the first value.
+    [] when the office aggregates it itself or leaves every value in."""
     if d.kind == "measure" or preselected(d, ref):
         return initial(d, ref)
-    if d.total:
-        return [d.total]
-    if d.eliminable or len(d.codes) < 2:
-        return []
-    return [d.codes[0][0]]
+    if has_total(d):
+        return [d.total]  # type: ignore[list-item]
+    if d.required and len(d.codes) > 1:
+        return [d.codes[0][0]]
+    return []
 
 
 def value_label(d: Dimension, code: str) -> str:
@@ -449,8 +453,11 @@ def dataset_block(p: Plan, state: dict[str, Any], w: dict[str, str]) -> dict[str
                     if len(pre) > 1
                     else f"{label}: {pre[0]}"
                 )
-            elif d.eliminable:  # left out: the office aggregates it
+            elif d.eliminable or d.total:  # left out: the office aggregates it
                 parts.append(f"{label}: total (eliminated by the office)")
+            elif len(d.codes) > 1:  # left out: every value comes back
+                factor *= len(d.codes)
+                parts.append(f"{label}: all {len(d.codes)} values")
         item["filters"] = filters if dims is not None else {k: v for k, v in ref.preselect.items() if v}
         n = len(codes)
         rows_expr = (

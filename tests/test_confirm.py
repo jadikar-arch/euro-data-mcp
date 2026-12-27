@@ -289,7 +289,7 @@ async def test_you_will_get_px_variable_the_office_eliminates(office):
 
 
 async def test_you_will_get_px_variable_that_must_be_chosen(office):
-    area = Dimension("area", "Area", [("N", "North"), ("S", "South"), ("E", "East")], "other", None)
+    area = Dimension("area", "Area", [("N", "North"), ("S", "South"), ("E", "East")], "other", None, required=True)
     flat, _ = await card_for(office, [area, DIMS[1], time_dim()])
     assert '"area": ["{{ s_0_0 }}"]' in flat and '"s_0_0": "N"' in flat  # a required choice, first value preselected
     assert "Area: all" not in flat
@@ -459,13 +459,13 @@ async def test_find_data_pick_round_2_in_the_new_protocol(smap, office):  # noqa
     tok = line.rsplit(" confirmation=", 1)[1]
     ds = line.split('"')[3]
     assert (await confirm.verify(tok, DataQuery("eu", ds, {"geo": ["AT"]}, last_n=1))) is None  # not what was confirmed
-    confirmed = DataQuery("eu", ds, {"unit": ["PC"], "sex": ["T"], "geo": ["AT"]}, last_n=1)
+    confirmed = DataQuery("eu", ds, {"unit": ["PC"], "sex": ["T"]}, last_n=1)
     assert (await confirm.verify(tok, confirmed)).channel == "pop-up"
     assert out.startswith("The user chose rank 1 of ") and "Next call: " in out
 
 
 async def test_popup_pins_totals_and_big_required_dimensions(office):
-    big = Dimension("big", "Big", [(f"c{i}", f"C{i}") for i in range(12)], "other", None)
+    big = Dimension("big", "Big", [(f"c{i}", f"C{i}") for i in range(12)], "other", None, required=True)
     land = Dimension("land", "Region", [("DG", "Deutschland")] + [(f"{i:02}", "x") for i in range(12)], "geo", "DG")
     office.dims = [big, land, time_dim()]
     h = answer_by_message([])
@@ -473,3 +473,19 @@ async def test_popup_pins_totals_and_big_required_dimensions(office):
         out = text(await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False))
     line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
     assert '"big": ["c0"]' in line and '"land": ["DG"]' in line
+
+
+async def test_dimensions_without_a_total_stay_open_unless_the_office_requires_them(office):
+    geo = Dimension("geo", "Country", [(f"G{i:02}", f"Country {i}") for i in range(30)], "geo", None)
+    flat, _ = await card_for(office, [geo, DIMS[1], time_dim()])  # Eurostat-shaped
+    assert "Country: all 30 values" in flat and '"geo"' not in flat.split('"filters"')[1].split("}")[0]
+    assert "y_0 == 'latest' ? 30 : y_0 == 'last_5' ? 150 :" in flat
+    land = Dimension("land", "Region", [("01", "A"), ("02", "B")], "geo", None)  # Destatis dimension without a total
+    flat, _ = await card_for(office, [land, DIMS[1], time_dim()])
+    assert "Region: all 2 values" in flat and '"land"' not in flat.split('"filters"')[1].split("}")[0]
+
+
+async def test_a_total_that_is_not_among_the_codes_counts_as_eliminated(office):
+    sex = Dimension("sex", "Sex", [("M", "Men"), ("F", "Women")], "other", "T")
+    flat, _ = await card_for(office, [sex, DIMS[1], time_dim()])
+    assert "Sex: total (eliminated by the office)" in flat and '"T"' not in flat
