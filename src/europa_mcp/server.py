@@ -616,6 +616,18 @@ async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRe
     if not responses:
         return None
     w = ui_words("en")
+    if isinstance(state, dict) and state.get("day"):  # ep_votes: the sitting day typed by the user
+        ref = round2.DatasetRef(**state["r2"])
+        res = responses.get("day")
+        if res is None or getattr(res, "action", "") != "accept":
+            return f"{state['text']}\n# The user did not confirm the data: ask them in chat before fetching."
+        day = str((getattr(res, "content", None) or {}).get("value", "")).strip()
+        if not round2.DAY.fullmatch(day):  # ask again
+            return mcp_types.InputRequiredResult(
+                input_requests={"day": round2.day_request()}, request_state=confirm.seal(state, "round2")
+            )
+        item = round2.AnswerItem(dataset_id=ref.dataset_id, tool=ref.tool, day=day)
+        return f"{state['text']}\n{await round2.mint('dataset', [item], 'pop-up')}"
     if isinstance(state, dict) and "r2" in state:  # the form's answers
         try:
             return f"{state['text']}\n{await round2.modern(ctx, 'data', [round2.DatasetRef(**state['r2'])], False, w)}"
@@ -630,6 +642,11 @@ async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRe
     if ref is None or not text:
         return None
     try:
+        if round2.needs_day(ref):
+            return mcp_types.InputRequiredResult(
+                input_requests={"day": round2.day_request()},
+                request_state=confirm.seal({"day": True, "r2": ref.model_dump(), "text": text}, "round2"),
+            )
         if ref.tool:
             item = round2.AnswerItem(dataset_id=ref.dataset_id, tool=ref.tool)
             return f"{text}\n{await round2.mint('dataset', [item], 'pop-up')}"

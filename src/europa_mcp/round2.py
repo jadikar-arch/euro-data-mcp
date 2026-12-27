@@ -23,6 +23,7 @@ from prefab_ui.components import (
     CardHeader,
     CardTitle,
     Column,
+    Input,
     Radio,
     RadioGroup,
     Select,
@@ -51,6 +52,20 @@ class Declined(Exception):  # noqa: N818 - the user closed or declined a form
     pass
 
 
+DAY_TITLE = "Sitting day (YYYY-MM-DD)"
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def needs_day(r: DatasetRef) -> bool:
+    """ep_votes is confirmed per sitting day; a row without one (the find_data row) asks the user for it."""
+    return r.tool == "ep_votes" and not DAY.fullmatch(r.dataset_id.strip())
+
+
+def day_request() -> mcp_types.ElicitRequest:
+    schema = {"type": "object", "required": ["value"], "properties": {"value": {"type": "string", "title": DAY_TITLE}}}
+    return mcp_types.ElicitRequest(params=mcp_types.ElicitRequestFormParams(message=DAY_TITLE, requested_schema=schema))
+
+
 class DatasetRef(BaseModel):
     country: str = ""  # kind="data": the statistics office (country code)
     dataset_id: str
@@ -73,6 +88,7 @@ class AnswerItem(BaseModel):
     years: str = "latest"  # a preset, unless since/until are set
     since: str = ""
     until: str = ""
+    day: str = ""  # ep_votes: the sitting day the user typed (its identity)
 
 
 @dataclass
@@ -190,8 +206,11 @@ async def mint(kind: str, items: list[AnswerItem], channel: str, dims: list[list
         for it in items:
             if not it.tool or not it.dataset_id:
                 raise UserError("a dataset answer needs tool and dataset_id.")
-            tok = confirm.issue(confirm.tool_scope(it.tool, it.dataset_id), channel)
-            lines.append(f"confirmed: {tool_call(it.tool, [it.dataset_id], {})} confirmation={tok}")
+            ident = (it.day.strip() or it.dataset_id) if it.tool == "ep_votes" else it.dataset_id
+            if it.tool == "ep_votes" and not DAY.fullmatch(ident.strip()):
+                raise UserError("ep_votes needs the sitting day as YYYY-MM-DD.")
+            tok = confirm.issue(confirm.tool_scope(it.tool, ident), channel)
+            lines.append(f"confirmed: {tool_call(it.tool, [ident], {})} confirmation={tok}")
         return "\n".join([*lines, PASS_NOTE])
     if dims is None:
         refs = [DatasetRef(country=i.country, dataset_id=i.dataset_id, agency=i.agency) for i in items]
@@ -254,6 +273,19 @@ def chosen_index(answer: str, refs: list[DatasetRef]) -> int:
 async def popup(ctx: Any, kind: str, refs: list[DatasetRef], combine: bool, w: dict[str, str]) -> str:
     """Older protocol: dataset first (when several alternatives), then each field, in the same call."""
 
+    async def ask_day() -> str:
+        for _ in range(2):  # a bad date is asked once more, then it is declined
+            try:
+                res = await ctx.elicit(DAY_TITLE, str, response_title=DAY_TITLE)
+            except Exception as e:  # noqa: BLE001
+                raise Declined from e
+            if getattr(res, "action", "") != "accept":
+                raise Declined
+            day = str(getattr(res, "data", "")).strip()
+            if DAY.fullmatch(day):
+                return day
+        raise Declined
+
     async def ask(title: str, options: list[str]) -> str:
         try:
             res = await ctx.elicit(title, options, response_title=title[:60])
@@ -268,7 +300,8 @@ async def popup(ctx: Any, kind: str, refs: list[DatasetRef], combine: bool, w: d
         idxs = [chosen_index(await ask(f"{w['dataset']}?", pick_options(refs)), refs)]
     if kind == "dataset":
         r = refs[idxs[0]]
-        return await mint(kind, [AnswerItem(dataset_id=r.dataset_id, tool=r.tool)], "pop-up")
+        day = await ask_day() if needs_day(r) else ""
+        return await mint(kind, [AnswerItem(dataset_id=r.dataset_id, tool=r.tool, day=day)], "pop-up")
     items, loaded = [], await load(refs, idxs)
     for p in loaded:
         answers = {f.key: f.values[await ask(f.title, f.options)] for f in fields_for(p, w)}
@@ -302,6 +335,12 @@ async def fields_request(
     )
 
 
+def day_ask(n: int) -> mcp_types.InputRequiredResult:
+    return mcp_types.InputRequiredResult(
+        input_requests={"day": day_request()}, request_state=confirm.seal({"n": n}, "round2")
+    )
+
+
 async def modern(
     ctx: Any, kind: str, refs: list[DatasetRef], combine: bool, w: dict[str, str]
 ) -> mcp_types.InputRequiredResult | str:
@@ -312,15 +351,26 @@ async def modern(
     pick = len(refs) > 1 and not combine
 
     if not responses:
+        if kind == "dataset" and not pick and needs_day(refs[0]):
+            return day_ask(0)
         if pick or kind == "dataset":
             req = field_request(Fld("dataset", f"{w['dataset']}?", pick_options(refs), {}))
             return mcp_types.InputRequiredResult(input_requests={"dataset": req})
         return await fields_request(refs, list(range(len(refs))), w)
     try:
+        if "day" in responses:
+            n = int(state.get("n", 0))
+            day = accepted(responses["day"]).strip()
+            if not DAY.fullmatch(day):
+                return day_ask(n)  # ask again
+            r = refs[n]
+            return await mint(kind, [AnswerItem(dataset_id=r.dataset_id, tool=r.tool, day=day)], "pop-up")
         if "dataset" in responses:
             n = chosen_index(accepted(responses["dataset"]), refs)
             if kind == "dataset":
                 r = refs[n]
+                if needs_day(r):
+                    return day_ask(n)
                 return await mint(kind, [AnswerItem(dataset_id=r.dataset_id, tool=r.tool)], "pop-up")
             return await fields_request(refs, [n], w)
         idxs = state.get("idxs") or []
@@ -376,7 +426,13 @@ def card(kind: str, refs: list[DatasetRef], plans: list[Plan], combine: bool, w:
                             for n, r in enumerate(refs):
                                 Radio(option=str(n), label=ref_label(n + 1, r))
                     if kind == "dataset":
-                        items = [{"tool": r.tool, "dataset_id": r.dataset_id} for r in refs]
+                        items = []
+                        for n, r in enumerate(refs):
+                            items.append({"tool": r.tool, "dataset_id": r.dataset_id})
+                            if needs_day(r):
+                                state[f"day_{n}"] = ""
+                                Input(name=f"day_{n}", placeholder=DAY_TITLE, required=len(refs) == 1)
+                                items[-1]["day"] = f"{{{{ day_{n} }}}}"
                     elif alternatives:
                         items = [
                             {"country": r.country, "dataset_id": r.dataset_id, "title": r.title, "agency": r.agency,

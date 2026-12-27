@@ -13,6 +13,7 @@ from test_confirm import FakeOffice
 from test_table import DATA_TOOLS, fake_agri, fake_ep, fake_gov, fake_portal, fixed_today, fresh, fresh_de  # noqa: F401
 
 from europa_mcp import confirm, server, stats
+from europa_mcp.ask import words as ui_words
 from europa_mcp.common import UserError
 from europa_mcp.stats import DataQuery
 from europa_mcp.table import DataTable
@@ -184,3 +185,86 @@ async def test_round_two_mints_ep_votes_with_the_date(office):
     out = await round2.mint("dataset", [item], "card")
     tok = re.search(r"confirmation=(\S+)", out)[1]
     assert confirm.check(tok, "ep_votes:2026-07-08")
+
+
+# --- ep_votes through find_data: the row has no date, so round 2 asks the sitting day ------------------------
+
+VOTES_ROWS = [
+    {
+        "source": "European Parliament",
+        "id": "ep_votes",
+        "title": "Plenary votes of the European Parliament",
+        "path": "",
+        "keywords": "plenary votes parliament",
+        "period": "",
+        "updated": "",
+        "call": "ep_votes(date)",
+    },
+    {
+        "source": "European Parliament",
+        "id": "meetings",
+        "title": "Plenary votes calendar of meetings",
+        "path": "",
+        "keywords": "plenary votes parliament",
+        "period": "",
+        "updated": "",
+        "call": 'ep_query("meetings")',
+    },
+]
+
+
+def day_handler(answers, asked):
+    async def handler(message, response_type, params, context):
+        spec = params.requested_schema["properties"]["value"]
+        asked.append(message)
+        if "enum" in spec or "oneOf" in spec:
+            opts = spec.get("enum") or [o["const"] for o in spec["oneOf"]]
+            return {"value": next(o for o in opts if "Plenary votes of" in o)}
+        return {"value": answers.pop(0)}
+
+    return handler
+
+
+@pytest.fixture
+def votes_map(monkeypatch, tmp_path):
+    from europa_mcp.sourcemap import SourceMap
+
+    m = SourceMap(tmp_path / "m.db", synonyms=server.all_synonyms())
+    m.replace("europarl", VOTES_ROWS)
+    monkeypatch.setattr(server, "SOURCE_MAP", m)
+
+
+@pytest.mark.parametrize("mode", ["legacy", None])
+async def test_find_data_pick_of_ep_votes_asks_the_sitting_day(votes_map, mode):
+    asked: list[str] = []
+    kw = {"mode": mode} if mode else {}
+    c = Client(server.mcp, elicitation_handler=day_handler(["2026-07-08"], asked), **kw)
+    out = await run(c, "find_data", {"query": "plenary votes parliament"})
+    assert any("Sitting day" in m for m in asked), asked
+    tok = re.search(r"confirmation=(\S+)", out)[1]
+    assert confirm.check(tok, confirm.tool_scope("ep_votes", "2026-07-08")).channel == "pop-up"
+    assert confirm.check(tok, confirm.tool_scope("ep_votes", "2026-07-09")) is None
+
+
+async def test_a_bad_sitting_day_mints_nothing(votes_map):
+    asked: list[str] = []
+    c = Client(server.mcp, elicitation_handler=day_handler(["8 July", "tomorrow"], asked), mode="legacy")
+    out = await run(c, "find_data", {"query": "plenary votes parliament"})
+    assert sum("Sitting day" in m for m in asked) == 2  # asked again, then declined
+    assert "confirmation=" not in out
+
+
+async def test_card_for_ep_votes_has_a_day_input_and_mints_with_it():
+    from europa_mcp import round2
+
+    app = round2.card(
+        "dataset", [round2.DatasetRef(tool="ep_votes", dataset_id="ep_votes")], [], False, ui_words("en"), None
+    )
+    assert "day_0" in str(app.model_dump()) or "day_0" in str(app.state)
+    out = await round2.mint(
+        "dataset", [round2.AnswerItem(tool="ep_votes", dataset_id="ep_votes", day="2026-07-08")], "card"
+    )
+    tok = re.search(r"confirmation=(\S+)", out)[1]
+    assert confirm.check(tok, "ep_votes:2026-07-08").channel == "card"
+    with pytest.raises(UserError):
+        await round2.mint("dataset", [round2.AnswerItem(tool="ep_votes", dataset_id="ep_votes", day="x")], "card")
