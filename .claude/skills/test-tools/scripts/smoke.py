@@ -101,6 +101,28 @@ def cites_source(out: str) -> str | None:
     return None if last.startswith("source: http") and " · licence: " in last else f"no source line: {last[:80]!r}"
 
 
+def cites_citation(out: str) -> str | None:
+    """A stats_data answer ends with the citation block: source, retrieval date, licence and the query that repeats it."""
+    last = out.strip().splitlines()[-1] if out.strip() else ""
+    need = ("source: ", " · retrieved ", "licence: ", "dataset choice: ")
+    gap = next((n for n in need if n not in out), None)
+    if gap or not last.startswith("query: stats_data("):
+        return f"citation block incomplete (missing {gap!r}); last line {last[:80]!r}"
+    return None
+
+
+def max_obs(n: int) -> Check:
+    """At most n observation rows (the `rows: k of N` line of the shared data format)."""
+
+    def check(out: str) -> str | None:
+        m = re.search(r"^rows: (\d+) of \d+", out, re.M)
+        if not m:
+            return "no 'rows: k of N' line"
+        return None if int(m[1]) <= n else f"{m[1]} rows > limit {n}"
+
+    return check
+
+
 def first_row_id(*ids: str) -> Check:
     """find_data's rank-1 row: rank|match|source|id|…"""
 
@@ -205,12 +227,12 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"geo": ["NL"], "purchase": ["TOTAL"], "unit": ["I15_Q"]},
             "last_n": 4,
         },
-        [no_error, contains("fixed:", "Netherlands"), max_rows(6), cites_source],
+        [no_error, contains("fixed:", "Netherlands"), max_obs(6), cites_citation],
     ),
     (
         "stats_data",
         "too broad rejected",
-        {"country": "eu", "dataset_id": "nama_10_gdp"},
+        {"country": "eu", "dataset_id": "nama_10_gdp", "last_n": 500},
         [starts("Error: query too broad")],
     ),
     # Agri-food
@@ -327,7 +349,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
         "stats_data",
         "population by state",
         {"country": "de", "dataset_id": "12411-0010", "filters": {"label1": ["Bayern"]}, "last_n": 2},
-        [no_error, contains("fixed: label1=Bayern", "Stichtag 31.12."), max_rows(8), cites_source],
+        [no_error, contains("fixed: label1=Bayern", "-12-31|"), max_obs(8), cites_citation],
     ),
     (
         "stats_data",
@@ -389,15 +411,20 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"Measures": ["M000098"], "RegioS": ["GM0363"]},
             "last_n": 1,
         },
-        [no_error, contains("fixed: Regio's=Amsterdam"), max_rows(4), cites_source],
+        [no_error, contains("fixed: RegioS=GM0363 (Amsterdam)"), max_obs(4), cites_citation],
     ),
     (
         "stats_data",
         "measure groups kept",
         {"country": "nl", "dataset_id": "80590ned", "last_n": 1, "limit": 20},
-        [no_error, contains("Werkloosheidspercentage: Seizoengecorrigeerd"), cites_source],
+        [no_error, contains("Werkloosheidspercentage: Seizoengecorrigeerd"), cites_citation],
     ),
-    ("stats_data", "too broad", {"country": "nl", "dataset_id": "37230ned"}, [starts("Error: query too broad")]),
+    (
+        "stats_data",
+        "too broad",
+        {"country": "nl", "dataset_id": "37230ned", "last_n": 1000},
+        [starts("Error: query too broad")],
+    ),
     ("stats_data", "unknown table", {"country": "nl", "dataset_id": "00000xx"}, [starts("Error: Unknown CBS table")]),
     ("cbs_releases", "next week", {"days": 7, "limit": 5}, [no_error, max_rows(6)]),
     # Sweden, Finland, Estonia, Latvia: PxWeb tables
@@ -515,13 +542,13 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"region": ["00", "0180"], "ContentsCode": ["BE0101N1"]},
             "last_n": 1,
         },
-        [no_error, contains("Sweden|", "Stockholm|", "licence: CC0 1.0"), cites_source, max_rows(8)],
+        [no_error, contains("Sweden|", "Stockholm|", "licence: CC0 1.0"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
         "ckm note",
         {"country": "se", "dataset_id": "BefolkManadCKM", "filters": {"region": ["00"], "Alder": ["TotSA"]}},
-        [no_error, contains("# note: this table uses SCB's Cell Key Method")],
+        [no_error, contains("note: this table uses SCB's Cell Key Method")],
     ),
     (
         "stats_data",
@@ -556,7 +583,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"Area": ["KU091", "SSS"], "Information": ["vaerak-vaesto"]},
             "last_n": 1,
         },
-        [no_error, contains("Helsinki|", "WHOLE COUNTRY|", "licence: CC BY 4.0"), cites_source, max_rows(8)],
+        [no_error, contains("Helsinki|", "WHOLE COUNTRY|", "licence: CC BY 4.0"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -591,7 +618,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"Place of residence": ["784", "00"], "Age": ["Total"], "Sex": ["Males and females"]},
             "last_n": 1,
         },
-        [no_error, contains("..Tallinn|", "Whole country|", "licence: CC BY-SA 4.0"), cites_source, max_rows(6)],
+        [no_error, contains("..Tallinn|", "Whole country|", "licence: CC BY-SA 4.0"), cites_citation, max_obs(6)],
     ),
     (
         "stats_search",
@@ -625,7 +652,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "POP/IR/IRD/IRD081",
             "filters": {"AREA": ["LV0001000", "LV0002000"], "SEX": ["T"], "AgeGroup": ["TOTAL"]},
         },
-        [no_error, contains("Riga|", "Daugavpils|", "Official Statistics Portal"), cites_source, max_rows(6)],
+        [no_error, contains("Riga|", "Daugavpils|", "Official Statistics Portal"), cites_citation, max_obs(6)],
     ),
     (
         "stats_data",
@@ -664,15 +691,15 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
         [
             no_error,
             contains("Oslo - Oslove|", "Bergen|", "Trondheim - Tråante|", "CC BY 4.0"),
-            cites_source,
-            max_rows(8),
+            cites_citation,
+            max_obs(8),
         ],
     ),
     (
         "stats_data",
         "inflation",
         {"country": "no", "dataset_id": "14700", "filters": {"ContentsCode": ["Tolvmanedersendring"]}, "last_n": 2},
-        [no_error, contains("12-month rate (per cent)"), cites_source, max_rows(8)],
+        [no_error, contains("12-month rate (per cent)"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -711,7 +738,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "0102010000_101",
             "filters": {"Kanton (-) / Bezirk (>>) / Gemeinde (......)": ["0261", "6621"], "Bevölkerungstyp": ["1"]},
         },
-        [no_error, contains("0261 Zürich|", "6621 Genève|", "BFS"), cites_source, max_rows(8)],
+        [no_error, contains("0261 Zürich|", "6621 Genève|", "BFS"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -728,7 +755,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             },
             "limit": 10,
         },
-        [no_error, contains("|(", "( ) = statistically uncertain value"), cites_source],
+        [no_error, contains("|( )", "( ) = statistically uncertain value"), cites_citation],
     ),
     (
         "stats_data",
@@ -758,7 +785,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
         "stats_data",
         "Ljubljana and Maribor",
         {"country": "si", "dataset_id": "05C4003S", "filters": {"MUNICIPALITIES": ["061", "070"], "AGE": ["999"]}},
-        [no_error, contains("Ljubljana|", "Maribor|", "SURS"), cites_source, max_rows(8)],
+        [no_error, contains("Ljubljana|", "Maribor|", "SURS"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -771,8 +798,8 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
         },
         [
             no_error,
-            contains("(M)", "# symbols (Statistical Office of the Republic of Slovenia): M = less reliable"),
-            cites_source,
+            contains("|M", "flags: M = less reliable"),
+            cites_citation,
         ],
     ),
     (
@@ -821,7 +848,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "MAN02005.px",
             "filters": {"Sveitarfélag": ["0000", "1000"], "Aldur": ["-1"], "Kyn": ["0"]},
         },
-        [no_error, contains("Reykjavikurborg|", "Kopavogsbaer|", "CC BY 4.0"), cites_source, max_rows(8)],
+        [no_error, contains("Reykjavikurborg|", "Kopavogsbaer|", "CC BY 4.0"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -863,7 +890,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "SP31_2",
             "filters": {"Prostorna jedinica": ["0", "576"], "Spol": ["0"], "Godina": ["24"]},
         },
-        [no_error, contains("CITY OF ZAGREB|", "Croatian Bureau of Statistics"), cites_source, max_rows(8)],
+        [no_error, contains("CITY OF ZAGREB|", "Croatian Bureau of Statistics"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -880,7 +907,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"ECOICOP, ver. 2": ["00"], "Indikatori": ["1"]},
             "last_n": 2,
         },
-        [no_error, contains("CONSUMER PRICE INDEX"), cites_source, max_rows(10)],
+        [no_error, contains("CONSUMER PRICE INDEX"), cites_citation, max_obs(10)],
     ),
     (
         "find_data",
@@ -916,7 +943,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "1891108E.px",
             "filters": {"DISTRICT, MUNICIPALITY/COMMUNITY": ["1000"], "SEX": ["0"], "AGE": ["0"]},
         },
-        [no_error, contains("56479", "cystat.gov.cy"), cites_source, max_rows(8)],
+        [no_error, contains("56479", "cystat.gov.cy"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -965,7 +992,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "filters": {"Регион": ["008"], "Возраст": ["1000"], "Пол": ["0"]},
             "last_n": 2,
         },
-        [no_error, contains("Skopje Region", "MakStat database"), cites_source, max_rows(8)],
+        [no_error, contains("Skopje Region", "MakStat database"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",
@@ -1018,7 +1045,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px",
             "filters": {"Raioane": ["01"], "Grupe de varsta": ["0"], "Ani": ["2026"], "Medii": ["0"], "Sexe": ["0"]},
         },
-        [no_error, contains("714488", "statistica"), cites_source, max_rows(6)],
+        [no_error, contains("714488", "statistica"), cites_citation, max_obs(6)],
     ),
     (
         "stats_data",
@@ -1068,7 +1095,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
             "dataset_id": "Population/Estimate, projection and structure of population/Population estimate/tab03.px",
             "filters": {"Viti": ["2024"], "Komuna": ["Prishtinë", "Total"], "Variabla": ["4"]},
         },
-        [no_error, contains("Prishtinë|", "Kosovo Agency of Statistics"), cites_source, max_rows(8)],
+        [no_error, contains("Prishtinë|", "Kosovo Agency of Statistics"), cites_citation, max_obs(8)],
     ),
     (
         "stats_data",

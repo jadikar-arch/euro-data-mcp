@@ -17,6 +17,14 @@ async def close_http_client():
     await web.aclose()
 
 
+def observed(out: str) -> list[float]:
+    """The values of a stats_data answer (the shared format: the column before `flag`, rows up to `rows: n of N`)."""
+    lines = out.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.endswith("|value|flag") or ln == "value|flag") + 1
+    end = next(i for i, ln in enumerate(lines) if ln.startswith("rows: "))
+    return [float(ln.split("|")[-2]) for ln in lines[start:end] if ln.split("|")[-2]]
+
+
 def data_lines(out: str) -> list[str]:
     return [ln for ln in out.splitlines() if not ln.startswith(("#", "source:"))]
 
@@ -40,8 +48,8 @@ async def test_eu_apis_end_to_end():
             last_n=1,
             filters={"geo": ["NL"], "purchase": ["TOTAL"], "unit": ["I15_Q"]},
         )
-        assert 100 < float(data_lines(out)[-1].split("|")[-1]) < 500
-        assert out.splitlines()[-1].startswith("source: https://ec.europa.eu/eurostat/databrowser/view/")
+        assert 100 < observed(out)[-1] < 500
+        assert "        · https://ec.europa.eu/eurostat/databrowser/view/" in out.splitlines()
         for agency in ("empl", "grow", "taxud"):
             assert "|" in await text("stats_search", country="eu", query="", agency=agency, limit=1)
         assert "pigmeat/prices" in await text("agri_endpoints", query="pig")
@@ -100,8 +108,8 @@ async def test_cbs_end_to_end():
             filters={"Measures": ["M000098"], "RegioS": ["GM0363"]},
             last_n=1,
         )
-        assert 500_000 < float(data_lines(out)[-1]) < 2_000_000
-        assert out.splitlines()[-1].startswith("source: https://opendata.cbs.nl/")
+        assert 500_000 < observed(out)[-1] < 2_000_000
+        assert "        · https://opendata.cbs.nl/#/CBS/nl/dataset/37230ned/table" in out.splitlines()
         assert "Werkloosheidspercentage: Seizoengecorrigeerd" in await text(
             "stats_data", country="nl", dataset_id="80590ned", last_n=1, limit=20
         )
