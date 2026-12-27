@@ -8,10 +8,10 @@ so the `country` parameter lists exactly the codes that exist.
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 
 from .common import READ_ONLY, UserError, as_list, safe
-from .table import DEFAULT_CHOICE, render
+from .table import render
 
 
 @dataclass
@@ -114,7 +114,11 @@ def register(mcp: FastMCP) -> None:
         until: str | None = None,
         limit: int = 500,
         agency: str | None = None,
+        confirmation: str | None = None,
+        ctx: Context | None = None,
     ) -> str:
+        from . import confirm  # lazy: confirm imports this module
+
         c = connector_for(country, agency)
         q = DataQuery(
             c.country,
@@ -126,7 +130,10 @@ def register(mcp: FastMCP) -> None:
             min(limit, 5000),
             agency,
         )
-        return render(await c.data(q), q, DEFAULT_CHOICE)
+        choice, refused = await confirm.gate_query(ctx, confirmation, q)
+        if refused:
+            return refused
+        return render(await c.data(q), q, choice)
 
     docs = {
         stats_search: "Find statistics tables of a country's office by topic; leave places and years out (they are "

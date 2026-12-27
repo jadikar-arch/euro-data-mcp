@@ -7,10 +7,11 @@ import re
 from datetime import date
 from typing import Any
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 
+from ... import confirm
 from ...common import READ_ONLY, NotFound, UserError, as_list, cell, clip, fold, safe
-from ...table import DEFAULT_CHOICE, citation_for, tool_call
+from ...table import citation_for, tool_call
 from ...web import Memo, fetch_json
 
 BASE = "https://data.europarl.europa.eu/api/v2"
@@ -227,7 +228,7 @@ def flatten(item: dict[str, Any], lang: str, orgs: dict[str, str] | None = None)
     return lines
 
 
-def ep_citation(path: str, title: str, call: str) -> str:
+def ep_citation(path: str, title: str, call: str, choice: str) -> str:
     return citation_for(
         "European Parliament Open Data Portal",
         "European Union",
@@ -236,7 +237,7 @@ def ep_citation(path: str, title: str, call: str) -> str:
         "",
         f"{BASE}/{path}",
         EP_LICENCE,
-        DEFAULT_CHOICE,
+        choice,
         call,
     )
 
@@ -262,10 +263,18 @@ async def current_meps() -> list[dict[str, str]]:
 
 @safe
 async def ep_meps(
-    name: str | None = None, country: str | None = None, group: str | None = None, limit: int = 50
+    name: str | None = None,
+    country: str | None = None,
+    group: str | None = None,
+    limit: int = 50,
+    confirmation: str | None = None,
+    ctx: Context | None = None,
 ) -> str:
     """List current Members of the European Parliament; filter by name, country (ISO2, e.g. NL)
     or political group (e.g. EPP, S&D, Renew, Greens). Details: ep_query('meps/{id}')."""
+    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("ep_meps", None))
+    if refused:
+        return refused
     meps = await current_meps()
     if name:
         words = fold(name).split()
@@ -287,7 +296,7 @@ async def ep_meps(
     call = tool_call(
         "ep_meps", [], {"name": name, "country": country, "group": group, "limit": limit if limit != 50 else None}
     )
-    lines.append(ep_citation("meps/show-current", "Current Members of the European Parliament", call))
+    lines.append(ep_citation("meps/show-current", "Current Members of the European Parliament", call, choice))
     return "\n".join(lines)
 
 
@@ -348,9 +357,14 @@ async def ep_votes(
     mep_id: str | None = None,
     language: str = "en",
     limit: int = 40,
+    confirmation: str | None = None,
+    ctx: Context | None = None,
 ) -> str:
     """Plenary votes on a sitting day (YYYY-MM-DD): item, outcome and for/against/abstain counts.
     query filters by topic text; mep_id adds how that MEP voted (roll-call votes only)."""
+    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("ep_votes", None))
+    if refused:
+        return refused
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date.strip()):
         raise UserError("date must be YYYY-MM-DD (a plenary sitting day).")
     try:
@@ -417,7 +431,9 @@ async def ep_votes(
             "limit": limit if limit != 40 else None,
         },
     )
-    lines.append(ep_citation(f"meetings/MTG-PL-{date.strip()}/decisions", f"Plenary decisions of {date.strip()}", call))
+    lines.append(
+        ep_citation(f"meetings/MTG-PL-{date.strip()}/decisions", f"Plenary decisions of {date.strip()}", call, choice)
+    )
     return "\n".join(lines)
 
 
@@ -481,12 +497,17 @@ async def ep_query(
     language: str = "en",
     limit: int = 10,
     offset: int = 0,
+    confirmation: str | None = None,
+    ctx: Context | None = None,
 ) -> str:
     """Read any EP Open Data endpoint, e.g. 'adopted-texts' {'text':'housing','year':2026},
     'procedures/2024-2526', 'meetings' {'year':2026}, 'speeches', 'documents/{id}'.
     Labels are shown in `language`; long lists are counted."""
     templates = await paths()
     ep, allowed = match_path(endpoint, templates)
+    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("ep_query", ep))
+    if refused:
+        return refused
     query: dict[str, Any] = dict(FMT)
     for k, v in (params or {}).items():
         if k not in allowed:
@@ -537,7 +558,7 @@ async def ep_query(
             "offset": offset or None,
         },
     )
-    out.append(ep_citation(ep, f"European Parliament Open Data: {ep}", call))
+    out.append(ep_citation(ep, f"European Parliament Open Data: {ep}", call, choice))
     return "\n".join(out)
 
 

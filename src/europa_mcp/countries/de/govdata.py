@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 
+from ... import confirm
 from ...common import READ_ONLY, NotFound, UserError, cell, clip, compact_table, fold, safe
 from ...preview import preview
-from ...table import DEFAULT_CHOICE, citation_for, tool_call
+from ...table import citation_for, tool_call
 from ...web import Memo, fetch_json
 from . import SYNONYMS
 
@@ -238,9 +239,18 @@ async def govdata_dataset(dataset_id: str, max_files: int = 15) -> str:
 
 
 @safe
-async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> str:
+async def govdata_preview(
+    dataset_id: str,
+    file: int = 1,
+    limit: int = 20,
+    confirmation: str | None = None,
+    ctx: Context | None = None,
+) -> str:
     """First rows of a CSV or JSON file of a GovData dataset (file = n from govdata_dataset).
     Use it to see columns before downloading; Destatis tables: use stats_describe('de', id)."""
+    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("govdata_preview", dataset_id))
+    if refused:
+        return refused
     try:
         d = await ckan("package_show", id=dataset_id.strip())
     except NotFound:
@@ -256,9 +266,7 @@ async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> st
     licence = r.get("license") or d.get("license_title") or ""
     updated = (extras(d).get("modified") or d.get("metadata_modified", ""))[:10]
     call = tool_call("govdata_preview", [dataset_id.strip()], {"file": file, "limit": limit if limit != 20 else None})
-    out.append(
-        citation_for("GovData", "Germany", d["name"], d.get("title", ""), updated, url, licence, DEFAULT_CHOICE, call)
-    )
+    out.append(citation_for("GovData", "Germany", d["name"], d.get("title", ""), updated, url, licence, choice, call))
     return "\n".join(out)
 
 

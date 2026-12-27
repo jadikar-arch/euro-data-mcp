@@ -299,7 +299,7 @@ async def test_every_data_tool_ends_with_the_citation_block(tool, args, fake, re
     assert "retrieved 2026-12-27" in block[1]
     assert block[2].strip().startswith("· http")
     assert block[3].strip().startswith("· licence: ")
-    assert block[4] == table.DEFAULT_CHOICE
+    assert block[4] == "dataset choice: not confirmed by the user in the app"  # a plain client
     assert block[5].startswith("query: " + tool + "(")
     assert block[5] == "query: " + CALLS[tool]
 

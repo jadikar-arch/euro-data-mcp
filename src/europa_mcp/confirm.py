@@ -203,3 +203,52 @@ async def verify(token: str | None, q: DataQuery) -> Confirmed | None:
     if not token:
         return None
     return check(token, await canonical(q))
+
+
+# --- the check on the data tools -----------------------------------------------------------------
+
+REFUSAL = "Dataset not confirmed by the user. Call find_data (or ask_user with the dataset) and let the user choose."
+ROUND_TWO = (
+    'Then run round 2: ask_user(questions=[{"id": "data", "kind": "data" (statistics tables, with country) or '
+    '"dataset" (with tool), "datasets": [the chosen dataset]}]) and pass the returned confirmation unchanged.'
+)
+# Tools without a dataset id of their own: one scope per tool.
+_WHOLE_TOOLS = {"ep_meps", "ep_votes"}
+
+
+def tool_scope(tool: str, ident: str | None) -> str:
+    """The scope of a non-statistics data tool: '<tool>:<the id or endpoint the tool receives>'. Round 2 mints
+    with this same function, so a token and the call it is for agree."""
+    key = tool if tool in _WHOLE_TOOLS else str(ident or "").strip().strip("/")
+    return f"{tool}:{key}".casefold()
+
+
+def refusal() -> str:
+    return f"{REFUSAL} {ROUND_TWO}"
+
+
+def _can_ask(ctx: Any) -> bool:
+    from .ask import can_elicit, can_show_card  # lazy: ask imports confirm
+
+    return can_show_card(ctx) or can_elicit(ctx)
+
+
+def gate(ctx: Any, token: str | None, scope: str) -> tuple[str, str | None]:
+    """(the 'dataset choice:' line, the refusal): the refusal is set for an app that can ask the user and has no
+    valid confirmation of exactly this scope; the tool then returns it instead of data."""
+    if not required():
+        return choice_line(None), None
+    got = check(token, scope)
+    if got is None and _can_ask(ctx):
+        return "", refusal()
+    return choice_line(got), None
+
+
+async def gate_query(ctx: Any, token: str | None, q: DataQuery) -> tuple[str, str | None]:
+    """The same for a statistics query (the token must be for this query once resolved)."""
+    if not required():
+        return choice_line(None), None
+    got = await verify(token, q)
+    if got is None and _can_ask(ctx):
+        return "", refusal()
+    return choice_line(got), None

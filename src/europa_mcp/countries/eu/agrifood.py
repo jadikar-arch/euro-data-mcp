@@ -8,8 +8,9 @@ import re
 from typing import Any
 from urllib.parse import urlencode
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 
+from ... import confirm as confirm_
 from ...common import (
     EC_LICENCE,
     READ_ONLY,
@@ -23,7 +24,7 @@ from ...common import (
     fold,
     safe,
 )
-from ...table import DEFAULT_CHOICE, citation_for, tool_call
+from ...table import citation_for, tool_call
 from ...web import Memo, fetch_json
 
 log = logging.getLogger("europa_mcp")
@@ -204,11 +205,20 @@ async def agri_endpoints(query: str | None = None) -> str:
 
 
 @safe
-async def agri_data(endpoint: str, params: dict[str, Any] | None = None, limit: int = 200) -> str:
+async def agri_data(
+    endpoint: str,
+    params: dict[str, Any] | None = None,
+    limit: int = 200,
+    confirmation: str | None = None,
+    ctx: Context | None = None,
+) -> str:
     """Fetch rows from an agri-food endpoint, e.g. endpoint='pigmeat/prices',
     params={'memberStateCodes': 'NL,DE', 'beginDate': '01/09/2026'}. Lookups take no params."""
     eps = await endpoints()
     key = _resolve(endpoint, eps)
+    choice, refused = confirm_.gate(ctx, confirmation, confirm_.tool_scope("agri_data", key))
+    if refused:
+        return refused
     allowed = eps[key]["params"]
     by_lc = {p.lower(): p for p in allowed}
     query: dict[str, str] = {}
@@ -255,7 +265,7 @@ async def agri_data(endpoint: str, params: dict[str, Any] | None = None, limit: 
             "",
             url,
             EC_LICENCE.replace("European Union", "European Union (DG AGRI agri-food data portal)"),
-            DEFAULT_CHOICE,
+            choice,
             call,
         )
     )

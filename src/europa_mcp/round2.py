@@ -190,7 +190,7 @@ async def mint(kind: str, items: list[AnswerItem], channel: str, dims: list[list
         for it in items:
             if not it.tool or not it.dataset_id:
                 raise UserError("a dataset answer needs tool and dataset_id.")
-            tok = confirm.issue(f"{it.tool}:{it.dataset_id}", channel)
+            tok = confirm.issue(confirm.tool_scope(it.tool, it.dataset_id), channel)
             lines.append(f"confirmed: {tool_call(it.tool, [it.dataset_id], {})} confirmation={tok}")
         return "\n".join([*lines, PASS_NOTE])
     if dims is None:
