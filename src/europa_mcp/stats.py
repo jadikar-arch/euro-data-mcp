@@ -9,9 +9,11 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 from fastmcp import Context, FastMCP
+from fastmcp.apps import UI_EXTENSION_ID, PrefabAppConfig
+from fastmcp.tools import ToolResult
 
 from .common import READ_ONLY, UserError, as_list, safe
-from .table import render
+from .table import citation, render
 
 
 @dataclass
@@ -115,8 +117,9 @@ def register(mcp: FastMCP) -> None:
         limit: int = 500,
         agency: str | None = None,
         confirmation: str | None = None,
+        view: Literal["auto", "table", "line", "bar"] = "auto",
         ctx: Context | None = None,
-    ) -> str:
+    ) -> ToolResult | str:
         from . import confirm  # lazy: confirm imports this module
 
         c = connector_for(country, agency)
@@ -133,7 +136,18 @@ def register(mcp: FastMCP) -> None:
         choice, refused = await confirm.gate_query(ctx, confirmation, q)
         if refused:
             return refused
-        return render(await c.data(q), q, choice)
+        t = await c.data(q)
+        text = render(t, q, choice)
+        try:
+            apps = bool(ctx and ctx.client_supports_extension(UI_EXTENSION_ID))
+        except Exception:  # noqa: BLE001 - no session
+            apps = False
+        if not apps:
+            return text
+        from . import views  # lazy: the views need prefab, plain clients never do
+
+        kind = views.chart_kind(t, view)
+        return ToolResult(content=text, structured_content=views.build_view(t, citation(t, q, choice), kind, view))
 
     docs = {
         stats_search: "Find statistics tables of a country's office by topic; leave places and years out (they are "
@@ -143,8 +157,10 @@ def register(mcp: FastMCP) -> None:
         stats_codes: "Look up the codes of a dimension by name (a region, sex, measure...); periods newest first.\n"
         "dimension: its id or name from describe; query: words of the label.\n" + where,
         stats_data: "Fetch values. filters = {dimension: [codes or labels]}; '*' = all; time defaults to the latest "
-        "period (last_n=N for more, or since/until); omitted optional dimensions are totals.\n" + where,
+        "period (last_n=N for more, or since/until); omitted optional dimensions are totals.\n"
+        "view: auto | table | line | bar (apps only; the chart is built from these rows).\n" + where,
     }
     for fn, doc in docs.items():
         fn.__doc__ = doc
-        mcp.tool(name=fn.__name__, annotations=READ_ONLY, output_schema=None)(safe(fn))
+        app = PrefabAppConfig() if fn is stats_data else None
+        mcp.tool(name=fn.__name__, annotations=READ_ONLY, output_schema=None, app=app)(safe(fn))
