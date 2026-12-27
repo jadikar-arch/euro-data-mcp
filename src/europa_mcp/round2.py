@@ -61,6 +61,11 @@ def needs_day(r: DatasetRef) -> bool:
     return r.tool == "ep_votes" and not DAY.fullmatch(r.dataset_id.strip())
 
 
+def bad_day(items: list[AnswerItem]) -> bool:
+    """An ep_votes answer without a valid sitting day (checked before the card's single-use nonce is spent)."""
+    return any(i.tool == "ep_votes" and not DAY.fullmatch(i.day.strip() or i.dataset_id.strip()) for i in items)
+
+
 def day_request() -> mcp_types.ElicitRequest:
     schema = {"type": "object", "required": ["value"], "properties": {"value": {"type": "string", "title": DAY_TITLE}}}
     return mcp_types.ElicitRequest(params=mcp_types.ElicitRequestFormParams(message=DAY_TITLE, requested_schema=schema))

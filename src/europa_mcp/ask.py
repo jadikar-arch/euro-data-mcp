@@ -366,6 +366,8 @@ async def record_answer_text(ctx: Context | None, kind: str, items: list[AnswerI
         items = [items[n]]
     if not items:
         raise UserError("nothing to record: no dataset was chosen.")
+    if kind == "dataset" and round2.bad_day(items):  # before the nonce: the card stays usable
+        return "Enter the sitting day as YYYY-MM-DD on the card and confirm again."
     targets = [round2.target_of(i.country, i.tool, i.dataset_id) for i in items]
     if not confirm.use_nonce(nonce, kind, targets):
         raise UserError("record_answer is the card's button, not a tool.")
@@ -394,7 +396,7 @@ def register(mcp: FastMCP) -> None:
     ) -> ToolResult | mcp_types.InputRequiredResult | str:
         """Ask the user 1-3 questions {id, question, options, multiple?} in their language; you write the text.
         To confirm data, ask ONE question alone: {id, kind: "data" | "dataset", datasets: [{country, dataset_id, title,
-        preselect?}] (data, 1-5; combine: true) or [{tool, dataset_id, title}; ep_votes: dataset_id is the sitting day YYYY-MM-DD]}; pass the returned confirmation."""
+        preselect?}] (data, 1-5; combine) or [{tool, dataset_id, title}] (ep_votes: id = day YYYY-MM-DD)}; pass the confirmation."""
         validate(questions)
         w = words(language)
         if questions[0].kind != "choice":

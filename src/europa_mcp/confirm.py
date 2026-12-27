@@ -228,9 +228,9 @@ def tool_scope(tool: str, ident: str | None) -> str:
         if not _DATE.fullmatch(key):
             raise UserError("ep_votes needs the sitting day as its id (YYYY-MM-DD).")
     elif tool == "agri_data":
-        key = key.removeprefix("api/")
+        key = key[4:] if key.lower().startswith("api/") else key
     elif tool == "ep_query":
-        key = key.removeprefix("api/v2/")
+        key = key[7:] if key.lower().startswith("api/v2/") else key
     return f"{tool}:{key}".casefold()
 
 

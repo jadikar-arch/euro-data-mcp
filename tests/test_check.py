@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -268,3 +269,26 @@ async def test_card_for_ep_votes_has_a_day_input_and_mints_with_it():
     assert confirm.check(tok, "ep_votes:2026-07-08").channel == "card"
     with pytest.raises(UserError):
         await round2.mint("dataset", [round2.AnswerItem(tool="ep_votes", dataset_id="ep_votes", day="x")], "card")
+
+
+async def test_card_with_an_empty_day_keeps_its_nonce():
+    from europa_mcp import round2
+
+    assert confirm.tool_scope("agri_data", "API/Pigmeat/Prices") == confirm.tool_scope("agri_data", "pigmeat/prices")
+    ref = round2.DatasetRef(tool="ep_votes", dataset_id="ep_votes")
+    async with apps_client() as c:
+        r = await c.call_tool(
+            "ask_user",
+            {"questions": [{"id": "d", "kind": "dataset", "datasets": [ref.model_dump(exclude_defaults=True)]}]},
+            raise_on_error=False,
+        )
+        nonce = re.search(r'"nonce":\s*"([^"]+)"', json.dumps(r.structured_content))[1]
+        item = {"tool": "ep_votes", "dataset_id": "ep_votes"}
+        for bad in ("", "8 July"):
+            call = {"kind": "dataset", "items": [{**item, "day": bad}], "nonce": nonce}
+            out = text(await c.call_tool("record_answer", call, raise_on_error=False))
+            assert out == "Enter the sitting day as YYYY-MM-DD on the card and confirm again."
+        call = {"kind": "dataset", "items": [{**item, "day": "2026-07-08"}], "nonce": nonce}
+        out = text(await c.call_tool("record_answer", call, raise_on_error=False))
+        tok = re.search(r"confirmation=(\S+)", out)[1]
+        assert confirm.check(tok, "ep_votes:2026-07-08").channel == "card"
