@@ -498,7 +498,7 @@ async def test_data_requires_a_choice_for_variables_that_cannot_be_omitted(tools
 
 async def test_data_wildcard_star_selects_all_values_and_non_numeric_gaps_are_not_shown_as_numbers(tools):
     out = await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["*"]}, last_n=1)
-    assert "A|Total (total)|2026-09|5.4|" in out  # the total is marked
+    assert "A|Total|2026-09|5.4|" in out  # the total is marked
     assert "B|Men|2026-09||.." in out and "C|Women|2026-09||.." in out  # '..' = not available: empty, not 0
 
 

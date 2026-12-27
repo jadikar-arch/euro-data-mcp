@@ -44,6 +44,7 @@ from .table import (
     geo_levels,
     normalize_period,
     order_rows,
+    parens_unit,
     plain_number,
     total_label,
 )
@@ -60,7 +61,6 @@ MAX_CELLS = 20_000  # refuse queries above this many values before asking the se
 WALK_CONCURRENCY = 4
 MAX_DEFAULT_MEASURES = 6  # a table with more measures than this needs a choice, not a dump of all of them
 MISSING = {"", ".", "..", "...", "-", "--", ":", "x", "xx", "z", "n"}  # PxWeb symbols for 'no value' (lower case)
-UNIT_IN_LABEL = re.compile(r"\(([^()]{1,30})\)\s*$")  # 'Employed persons (thousands)' → thousands
 PERIOD_CODE = re.compile(r"^\d{4}(?:[A-Z]\d{1,2})?$")  # '2025', '2026M10', '2026Q3', '2026H2'
 # a value with a quality flag: '22 M' (Slovenia) or '7310( )' (Switzerland: a statistically uncertain value)
 FLAGGED = re.compile(r"^(-?\d[\d.,]*)(?:\s+([A-Za-z]{1,2})|\s*(\(\s*\)))$")
@@ -936,10 +936,11 @@ async def px_data(
         )
     if caveat := src.note(t["id"]):
         notes.append(f"note: {caveat}")
-    unit = ""
+    unit, scale = "", ""
     if contents_var:
-        found = {um.group(1) for c in {r["labels"][measure_dim] for r in out_rows} if (um := UNIT_IN_LABEL.search(c))}
-        unit = next(iter(found)) if len(found) == 1 else ""
+        found = {parens_unit(c) for c in {r["labels"][measure_dim] for r in out_rows}}
+        if len(found) == 1:
+            unit, scale = next(iter(found))
     freq = next((frequency_of(r["codes"]["period"]) for r in out_rows if "period" in r["codes"]), "")
     title = m["title"].removeprefix(f"{t['short']}:").strip()
     return DataTable(
@@ -949,6 +950,7 @@ async def px_data(
         title=title,
         updated=t["updated"] or "",
         unit=unit,
+        scale=scale,
         frequency=freq,
         fixed=fixed,
         dims=varying,

@@ -296,12 +296,14 @@ def period_code(text: str) -> str:
     return year
 
 
-def unit_of(t: Table) -> str:
-    """The unit from the table's `about:` lines: a closing parenthesis, 'Bevölkerungsstand (Anzahl)' → 'Anzahl'."""
+def unit_of(t: Table) -> tuple[str, str]:
+    """(unit, scale) from the last `about:` line that ends in a parenthesis that looks like one:
+    'Bevölkerungsstand (Anzahl)' → 'Anzahl'; '(Zensus 2022)' is not a unit."""
     for line in reversed(t.meta):
-        if m := re.search(r"\(([^()]{1,40})\)\s*$", line):
-            return m.group(1)
-    return ""
+        unit, scale = table.parens_unit(line)
+        if unit or scale:
+            return unit, scale
+    return "", ""
 
 
 def frequency_from(periods: list[str]) -> str:
@@ -449,7 +451,7 @@ async def destatis_data(q: DataQuery) -> DataTable:
             fixed.append((d, out_rows[0]["codes"][d], out_rows[0]["labels"][d]))
         else:
             varying.append(d)
-    limit = max(1, q.limit)
+    limit = max(1, min(q.limit, 5000))
     out_rows, total = table.order_rows(out_rows, varying, limit, alpha=False)
     notes = [table.LATEST_NOTE] if default_period else []
     if total > len(out_rows) and not want:
@@ -461,7 +463,7 @@ async def destatis_data(q: DataQuery) -> DataTable:
     if ranged:
         notes.append("since/until compare by year when a period is of another kind than the bound")
     periods = [r["codes"]["period"] for r in out_rows if "period" in r["codes"]]
-    unit = unit_of(t)
+    unit, scale = unit_of(t)
     base = BASE_YEAR.search(" ".join([*t.meta, *t.columns]))
     if not unit and "column" in varying:
         unit = "varies by row; see the column dimension"
@@ -474,7 +476,7 @@ async def destatis_data(q: DataQuery) -> DataTable:
         updated=f"{stand[3]}-{stand[2]}-{stand[1]}" if stand else t.stand,
         definition="; ".join(t.meta),
         unit=unit,
-        scale=table.scale_of(unit),
+        scale=scale,
         price_basis=f"index base {base.group(0).replace(' ', '')}" if base else "",
         frequency=frequency_from(periods) if periods else "",
         fixed=fixed,

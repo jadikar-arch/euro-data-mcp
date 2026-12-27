@@ -170,10 +170,22 @@ AGGREGATE_LABELS = {
 }
 _AGG_FOLDED = {fold(x) for x in AGGREGATE_LABELS} | AGGREGATE_LABELS
 _TOTAL_WORDS = {"total", "all", "all ages", "alle", "yhteensa", "totaal", "insgesamt", "gesamt", "totalt", "kokku"}
+_SAYS_TOTAL = {"total", "totaal", "totalt", "insgesamt", "gesamt", "kokku", "yhteensa"}
 _TOTAL_CODES = {"T", "TOTAL", "_T", "TOT", "SUM", "ALL"}
 
 
-def geo_level(code: str, label: str = "", regions_present: bool = False) -> GeoLevel:
+ISO2 = set(
+    "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ "
+    "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR "
+    "GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO "
+    "JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR "
+    "MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO "
+    "RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV "
+    "TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW EL UK XK".split()
+)
+
+
+def geo_level(code: str, label: str = "", regions_present: bool = False, two_letter_regions: bool = False) -> GeoLevel:
     """country / region / municipality / aggregate for one geo code. A national total whose label is in the list
     (Hela riket, Deutschland…) is an aggregate when the dataset's other geo codes are regions."""
     c = str(code or "").strip()
@@ -186,8 +198,8 @@ def geo_level(code: str, label: str = "", regions_present: bool = False) -> GeoL
         return "aggregate" if regions_present else "country"
     if re.fullmatch(r"(WK|BU)\d+", c):  # Dutch district and neighbourhood
         return "other"
-    if re.fullmatch(r"[A-Z]{2}", c):
-        return "country"
+    if re.fullmatch(r"[A-Z]{2}", c):  # ISO 3166-1 (plus EL, UK, XK) is a country, unless the dimension lists regions
+        return "country" if c in ISO2 and not two_letter_regions else "region"
     if _NUTS.fullmatch(c):
         return "region"
     if re.fullmatch(r"[A-Z]{2}\d{4,}", c) or re.fullmatch(r"\d{3,}", c):
@@ -200,15 +212,19 @@ def geo_level(code: str, label: str = "", regions_present: bool = False) -> GeoL
 def geo_levels(pairs: list[tuple[str, str]]) -> dict[str, GeoLevel]:
     """geo_level for every (code, label) of one dataset: the total labels are aggregates only when the other
     codes are regions or municipalities."""
-    plain = {c: geo_level(c, "") for c, _ in pairs}
+    two = [c.strip() for c, _ in pairs if re.fullmatch(r"[A-Z]{2}", c.strip())]
+    cantons = any(c not in ISO2 for c in two)  # ZH, VD…: the two-letter codes are the country's own regions
+    plain = {c: geo_level(c, "", False, cantons) for c, _ in pairs}
     regions = any(v in ("region", "municipality") for v in plain.values())
-    return {c: geo_level(c, label, regions) for c, label in pairs}
+    return {c: geo_level(c, label, regions, cantons) for c, label in pairs}
 
 
 def total_label(code: str, label: str) -> str:
     """The label of a total in a non-geo dimension, marked '(total)'; other labels are returned unchanged."""
     if str(code).strip().upper() in _TOTAL_CODES or fold(label) in _TOTAL_WORDS:
-        return label if label.endswith("(total)") else f"{label} (total)"
+        if set(re.findall(r"\w+", fold(label))) & _SAYS_TOTAL:
+            return label
+        return f"{label} (total)"
     return label
 
 
@@ -233,14 +249,54 @@ def order_rows(rows: list[dict], dims: list[str], limit: int, alpha: bool = True
     return sorted(newest, key=key), total
 
 
+_PER = re.compile(r"(?:\bper|\bje|\bpro|=)\s*$")
+
+
+def _after_per(u: str, pos: int) -> bool:
+    return bool(_PER.search(u[:pos]))
+
+
 def scale_of(unit: str) -> str:
-    """'thousands' or 'millions' when a unit says so ('x 1 000', '1000 persons', 'in millions'), else ''."""
+    """'thousands', 'millions' or 'billions' when a text states a real scale ('x 1 000', '1 000 Personen',
+    'Tausend', 'million euro'); never a rate ('per 1000 inhabitants') or an index base ('2015=1000'); else ''."""
     u = fold(unit)
-    if re.search(r"x\s*1\s?(000\s?000|mln|mil)|million|mio\b", u):
-        return "millions"
-    if re.search(r"x\s*1\s?000\b|\b1\s?000\b|thousand|tausend|tsd\b", u):
-        return "thousands"
+    for m in re.finditer(r"\b(billions?|mrd|milliard\w*|millions?|mio|mln|thousands?|tausend|tsd)\b", u):
+        if not _after_per(u, m.start()):
+            word = m.group(1)
+            return (
+                "billions"
+                if word.startswith(("bill", "mrd", "milliard"))
+                else "millions"
+                if word in ("mio", "mln") or word.startswith("mill")
+                else "thousands"
+            )
+    for m in re.finditer(r"(x\s*)?\b(1\s?000(?:\s?000)?)\b", u):
+        if _after_per(u, m.start()) or u[m.end() :].lstrip().startswith("="):
+            continue
+        if m.group(1) or m.start() == 0:  # 'x 1 000' or a leading '1 000 Personen'
+            return "millions" if len(m.group(2).replace(" ", "")) > 4 else "thousands"
     return ""
+
+
+_UNIT_WORDS = re.compile(
+    r"%|€|\b(eur|euro|euros|sek|nok|isk|chf|kn|mkd|mdl|usd|kr|persons?|personen|people|number|anzahl|tonnes?|t|kg|km|"
+    r"hours?|stunden|hectares?|ha|index|rate|per|pro|je|units?|inhabitants|einwohner)\b"
+)
+
+
+def parens_unit(text: str) -> tuple[str, str]:
+    """(unit, scale) from a trailing parenthesis of a label: only when it looks like a unit or a scale.
+    'Employed (thousands)' → ('', 'thousands'); 'Prices (EUR)' → ('EUR', ''); '(15-64)' → ('', '')."""
+    m = re.search(r"\(([^()]{1,40})\)\s*$", str(text or ""))
+    if not m:
+        return "", ""
+    inner = m.group(1).strip()
+    scale = scale_of(inner)
+    low = inner.lower()
+    if re.search(r"=\s*100\b", low):
+        return f"index ({inner})", scale
+    rest = re.sub(r"thousands?|tausend|tsd|millions?|mio|mln|billions?|mrd|1\s?000|x", "", low)
+    return (inner, scale) if _UNIT_WORDS.search(rest) else ("", scale)
 
 
 # ---- rendering ----------------------------------------------------------------------------------------------

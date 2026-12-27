@@ -121,7 +121,7 @@ def register(mcp: FastMCP) -> None:
             last_n,
             since,
             until,
-            limit,
+            min(limit, 5000),
             agency,
         )
         return render(await c.data(q), q, DEFAULT_CHOICE)

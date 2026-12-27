@@ -142,7 +142,8 @@ def test_aggregates_are_marked():
     assert geo_level("00", "Hela riket", regions_present=True) == "aggregate"
     assert geo_level("00", "Hela riket") == "country"
     assert geo_level("NL01", "Nederland", regions_present=True) == "aggregate"
-    assert table.total_label("T", "Total") == "Total (total)"
+    assert table.total_label("T", "Total") == "Total"  # it already says so
+    assert table.total_label("T", "All persons") == "All persons (total)"
     assert table.total_label("Y15-24", "From 15 to 24 years") == "From 15 to 24 years"
     assert table.total_label("_T", "All ages") == "All ages (total)"
     levels = table.geo_levels([("DE", "Germany"), ("DE21", "Oberbayern"), ("EU27_2020", "EU")])
@@ -227,3 +228,45 @@ async def test_query_line_reproduces_the_rows(monkeypatch):
         return [ln for ln in text.splitlines() if ln.startswith(("AT|", "DE|"))]
 
     assert rows(first) and rows(first) == rows(again)
+
+
+@pytest.mark.parametrize(
+    ("text", "scale"),
+    [
+        ("per 1000 inhabitants", ""),
+        ("per 1 000 live births", ""),
+        ("Index 2015=1000", ""),
+        ("kg per 1000 EUR", ""),
+        ("1 000 Personen", "thousands"),
+        ("x 1 000", "thousands"),
+        ("Tausend", "thousands"),
+        ("million euro", "millions"),
+        ("per million inhabitants", ""),
+    ],
+)
+def test_a_scale_is_only_a_stated_scale_never_a_rate(text, scale):
+    assert table.scale_of(text) == scale
+
+
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("Employment rate (15-64)", ("", "")),
+        ("Population (Zensus 2022)", ("", "")),
+        ("Prices (2015=100)", ("index (2015=100)", "")),
+        ("Unemployed (thousands)", ("", "thousands")),
+        ("Wages (EUR)", ("EUR", "")),
+        ("Share (%)", ("%", "")),
+        ("Population (Anzahl)", ("Anzahl", "")),
+        ("No parenthesis", ("", "")),
+    ],
+)
+def test_a_parenthesis_is_a_unit_only_when_it_looks_like_one(label, expected):
+    assert table.parens_unit(label) == expected
+
+
+def test_two_letter_swiss_canton_codes_are_regions_not_countries():
+    levels = table.geo_levels([("CH", "Schweiz"), ("ZH", "Zürich"), ("BE", "Bern"), ("GE", "Genève")])
+    assert levels["ZH"] == "region" and levels["BE"] == "region" and levels["GE"] == "region"
+    assert levels["CH"] == "aggregate"
+    assert table.geo_levels([("AT", "Austria"), ("DE", "Germany")]) == {"AT": "country", "DE": "country"}
