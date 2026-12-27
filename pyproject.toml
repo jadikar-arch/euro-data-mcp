@@ -19,7 +19,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
-    "fastmcp>=4.1.0,<5",  # uses FastMCP internals (skills provider, protocol detection)
+    "fastmcp[apps]>=4.2.11,<5",  # uses FastMCP internals (skills provider, protocol detection)
     "httpx>=0.28.1",
     "mcp>=2.3.0",  # imported directly (mcp.types)
     "platformdirs>=4.12.4",
