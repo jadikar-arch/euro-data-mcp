@@ -25,7 +25,8 @@ import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
 from fastmcp.server.providers.skills import SkillsDirectoryProvider
 
-from . import stats
+from . import ask, stats
+from .ask import can_elicit, modern_protocol
 from .common import (
     ASK_WORDS,
     COUNTRY_NAMES,
@@ -135,6 +136,7 @@ async def lifespan(_server: FastMCP) -> AsyncIterator[None]:
 mcp = FastMCP("europa", instructions=INSTRUCTIONS, lifespan=lifespan)
 for _c in COUNTRIES:
     _c.register(mcp)
+ask.register(mcp)
 stats.register(mcp)  # after every connector is added: `country` lists them all
 mcp.add_provider(SkillsDirectoryProvider(roots=SKILLS_DIR))
 
@@ -477,23 +479,6 @@ def option_label(n: int, r: dict[str, Any]) -> str:
         if x
     )
     return f"{n}. {clip(r['title'], 90)} ({facts})"
-
-
-def modern_protocol(ctx: Context) -> bool:
-    """2026-07-28 connections: no asking mid-call; the tool returns input_required instead."""
-    try:
-        return bool(ctx._is_modern_protocol())  # FastMCP has no public accessor yet
-    except Exception:  # noqa: BLE001
-        return False
-
-
-def can_elicit(ctx: Context | None) -> bool:
-    """Does the connected app support elicitation (asking the user from the server)?"""
-    try:
-        caps = ctx.session.client_params.capabilities if ctx else None
-    except Exception:  # noqa: BLE001 - no session (e.g. called outside a request)
-        return False
-    return getattr(caps, "elicitation", None) is not None
 
 
 def chosen(choice: str, query: str, rows: list[dict[str, Any]]) -> str | None:

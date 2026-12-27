@@ -35,6 +35,7 @@ async def test_tools_listed_with_short_docs():
         "cbs_releases",
         "find_data",
         "country_guide",
+        "ask_user",
     }
     for t in tools.values():
         assert len(t.description.strip().splitlines()) <= 3

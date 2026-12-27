@@ -40,6 +40,7 @@ EXPECTED_TOOLS = {
     "cbs_releases",
     "find_data",
     "country_guide",
+    "ask_user",
 }
 
 # Which tools belong to which country package, keyed by country code (the cross-country find_data /
@@ -68,7 +69,7 @@ COUNTRY_LABELS = {
     "md": {"Moldovan unemployment", "md guide"},
     "xk": {"Kosovan population", "xk guide"},
 }
-SHARED = {"find_data", "country_guide", "dataeu_use_cases"}  # tools that serve several countries
+SHARED = {"find_data", "country_guide", "dataeu_use_cases", "ask_user"}  # tools that serve several countries
 
 # An upstream outage reaches the tool as 'Error: <host> error 500 after 3 attempts' (or unreachable / timed out).
 UPSTREAM_DOWN = re.compile(r"^Error: [\w.-]+ (?:error 5\d\d|unreachable|timed out)")
@@ -143,6 +144,24 @@ def ranked(out: str) -> str | None:
 # (tool, label, args, checks)
 CASES: list[tuple[str, str, dict, list[Check]]] = [
     # Cross-source map
+    (
+        "ask_user",
+        "chat fallback (no pop-up in this client)",
+        {
+            "questions": [
+                {"id": "country", "question": "Für welches Land?", "options": ["Deutschland", "Österreich"]},
+                {"id": "period", "question": "Welcher Zeitraum?", "options": ["aktuell", "letzte 5 Jahre"]},
+            ],
+            "language": "de",
+        },
+        [no_error, contains("ask the user these in chat, in de", "1. Für welches Land?", "2. Welcher Zeitraum?")],
+    ),
+    (
+        "ask_user",
+        "too many options",
+        {"questions": [{"id": "a", "question": "q", "options": [str(i) for i in range(9)]}]},
+        [contains("Error: question 'a' needs 2-8 options")],
+    ),
     (
         "find_data",
         "house prices (EU + DE)",
