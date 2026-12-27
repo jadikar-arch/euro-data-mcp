@@ -30,6 +30,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="ask",
+    code="xk",
     name="ASK",
     agency="Kosovo Agency of Statistics (ASK)",
     country="Kosovo",

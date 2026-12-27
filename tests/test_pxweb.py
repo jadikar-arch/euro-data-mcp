@@ -10,7 +10,7 @@ import pytest
 import respx
 from fastmcp import FastMCP
 
-from europa_mcp import pxweb
+from europa_mcp import pxweb, stats
 from europa_mcp.pxweb import PxSource
 
 BASE = "https://px.example/api/v1/en/db"
@@ -225,10 +225,24 @@ def fake():
     pxweb.META.clear()
 
 
+@pytest.fixture(autouse=True)
+def clean_connectors():
+    saved = dict(stats.CONNECTORS)
+    yield
+    stats.CONNECTORS.clear()
+    stats.CONNECTORS.update(saved)
+
+
+def register_px(mcp: FastMCP, src: PxSource) -> None:
+    """The fake office behind the shared tools, under its prefix as country code."""
+    stats.add(pxweb.PxConnector(src, src.prefix))
+    stats.register(mcp)
+
+
 @pytest.fixture
 def tools(fake):
     mcp = FastMCP("t")
-    pxweb.register(mcp, SRC)
+    register_px(mcp, SRC)
     return mcp
 
 
@@ -293,9 +307,9 @@ async def test_folders_that_failed_for_transient_reasons_are_retried_and_the_cat
     assert pxweb.INCOMPLETE["tst"] == 1 and not (cache_dir() / "pxweb-tst.json").exists()
     assert fake.gets.count("BAD") >= 6  # three attempts, then one more try of the whole folder
     mcp = FastMCP("t")
-    pxweb.register(mcp, SRC)
+    register_px(mcp, SRC)
     assert "# 1 folders of the table list could not be read; the list may be incomplete" in await call(
-        mcp, "tst_search", query="unemployment"
+        mcp, "stats_search", country="tst", query="unemployment"
     )
 
 
@@ -308,14 +322,14 @@ async def test_a_folder_the_server_refuses_for_good_is_skipped_without_marking_t
 
 async def test_a_one_request_listing_replaces_the_walk_and_archived_tables_are_hidden_by_default(fake):
     mcp = FastMCP("t")
-    pxweb.register(mcp, LST)
+    register_px(mcp, LST)
     rows = await pxweb.catalog(LST)
     assert len(rows) == 26 and fake.gets == [""]  # one request, no folder walk
     old = next(r for r in rows if r["id"] == "OLD/pop/OLD1.px")
     assert old["archived"] == "1" and old["short"] == "OLD1.px" and old["updated"] == "2020-01-01"
-    assert "OLD1" not in await call(mcp, "lst_search", query="population")
+    assert "OLD1" not in await call(mcp, "stats_search", country="lst", query="population")
     assert "OLD1.px|OLD1 -- Population by area, 1990-2000 [discontinued]|2020-01-01" in await call(
-        mcp, "lst_search", query="population", include_discontinued=True, limit=50
+        mcp, "stats_search", country="lst", query="population", include_discontinued=True, limit=50
     )
     entries = await pxweb.map_entries(LST)
     assert len(entries) == 25 and all("OLD" not in e["id"] for e in entries)  # archives stay out of find_data
@@ -323,10 +337,10 @@ async def test_a_one_request_listing_replaces_the_walk_and_archived_tables_are_h
 
 async def test_describe_marks_an_archived_table(fake):
     mcp = FastMCP("t")
-    pxweb.register(mcp, LST)
+    register_px(mcp, LST)
     TABLES["OLD/pop/OLD1.px"] = {"title": "Old", "variables": TABLES["EMP/UN01"]["variables"]}
     try:
-        out = await call(mcp, "lst_describe", table_id="OLD1")
+        out = await call(mcp, "stats_describe", country="lst", dataset_id="OLD1")
     finally:
         del TABLES["OLD/pop/OLD1.px"]
     assert "status: discontinued (archive folder); prefer a current table" in out
@@ -389,22 +403,22 @@ async def test_throttle_spaces_requests():
 
 
 async def test_search_matches_whole_words_so_house_prices_never_return_household_tables(tools):
-    out = await call(tools, "tst_search", query="house prices")
+    out = await call(tools, "stats_search", country="tst", query="house prices")
     assert out.splitlines()[:2] == ["id|title|updated", "HP01.px|HP01: House price index 2010Q1 - 2026Q2|2026-02-01"]
     assert "HH01" not in out  # 'household' is not 'house'
 
 
 async def test_search_translates_local_words_and_says_when_only_some_words_match(tools):
-    assert "POP001.px" in await call(tools, "tst_search", query="befolkning")
-    out = await call(tools, "tst_search", query="population zebras")
+    assert "POP001.px" in await call(tools, "stats_search", country="tst", query="befolkning")
+    out = await call(tools, "stats_search", country="tst", query="population zebras")
     assert "# no table matches all the words; these match only some of them" in out
-    assert (await call(tools, "tst_search", query="zzzz")).startswith("No tables match 'zzzz'")
-    assert (await call(tools, "tst_search", query="the of")).startswith("Error: Give topic keywords")
+    assert (await call(tools, "stats_search", country="tst", query="zzzz")).startswith("No tables match 'zzzz'")
+    assert (await call(tools, "stats_search", country="tst", query="the of")).startswith("Error: Give topic keywords")
 
 
 async def test_search_uses_abbreviations_and_the_topic_folder(tools):
-    assert "UN01" in await call(tools, "tst_search", query="jobless")  # jobless → unemployment
-    out = await call(tools, "tst_search", query="gdp")
+    assert "UN01" in await call(tools, "stats_search", country="tst", query="jobless")  # jobless → unemployment
+    out = await call(tools, "stats_search", country="tst", query="gdp")
     assert out.startswith("No tables match")
 
 
@@ -412,25 +426,29 @@ async def test_search_uses_abbreviations_and_the_topic_folder(tools):
 
 
 async def test_describe_says_which_variables_are_required_optional_time_and_measures(tools):
-    out = await call(tools, "tst_describe", table_id="UN01")
+    out = await call(tools, "stats_describe", country="tst", dataset_id="UN01")
     lines = out.splitlines()
     assert lines[0] == "UN01: Unemployment rate by group" and "updated: 2026-05-06" in lines
     assert "topic: Labour market" in lines
     assert "Group|group|3 (A=Total, B=Men, C=Women)|required: choose values (or '*' for all)" in lines
     assert "Month|month|2026M08, 2026M09|time: newest period by default, last_n=N for more" in lines
-    pop = await call(tools, "tst_describe", table_id="pop001")  # case and the .px suffix do not matter
+    pop = await call(
+        tools, "stats_describe", country="tst", dataset_id="pop001"
+    )  # case and the .px suffix do not matter
     assert "Region|region|4 (00=..Whole country, 01=..Capital, 02=..Capital city…)|optional: omitted" in pop
     assert "measures (code|text):" in pop and "P2|Population change" in pop
 
 
 async def test_codes_ignores_hierarchy_dots_orders_exact_first_and_lists_time_newest_first(tools):
-    out = await call(tools, "tst_codes", table_id="POP001.px", variable="region", query="capital")
+    out = await call(tools, "stats_codes", country="tst", dataset_id="POP001.px", dimension="region", query="capital")
     assert out.splitlines() == ["code|text", "01|..Capital", "02|..Capital city"]
-    assert (await call(tools, "tst_codes", table_id="POP001.px", variable="Year")).splitlines()[1] == "2025|2025"
-    assert (await call(tools, "tst_codes", table_id="POP001.px", variable="Region", query="atlantis")).startswith(
-        "No codes match"
-    )
-    assert (await call(tools, "tst_codes", table_id="POP001.px", variable="nope")).startswith(
+    assert (await call(tools, "stats_codes", country="tst", dataset_id="POP001.px", dimension="Year")).splitlines()[
+        1
+    ] == "2025|2025"
+    assert (
+        await call(tools, "stats_codes", country="tst", dataset_id="POP001.px", dimension="Region", query="atlantis")
+    ).startswith("No codes match")
+    assert (await call(tools, "stats_codes", country="tst", dataset_id="POP001.px", dimension="nope")).startswith(
         "Error: Unknown variable 'nope'"
     )
 
@@ -439,7 +457,7 @@ async def test_codes_ignores_hierarchy_dots_orders_exact_first_and_lists_time_ne
 
 
 async def test_data_defaults_to_the_latest_period_and_all_measures_and_cites_the_source(tools, fake):
-    out = await call(tools, "tst_data", table_id="POP001.px", filters={"Region": ["Capital"]})
+    out = await call(tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["Capital"]})
     lines = out.splitlines()
     assert lines[0] == "POP001.px: Population by region and sex"
     assert "fixed: region=..Capital; year=2025" in lines  # the latest period; hierarchy dots kept in the label
@@ -451,47 +469,54 @@ async def test_data_defaults_to_the_latest_period_and_all_measures_and_cites_the
 
 
 async def test_data_labels_measures_by_position_when_the_server_names_columns_after_the_table(tools):
-    out = await call(tools, "tst_data", table_id="POP001.px", filters={"Region": ["00"]}, last_n=2)
+    out = await call(tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"]}, last_n=2)
     assert "measure" in out and "Population|" in out and "Population change|" in out
 
 
 async def test_data_omits_missing_symbols_and_counts_them(tools):
-    out = await call(tools, "tst_data", table_id="POP001.px", filters={"Region": ["00"], "Year": ["2023"]})
+    out = await call(
+        tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"], "Year": ["2023"]}
+    )
     assert "# omitted empty cells: {'-': 1}" in out and "Population change" not in out.split("# omitted")[0]
 
 
 async def test_data_requires_a_choice_for_variables_that_cannot_be_omitted(tools):
-    out = await call(tools, "tst_data", table_id="UN01")
-    assert (
-        out == "Error: Choose values for: Group (group, 3 values). Look codes up with tst_codes; '*' means all values."
+    out = await call(tools, "stats_data", country="tst", dataset_id="UN01")
+    assert out == (
+        "Error: Choose values for: Group (group, 3 values). "
+        'Look codes up with stats_codes("tst", dataset_id, "dimension"); \'*\' means all values.'
     )
-    ok = await call(tools, "tst_data", table_id="UN01", filters={"Group": ["Total"]}, last_n=1)
+    ok = await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["Total"]}, last_n=1)
     assert "2026M09" in ok and "5.4" in ok and "# omitted variables" not in ok
 
 
 async def test_data_wildcard_star_selects_all_values_and_non_numeric_gaps_are_not_shown_as_numbers(tools):
-    out = await call(tools, "tst_data", table_id="UN01", filters={"Group": ["*"]}, last_n=1)
+    out = await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["*"]}, last_n=1)
     assert "Total" in out and "Men" not in out  # '..' = not available, so men and women have no value
     assert "# omitted empty cells: {'..': 2}" in out
 
 
 async def test_data_refuses_unknown_ambiguous_and_over_broad_requests_before_asking_the_server(tools, fake):
-    assert (await call(tools, "tst_data", table_id="UN01", filters={"Group": ["Zzz"]})).startswith(
+    assert (await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["Zzz"]})).startswith(
         "Error: Unknown value 'Zzz' for Group"
     )
-    assert (await call(tools, "tst_data", table_id="UN01", filters={"Nope": ["A"]})).startswith(
+    assert (await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Nope": ["A"]})).startswith(
         "Error: Unknown variable"
     )
-    assert (await call(tools, "tst_data", table_id="UN01", filters={"Group": ["A"]}, last_n=1, limit=0)).count(
-        "5.4"
-    ) == 1
-    both = await call(tools, "tst_data", table_id="UN01", filters={"Group": ["A"], "Month": ["2026M08"]}, last_n=2)
+    assert (
+        await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["A"]}, last_n=1, limit=0)
+    ).count("5.4") == 1
+    both = await call(
+        tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["A"], "Month": ["2026M08"]}, last_n=2
+    )
     assert both == "Error: Use either last_n or a filter on Month, not both."
     posts = len(fake.posts)
     monkeypatched = pxweb.MAX_CELLS
     pxweb.MAX_CELLS = 3
     try:
-        out = await call(tools, "tst_data", table_id="POP001.px", filters={"Region": ["*"], "Year": ["*"]})
+        out = await call(
+            tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["*"], "Year": ["*"]}
+        )
     finally:
         pxweb.MAX_CELLS = monkeypatched
     assert out.startswith("Error: query too broad (~24 values, max 3)") and len(fake.posts) == posts
@@ -511,10 +536,12 @@ async def test_a_label_shared_by_two_codes_asks_for_the_code(fake):
 
 
 async def test_unknown_table_and_a_table_in_a_folder_the_walk_skipped(tools, fake):
-    assert (await call(tools, "tst_describe", table_id="nosuch")).startswith("Error: Unknown TST table 'nosuch'")
+    assert (await call(tools, "stats_describe", country="tst", dataset_id="nosuch")).startswith(
+        "Error: Unknown TST table 'nosuch'"
+    )
     TABLES["BAD/LOST.px"] = {"title": "Lost table", "variables": TABLES["EMP/UN01"]["variables"]}
     try:
-        out = await call(tools, "tst_describe", table_id="BAD/LOST.px")
+        out = await call(tools, "stats_describe", country="tst", dataset_id="BAD/LOST.px")
     finally:
         del TABLES["BAD/LOST.px"]
     assert out.startswith("BAD/LOST.px: Lost table")
@@ -528,7 +555,7 @@ async def test_map_entries_have_period_updated_call_and_headline_marker(fake):
     by_id = {r["id"]: r for r in rows}
     un = by_id["EMP/UN01"]
     assert un["source"] == "TST" and un["period"] == "2000M01–2026M09" and un["updated"] == "2026-05-06"
-    assert un["call"] == 'tst_describe("EMP/UN01")' and un["path"] == "TST > Labour market"
+    assert un["call"] == 'stats_describe("tst", "EMP/UN01")' and un["path"] == "TST > Labour market"
     assert un["keywords"] == "zqheadline unemployment rate jobless zqend"  # a headline key may be the short code
     rows = await pxweb.map_entries(SRC, {"EMP/UN01": "unemployment rate jobless"})  # or the full path
     assert next(r for r in rows if r["id"] == "EMP/UN01")["keywords"] == "zqheadline unemployment rate jobless zqend"
@@ -673,14 +700,14 @@ async def test_a_table_with_many_measures_asks_which_ones_instead_of_dumping_the
     TABLES["POP/KEY.px"] = many
     pxweb.META.clear()
     mcp = FastMCP("t")
-    pxweb.register(mcp, SRC)
+    register_px(mcp, SRC)
     try:
-        out = await call(mcp, "tst_data", table_id="POP/KEY.px")
+        out = await call(mcp, "stats_data", country="tst", dataset_id="POP/KEY.px")
         assert (
-            out
-            == "Error: Choose values for: ContentsCode (information, 8 measures). Look codes up with tst_codes; '*' means all values."
+            out == "Error: Choose values for: ContentsCode (information, 8 measures). "
+            'Look codes up with stats_codes("tst", dataset_id, "dimension"); \'*\' means all values.'
         )
-        desc = await call(mcp, "tst_describe", table_id="POP/KEY.px")
+        desc = await call(mcp, "stats_describe", country="tst", dataset_id="POP/KEY.px")
         assert "ContentsCode|information|8|measures: required, choose some (more than 6; '*' = all)" in desc
     finally:
         del TABLES["POP/KEY.px"]
@@ -689,11 +716,11 @@ async def test_a_table_with_many_measures_asks_which_ones_instead_of_dumping_the
 async def test_a_table_caveat_is_printed_with_describe_and_data(fake):
     noted = PxSource(**{**SRC.__dict__, "note": lambda tid: "values are rounded" if tid.endswith("POP001.px") else ""})
     mcp = FastMCP("t")
-    pxweb.register(mcp, noted)
-    assert "note: values are rounded" in await call(mcp, "tst_describe", table_id="POP001.px")
-    out = await call(mcp, "tst_data", table_id="POP001.px", filters={"Region": ["00"]})
+    register_px(mcp, noted)
+    assert "note: values are rounded" in await call(mcp, "stats_describe", country="tst", dataset_id="POP001.px")
+    out = await call(mcp, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"]})
     assert out.splitlines()[-2] == "# note: values are rounded" and out.splitlines()[-1].startswith("source: ")
-    assert "note:" not in await call(mcp, "tst_describe", table_id="UN01")
+    assert "note:" not in await call(mcp, "stats_describe", country="tst", dataset_id="UN01")
 
 
 SSB_LISTING = [  # Norway: menu ids, one table in several folders, closed series marked in the title
@@ -747,8 +774,8 @@ async def test_norway_lists_tables_by_number_once_with_topic_regions_and_closed_
         assert rows["14162"]["path"] == "Transport and tourism > by region: county"
         assert rows["03013"]["archived"] == "1"  # '(closed series)' in the title
         mcp = FastMCP("t")
-        pxweb.register(mcp, src)
-        out = await call(mcp, "ssb_describe", table_id="7459")  # the leading zero may be left out
+        register_px(mcp, src)
+        out = await call(mcp, "stats_describe", country="ssb", dataset_id="7459")  # the leading zero may be left out
         assert out.startswith("07459: Population, by region")  # the number is not printed twice
         assert [e["id"] for e in await pxweb.map_entries(src)].count("03013") == 0
     pxweb.CATALOG.clear()
@@ -894,8 +921,8 @@ async def test_an_inferred_month_variable_asks_for_the_newest_months_and_nil_is_
         mock.get(BASE + "/G1").mock(return_value=httpx.Response(200, json=meta))
         post = mock.post(BASE + "/G1").mock(return_value=httpx.Response(200, json=answer))
         mcp = FastMCP("t")
-        pxweb.register(mcp, src)
-        out = await call(mcp, "mon_data", table_id="G1", filters={"R": ["*"]}, last_n=2)
+        register_px(mcp, src)
+        out = await call(mcp, "stats_data", country="mon", dataset_id="G1", filters={"R": ["*"]}, last_n=2)
         sent = json.loads(post.calls.last.request.content)
     pxweb.CATALOG.clear()
     pxweb.META.clear()
@@ -949,8 +976,8 @@ async def test_quality_flags_are_printed_apart_and_every_symbol_is_explained():
         mock.get(BASE).mock(return_value=httpx.Response(200, json=root))
         mock.post(BASE + "/U1").mock(return_value=httpx.Response(200, json=answer))
         mcp = FastMCP("t")
-        pxweb.register(mcp, src)
-        out = await call(mcp, "sym_data", table_id="U1", filters={"R": ["*"]})
+        register_px(mcp, src)
+        out = await call(mcp, "stats_data", country="sym", dataset_id="U1", filters={"R": ["*"]})
     pxweb.CATALOG.clear()
     pxweb.META.clear()
     assert "East|22 (M)" in out and "West|4.6 (M)" in out and "22 M" not in out
@@ -1017,9 +1044,9 @@ async def test_switzerland_walks_one_database_per_cube_and_finds_the_unflagged_y
         post = mock.post(f"{BASE}/{db}/{cube}").mock(return_value=httpx.Response(200, json=answer))
         rows = await pxweb.walk_folders(src)
         mcp = FastMCP("t")
-        pxweb.register(mcp, src)
-        described = await call(mcp, "chx_describe", table_id="0103010000_101")
-        out = await call(mcp, "chx_data", table_id=cube, filters={"Kanton": ["1"]}, last_n=2)
+        register_px(mcp, src)
+        described = await call(mcp, "stats_describe", country="chx", dataset_id="0103010000_101")
+        out = await call(mcp, "stats_data", country="chx", dataset_id=cube, filters={"Kanton": ["1"]}, last_n=2)
         sent = json.loads(post.calls.last.request.content)
     pxweb.CATALOG.clear()
     pxweb.META.clear()

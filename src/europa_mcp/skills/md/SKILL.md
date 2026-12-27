@@ -16,7 +16,7 @@ description: Moldova official statistics from the National Bureau of Statistics 
 | Licence | CC BY 4.0: name "National Bureau of Statistics of the Republic of Moldova" and link the source |
 | Data types | Statistics tables (years, quarters, months) by sex, age, urban/rural, district (raion); about 870 current tables, ~700 discontinued ones hidden by default |
 | Geographic detail | Whole country, urban/rural, statistical regions, districts (raioane), Chisinau and Balti municipalities, some communes |
-| Tools | `statmd_search`, `statmd_describe`, `statmd_codes`, `statmd_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries (Moldova is not in most EU tables). Romania's own office is a separate source |
 
 ## Answering rules (official use)
@@ -32,19 +32,19 @@ These answers are used by government staff. A wrong or invented number is worse 
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate Moldova")`, or `statmd_search(query)`: English or Romanian words; every word must match.
+1. `find_data("unemployment rate Moldova")`, or `stats_search("md", query)`: English or Romanian words; every word must match.
    Leave places and years out of the query.
-2. `statmd_describe(table_id)`: variables, which are required, period range. Many table codes exist in two folders: then use
+2. `stats_describe("md", dataset_id)`: variables, which are required, period range. Many table codes exist in two folders: then use
    the full path (`20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px`); the error names the choices.
-3. `statmd_codes(table_id, variable, query)`: look up a code by label, e.g. a district.
-4. `statmd_data(table_id, filters={variable: [codes or labels]}, last_n=N)`; `'*'` selects all values of a variable.
+3. `stats_codes("md", dataset_id, dimension, query)`: look up a code by label, e.g. a district.
+4. `stats_data("md", dataset_id, filters={dimension: [codes or labels]}, last_n=N)`; `'*'` selects all values of a variable.
 
 ```
-statmd_codes("20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px", "Raioane", "chisinau")  -> 01 Mun.Chisinau
-statmd_data("20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px",
+stats_codes("md", "20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px", "Raioane", "chisinau")  -> 01 Mun.Chisinau
+stats_data("md", "20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px",
             {"Raioane": ["01"], "Grupe de varsta": ["0"], "Ani": ["2026"], "Medii": ["0"], "Sexe": ["0"]})   -> 714488
-statmd_data("SAL010100", {"Indicatori": ["0"]}, last_n=1)     -> average gross monthly earnings 2025: 15594.5 (lei)
-statmd_data("PRE012100", {"Luni": ["*"], "Ani": ["2026"], "Grupe majore": ["Total"]})   -> CPI Dec previous year = 100, by month
+stats_data("md", "SAL010100", {"Indicatori": ["0"]}, last_n=1)     -> average gross monthly earnings 2025: 15594.5 (lei)
+stats_data("md", "PRE012100", {"Luni": ["*"], "Ani": ["2026"], "Grupe majore": ["Total"]})   -> CPI Dec previous year = 100, by month
 ```
 
 ## Codes
@@ -54,7 +54,7 @@ statmd_data("PRE012100", {"Luni": ["*"], "Ani": ["2026"], "Grupe majore": ["Tota
 | Table id | `<db>/<folder>/…/<table>.px`; the last part alone works when unique | `POP010100rcl` population by sex, area; `POP030100` births; `POP040100` deaths; `MUN160100` unemployment rate; `SAL010100` earnings; `PRE012100` CPI monthly; `CNT210066` GDP; `EXT014000` trade |
 | Variable codes | Romanian: `Ani` years, `Sexe` sex, `Medii` area, `Luni` months, `Trimestre` quarters, `Raioane` districts, `Indicatori` indicator | |
 | Area (`Medii`) | `0` whole country, `1` urban, `2` rural | |
-| Sex (`Sexe`) | `0` total/both, `1` male (in earnings tables `1` = women!), `2` female | check with `statmd_codes` |
+| Sex (`Sexe`) | `0` total/both, `1` male (in earnings tables `1` = women!), `2` female | check with `stats_codes` |
 | District (`Raioane`) | `0` whole country, `01` Mun.Chisinau, `MD011` Nord… | |
 | Period | `2026` year, quarters `Quarter I`…, months `January`… | table titles end with their range |
 

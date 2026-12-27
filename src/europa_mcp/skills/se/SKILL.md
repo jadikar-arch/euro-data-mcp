@@ -16,7 +16,7 @@ description: Sweden official statistics from Statistics Sweden (SCB) - populatio
 | Licence | CC0 1.0 for the open data of the statistical database; SCB asks to credit "Source: Statistics Sweden" |
 | Data types | Statistics tables (years, quarters `…K1`, months `…M01`, weeks `…V01`) by region, sex, age, industry and more; titles end with their period range |
 | Geographic detail | Sweden, counties (län, 2-digit codes), municipalities (kommun, 4-digit codes), some tables down to smaller areas |
-| Tools | `scb_search`, `scb_describe`, `scb_codes`, `scb_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries |
 
 ## Answering rules (official use)
@@ -35,19 +35,19 @@ countries use Eurostat (`country_guide("eu")`).
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`scb_describe("AM/AM0401/AM0401A/AKURLBefM")`).
-   Or `scb_search(query)`: English or local keywords; every word must match, and when none of the
+1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`stats_describe("se", "AM/AM0401/AM0401A/AKURLBefM")`).
+   Or `stats_search("se", query)`: English or local keywords; every word must match, and when none of the
    tables does it says so and lists partial matches. Leave places and years out of the query.
-2. `scb_describe(table_id)`: variables with value counts, which are required, the measures, and the
+2. `stats_describe("se", dataset_id)`: variables with value counts, which are required, the measures, and the
    period range. The table id is the code after the last `/`; the full path works too.
-3. `scb_codes(table_id, variable, query)`: look up a code by label, e.g. a municipality. The variable can be
+3. `stats_codes("se", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code or its name from describe.
-4. `scb_data(table_id, filters={variable: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
+4. `stats_data("se", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values of a variable; variables left out and marked optional are totals. The answer ends with a `source:` line.
 
 ```
-scb_codes("BefolkningNy", "region", "Stockholm")                            -> 0180 Stockholm, 01 Stockholm county
-scb_data("BefolkningNy", {"region": ["00", "0180"], "ContentsCode": ["BE0101N1"]}, last_n=2)
+stats_codes("se", "BefolkningNy", "region", "Stockholm")                            -> 0180 Stockholm, 01 Stockholm county
+stats_data("se", "BefolkningNy", {"region": ["00", "0180"], "ContentsCode": ["BE0101N1"]}, last_n=2)
 ```
 
 ## Codes

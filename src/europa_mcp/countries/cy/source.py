@@ -37,6 +37,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="cystat",
+    code="cy",
     name="CYSTAT",
     agency="Statistical Service of Cyprus (CYSTAT)",
     country="Cyprus",

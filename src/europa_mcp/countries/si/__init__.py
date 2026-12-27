@@ -11,7 +11,7 @@ NAME = "Slovenia"
 HINTS = load_hints(__name__)
 
 # English → Slovenian statistics terms. The tables have English titles, so these let Slovenian questions find them
-# (find_data and sistat_search apply them in both directions). Single words only; no words that are English once
+# (find_data and stats_search apply them in both directions). Single words only; no words that are English once
 # accents are dropped ('plače' folds to 'place', 'šole' to 'sole';
 # short words also match '-s' and '-es', so 'plač' would find 'places').
 SYNONYMS: dict[str, tuple[str, ...]] = {
@@ -168,10 +168,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

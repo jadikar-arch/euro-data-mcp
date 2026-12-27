@@ -25,6 +25,7 @@ import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
 from fastmcp.server.providers.skills import SkillsDirectoryProvider
 
+from . import stats
 from .common import READ_ONLY, UserError, cell, clip, countries_in, fold, safe, setting
 from .countries import COUNTRIES
 from .sourcemap import SourceMap, merge_synonyms
@@ -120,6 +121,7 @@ async def lifespan(_server: FastMCP) -> AsyncIterator[None]:
 mcp = FastMCP("europa", instructions=INSTRUCTIONS, lifespan=lifespan)
 for _c in COUNTRIES:
     _c.register(mcp)
+stats.register(mcp)  # after every connector is added: `country` lists them all
 mcp.add_provider(SkillsDirectoryProvider(roots=SKILLS_DIR))
 
 

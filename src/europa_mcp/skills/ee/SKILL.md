@@ -16,7 +16,7 @@ description: Estonia official statistics from Statistics Estonia (Statistikaamet
 | Licence | CC BY-SA 4.0, © Statistics Estonia (Statistikaamet): derived material must be shared under the same licence |
 | Data types | ~2,100 current statistics tables (years, quarters, months, weeks) and ~2,900 discontinued ones, hidden by default |
 | Geographic detail | Whole country, counties (maakond), municipalities and settlements in the regional tables |
-| Tools | `statee_search`, `statee_describe`, `statee_codes`, `statee_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries |
 
 ## Answering rules (official use)
@@ -35,19 +35,19 @@ countries use Eurostat (`country_guide("eu")`).
 
 ## Workflow (3-4 calls)
 
-1. `find_data("population")` ranks tables across all sources with the exact call (`statee_describe("RV0240.PX")`).
-   Or `statee_search(query)`: English or local keywords; every word must match, and when none of the
+1. `find_data("population")` ranks tables across all sources with the exact call (`stats_describe("ee", "RV0240.PX")`).
+   Or `stats_search("ee", query)`: English or local keywords; every word must match, and when none of the
    tables does it says so and lists partial matches. Leave places and years out of the query.
-2. `statee_describe(table_id)`: variables with value counts, which are required, the measures, and the
+2. `stats_describe("ee", dataset_id)`: variables with value counts, which are required, the measures, and the
    period range. The table id is the code after the last `/`; the full path works too.
-3. `statee_codes(table_id, variable, query)`: look up a code by label, e.g. a municipality. The variable can be
+3. `stats_codes("ee", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code or its name from describe.
-4. `statee_data(table_id, filters={variable: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
+4. `stats_data("ee", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values of a variable; variables left out and marked optional are totals. The answer ends with a `source:` line.
 
 ```
-statee_codes("RV0240", "Place of residence", "Tallinn")                      -> 784  ..Tallinn
-statee_data("RV0240", {"Place of residence": ["784", "00"], "Age": ["Total"], "Sex": ["Males and females"]}, last_n=2)
+stats_codes("ee", "RV0240", "Place of residence", "Tallinn")                      -> 784  ..Tallinn
+stats_data("ee", "RV0240", {"Place of residence": ["784", "00"], "Age": ["Total"], "Sex": ["Males and females"]}, last_n=2)
 ```
 
 ## Codes
@@ -58,12 +58,12 @@ statee_data("RV0240", {"Place of residence": ["784", "00"], "Age": ["Total"], "S
 | Place of residence | `00` whole country, county and municipality codes | `00` Whole country, `784` Tallinn |
 | Sex | `1` males and females, `2` males, `3` females | |
 | Age | `000` total, then groups | `000` Total, `0-17`, `18-64`, `65+` |
-| Period | year `2026`; quarterly and monthly tables list their own codes | look them up with `statee_codes` |
+| Period | year `2026`; quarterly and monthly tables list their own codes | look them up with `stats_codes` |
 
 ## Pitfalls
 
 - **Hierarchy dots:** labels start with dots for sub-levels (`..Tallinn`); matching ignores them.
-- **Several codes for one name:** `Tartu county` and its city/town/rural parts have separate codes; use `statee_codes`.
+- **Several codes for one name:** `Tartu county` and its city/town/rural parts have separate codes; use `stats_codes`.
 - **Discontinued tables** (folder "Lepetatud tabelid") are hidden; `include_discontinued=true` shows them.
 - **Foreign trade is not reachable:** the office's API refuses to list its foreign-trade folders (HTTP 400),
   and no trade-in-goods table appears in the table list. Say so; use Eurostat for Estonia's trade.

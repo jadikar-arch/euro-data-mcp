@@ -11,7 +11,7 @@ NAME = "North Macedonia"
 HINTS = load_hints(__name__)
 
 # English → Macedonian (Cyrillic) statistics terms. The tables have English titles, so these let Macedonian questions
-# find them (find_data and makstat_search apply them in both directions). Single words only. fold() keeps Cyrillic and
+# find them (find_data and stats_search apply them in both directions). Single words only. fold() keeps Cyrillic and
 # only maps й→и, ѓ→г, ќ→к, so the forms below match however the user types them.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": ("население", "населението", "жители", "жителите"),
@@ -86,10 +86,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

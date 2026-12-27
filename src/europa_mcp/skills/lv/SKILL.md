@@ -16,7 +16,7 @@ description: Latvia official statistics from the Central Statistical Bureau (CSB
 | Licence | Reuse with attribution (terms correspond to CC BY 4.0): cite the Central Statistical Bureau of Latvia and the Official Statistics Portal |
 | Data types | Statistics tables (years, quarters `…Q1`, months `…M01`, weeks) by region, sex, age, activity; ~170 archived tables are hidden by default |
 | Geographic detail | Latvia, statistical regions, State cities, municipalities (novads), towns, rural territories, neighbourhoods in the regional tables |
-| Tools | `csb_search`, `csb_describe`, `csb_codes`, `csb_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries |
 
 ## Answering rules (official use)
@@ -35,20 +35,20 @@ countries use Eurostat (`country_guide("eu")`).
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`csb_describe("EMP/NBBA/NBBB/NBB160c")`).
-   Or `csb_search(query)`: English or local keywords; every word must match, and when none of the
+1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`stats_describe("lv", "EMP/NBBA/NBBB/NBB160c")`).
+   Or `stats_search("lv", query)`: English or local keywords; every word must match, and when none of the
    tables does it says so and lists partial matches. Leave places and years out of the query.
-2. `csb_describe(table_id)`: variables with value counts, which are required, the measures, and the
+2. `stats_describe("lv", dataset_id)`: variables with value counts, which are required, the measures, and the
    period range. The table id is the code after the last `/`; the full path works too.
-3. `csb_codes(table_id, variable, query)`: look up a code by label, e.g. a municipality. The variable can be
+3. `stats_codes("lv", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code or its name from describe.
-4. `csb_data(table_id, filters={variable: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
+4. `stats_data("lv", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values of a variable; variables left out and marked optional are totals. The answer ends with a `source:` line.
 
 ```
-csb_codes("POP/IR/IRD/IRD081", "AREA", "Riga")                               -> LV0001000 Riga
-csb_data("POP/IR/IRD/IRD081", {"AREA": ["LV0001000", "LV0002000"], "SEX": ["T"], "AgeGroup": ["TOTAL"]})
-csb_data("IRS010", {"INDICATOR": ["POP_SY"]}, last_n=3)                      -> population at start of year
+stats_codes("lv", "POP/IR/IRD/IRD081", "AREA", "Riga")                               -> LV0001000 Riga
+stats_data("lv", "POP/IR/IRD/IRD081", {"AREA": ["LV0001000", "LV0002000"], "SEX": ["T"], "AgeGroup": ["TOTAL"]})
+stats_data("lv", "IRS010", {"INDICATOR": ["POP_SY"]}, last_n=3)                      -> population at start of year
 ```
 
 ## Codes
@@ -62,8 +62,8 @@ csb_data("IRS010", {"INDICATOR": ["POP_SY"]}, last_n=3)                      -> 
 
 ## Pitfalls
 
-- **Same label, several codes:** `Riga` is `LV0001000` (city) and `LVDPA0001` (the densely-populated-area version); `csb_data`
-  asks for the code when a label is ambiguous. Use `csb_codes`.
+- **Same label, several codes:** `Riga` is `LV0001000` (city) and `LVDPA0001` (the densely-populated-area version); `stats_data`
+  asks for the code when a label is ambiguous. Use `stats_codes`.
 - **Symbols:** `X` (not available) and `-` cells are omitted and counted in an `# omitted empty cells` line.
 - **Unit columns:** some tables give both a number and a per-1,000 measure (`Number`, `Number of 1000 inhabitants`);
   the `measure` column says which one you are reading.

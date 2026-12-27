@@ -16,7 +16,7 @@ description: Finland official statistics from Statistics Finland (StatFin) - pop
 | Licence | CC BY 4.0, © Statistics Finland |
 | Data types | Statistics tables (time series by year, quarter or month) by region, sex, age, industry and more; table titles end with their period range |
 | Geographic detail | Whole country, regions (maakunta), municipalities (kunta, codes `KU…`) in the regional tables |
-| Tools | `statfin_search`, `statfin_describe`, `statfin_codes`, `statfin_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries |
 
 ## Answering rules (official use)
@@ -35,20 +35,20 @@ countries use Eurostat (`country_guide("eu")`).
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`statfin_describe("tyti/135z.px")`).
-   Or `statfin_search(query)`: English or local keywords; every word must match, and when none of the
+1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`stats_describe("fi", "tyti/135z.px")`).
+   Or `stats_search("fi", query)`: English or local keywords; every word must match, and when none of the
    tables does it says so and lists partial matches. Leave places and years out of the query.
-2. `statfin_describe(table_id)`: variables with value counts, which are required, the measures, and the
+2. `stats_describe("fi", dataset_id)`: variables with value counts, which are required, the measures, and the
    period range. The table id is the code after the last `/`; the full path works too.
-3. `statfin_codes(table_id, variable, query)`: look up a code by label, e.g. a municipality. The variable can be
+3. `stats_codes("fi", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code or its name from describe.
-4. `statfin_data(table_id, filters={variable: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
+4. `stats_data("fi", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values of a variable; variables left out and marked optional are totals. The answer ends with a `source:` line.
 
 ```
-statfin_codes("11ra", "Area", "Helsinki")                                    -> KU091 Helsinki
-statfin_data("11ra", {"Area": ["KU091", "SSS"], "Information": ["vaerak-vaesto"]}, last_n=1)
-statfin_data("11rb", last_n=3)                                               -> population 31 Dec, whole country
+stats_codes("fi", "11ra", "Area", "Helsinki")                                    -> KU091 Helsinki
+stats_data("fi", "11ra", {"Area": ["KU091", "SSS"], "Information": ["vaerak-vaesto"]}, last_n=1)
+stats_data("fi", "11rb", last_n=3)                                               -> population 31 Dec, whole country
 ```
 
 ## Codes
@@ -63,10 +63,10 @@ statfin_data("11rb", last_n=3)                                               -> 
 
 ## Pitfalls
 
-- **Many measures:** tables like `11ra` have 40+ measures; `statfin_data` asks you to choose some (code
+- **Many measures:** tables like `11ra` have 40+ measures; `stats_data` asks you to choose some (code
   list in describe) instead of printing all of them.
 - **Regions change:** area codes follow the year the table was made for (`alue_23_20260101` = 2026
-  municipalities). Look the code up in that table with `statfin_codes`.
+  municipalities). Look the code up in that table with `stats_codes`.
 - **Provisional data:** a `*` after a year in a title (`1975-2025*`) means the latest year is provisional.
 - **Several price indices:** CPI exists with different base years (`2015=100`, `2025=100`); say which one you used.
 - **Unemployment:** `tyti/135z.px` (Labour Force Survey) and `tyonv/12r5.px` (unemployed jobseekers of the

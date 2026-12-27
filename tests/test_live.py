@@ -133,6 +133,6 @@ async def test_pxweb_headline_tables_exist_and_answer(cc, monkeypatch):
     first = next(iter(pkg.HINTS["headline"][src.name]))
     mcp = server.mcp
     async with Client(mcp) as c:
-        r = await c.call_tool(f"{src.prefix}_describe", {"table_id": first}, raise_on_error=False)
+        r = await c.call_tool("stats_describe", {"country": cc, "dataset_id": first}, raise_on_error=False)
         out = "".join(getattr(b, "text", "") for b in r.content)
     assert not out.startswith("Error") and "variables (code|name|values|use):" in out, out[:200]

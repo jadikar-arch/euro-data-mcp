@@ -15,7 +15,7 @@ NAME = "Iceland"
 HINTS = load_hints(__name__)
 
 # English → Icelandic statistics terms (nominative and common inflected forms). The tables have English titles, so
-# these let Icelandic questions find them (find_data and hagstofa_search apply them in both directions). Single words.
+# these let Icelandic questions find them (find_data and stats_search apply them in both directions). Single words.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": (
         "mannfjöldi",
@@ -342,10 +342,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

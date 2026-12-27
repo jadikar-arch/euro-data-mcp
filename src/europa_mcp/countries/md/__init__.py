@@ -11,7 +11,7 @@ NAME = "Moldova"
 HINTS = load_hints(__name__)
 
 # English → Romanian statistics terms (Moldova's official language). The tables have English titles, so these let
-# Romanian questions find them (find_data and statmd_search apply them in both directions). Single words only.
+# Romanian questions find them (find_data and stats_search apply them in both directions). Single words only.
 # Note: Romania's own office (INS) is a separate source, to be added later; both use Romanian words.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": ("populația", "populatia", "populație", "locuitori", "locuitorilor"),
@@ -75,10 +75,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

@@ -23,6 +23,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="hagstofa",
+    code="is",
     name="Hagstofa",
     agency="Statistics Iceland (Hagstofa Íslands)",
     country="Iceland",

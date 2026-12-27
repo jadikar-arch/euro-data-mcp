@@ -11,7 +11,7 @@ NAME = "Kosovo"
 HINTS = load_hints(__name__)
 
 # English → Albanian (and Serbian, Latin script) statistics terms. Table titles are mostly English, a few Albanian;
-# these let Albanian and Serbian questions find them (find_data and ask_search apply them in both directions).
+# these let Albanian and Serbian questions find them (find_data and stats_search apply them in both directions).
 # Single words only.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": ("popullsia", "popullsi", "popullsinë", "stanovništvo"),
@@ -83,10 +83,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

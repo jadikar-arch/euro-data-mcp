@@ -43,6 +43,7 @@ SYMBOLS = {
 
 SRC = PxSource(
     prefix="dzs",
+    code="hr",
     name="DZS",
     agency="Croatian Bureau of Statistics (DZS)",
     country="Croatia",

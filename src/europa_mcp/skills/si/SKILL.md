@@ -16,7 +16,7 @@ description: Slovenia official statistics from the Statistical Office of the Rep
 | Licence | Free reuse for any purpose, provided SURS is acknowledged: "Source: Statistical Office of the Republic of Slovenia (SURS)" |
 | Data types | Statistics tables (years, half-years `2026H2`, quarters `2026Q3`, months `2026M10`, daily experimental tables) by region, sex, age, activity; censuses 1991 and 2002 |
 | Geographic detail | Slovenia, 2 cohesion regions, 12 statistical regions, 212 municipalities (občine), settlements in census tables |
-| Tools | `sistat_search`, `sistat_describe`, `sistat_codes`, `sistat_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other EU countries |
 
 ## Answering rules (official use)
@@ -35,24 +35,24 @@ EU countries use Eurostat (`country_guide("eu")`).
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`sistat_describe("0762013S.px")`).
-   Or `sistat_search(query)`: English or Slovenian keywords; every word must match, and when no table
+1. `find_data("unemployment rate")` ranks tables across all sources with the exact call (`stats_describe("si", "0762013S.px")`).
+   Or `stats_search("si", query)`: English or Slovenian keywords; every word must match, and when no table
    does it says so and lists partial matches. Leave places and years out of the query.
-2. `sistat_describe(table_id)`: variables with value counts, which are required, and the period range.
+2. `stats_describe("si", dataset_id)`: variables with value counts, which are required, and the period range.
    The table id is the code such as `05C4003S` (the `.px` ending is optional).
-3. `sistat_codes(table_id, variable, query)`: look up a code by label, e.g. a municipality. The variable can be
+3. `stats_codes("si", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code (`OBČINE`) or its English name (`MUNICIPALITIES`).
-4. `sistat_data(table_id, filters={variable: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
+4. `stats_data("si", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values of a variable. Most SiStat variables are **required**, including region, age and sex: pick their
    TOTAL code (`0`, `999`, `TOT`) when the user wants the total. The answer ends with a `source:` line.
 
 ```
-sistat_codes("05C4003S", "MUNICIPALITIES", "Ljubljana")                         -> 061 Ljubljana
-sistat_data("05C4003S", {"MUNICIPALITIES": ["061", "070"], "AGE": ["999"]})     -> population of Ljubljana, Maribor
-sistat_data("0762013S", {"MEASURES": ["1"], "TYPE OF DATA": ["1"], "AGE GROUP": ["0"], "SEX": ["0"]}, last_n=3)
+stats_codes("si", "05C4003S", "MUNICIPALITIES", "Ljubljana")                         -> 061 Ljubljana
+stats_data("si", "05C4003S", {"MUNICIPALITIES": ["061", "070"], "AGE": ["999"]})     -> population of Ljubljana, Maribor
+stats_data("si", "0762013S", {"MEASURES": ["1"], "TYPE OF DATA": ["1"], "AGE GROUP": ["0"], "SEX": ["0"]}, last_n=3)
                                                                                 -> monthly unemployment rate, seasonally adjusted
-sistat_data("0400608S", {"CONSUMER PRODUCT": ["TOT"], "MEASURES": ["2"]}, last_n=3)   -> CPI, month / same month a year earlier
-sistat_data("0301910S", {"MEASURES": ["GY"]}, last_n=3)                          -> GDP annual volume change (%)
+stats_data("si", "0400608S", {"CONSUMER PRODUCT": ["TOT"], "MEASURES": ["2"]}, last_n=3)   -> CPI, month / same month a year earlier
+stats_data("si", "0301910S", {"MEASURES": ["GY"]}, last_n=3)                          -> GDP annual volume change (%)
 ```
 
 ## Codes
@@ -62,7 +62,7 @@ sistat_data("0301910S", {"MEASURES": ["GY"]}, last_n=3)                         
 | Table id | 8 characters + `S` (+ `.px`) | `05C4003S` population by municipality (half-yearly); `0762013S` monthly unemployment rate; `0762003S` labour force survey (quarterly); `0400608S` CPI; `H281S` inflation; `0301910S` GDP, annual; `0419001S` house price indices; `0701015S` average earnings |
 | Municipality (`OBČINE`) | `0` Slovenia, three digits | `061` Ljubljana, `070` Maribor |
 | Statistical region | `0` Slovenia, `01`-`12` | `08` Osrednjeslovenska (Ljubljana), `02` Podravska (Maribor), `12` Obalno-kraška |
-| Cohesion region | `0` Slovenia, `1`/`01` Vzhodna (east), `2`/`02` Zahodna (west) | check with `sistat_codes`: the code differs by table |
+| Cohesion region | `0` Slovenia, `1`/`01` Vzhodna (east), `2`/`02` Zahodna (west) | check with `stats_codes`: the code differs by table |
 | Sex (`SPOL`) | `0` total, `1` men, `2` women | |
 | Measures (`MERITVE`) | per table, a required variable | `0762003S`: `4000` unemployment rate, `3000` employment rate |
 | Period | `2026` year, `2026H2` half-year, `2026Q3` quarter, `2026M10` month | |
@@ -71,7 +71,7 @@ sistat_data("0301910S", {"MEASURES": ["GY"]}, last_n=3)                         
 
 - **Indices, not rates:** prices are published as indices. `Index (month / same month of the previous year)` = 103.3
   means prices rose 3.3 % in a year; say "+3.3 %" and name the index. `H281S` (inflation) is in the same form.
-- **Required variables:** `sistat_data` answers `Choose values for: …` when a required variable is missing. Choose the
+- **Required variables:** `stats_data` answers `Choose values for: …` when a required variable is missing. Choose the
   TOTAL code for a total, never `'*'` for a whole region or age list unless the user wants the breakdown.
 - **Registered unemployment** tables by region and municipality end in 2016 (discontinued); the current rates are the
   labour force survey (`0762003S`, quarterly) and the monthly experimental rate (`0762013S`). Say which one you used.

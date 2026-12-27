@@ -13,6 +13,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="csb",
+    code="lv",
     name="CSB",
     agency="Central Statistical Bureau of Latvia",
     country="Latvia",

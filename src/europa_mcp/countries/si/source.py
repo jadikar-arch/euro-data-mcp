@@ -69,6 +69,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="sistat",
+    code="si",
     name="SiStat",
     agency="Statistical Office of the Republic of Slovenia",
     country="Slovenia",

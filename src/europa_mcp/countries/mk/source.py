@@ -59,6 +59,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="makstat",
+    code="mk",
     name="MakStat",
     agency="State Statistical Office of North Macedonia (MakStat)",
     country="North Macedonia",

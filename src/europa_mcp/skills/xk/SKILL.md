@@ -16,7 +16,7 @@ description: Kosovo official statistics from the Kosovo Agency of Statistics (AS
 | Licence | No licence text is published; the table pages state "Copyright: No" and the source: cite the Kosovo Agency of Statistics (ASK) |
 | Data types | ~1,600 statistics tables (years, quarters `2026/TM1`, months `2026M11`) by municipality, sex, age |
 | Geographic detail | Kosovo, 38 municipalities (Prishtinë, Prizren, Pejë, Gjakovë, Mitrovicë, Ferizaj, Gjilan…), settlements in census tables |
-| Tools | `ask_search`, `ask_describe`, `ask_codes`, `ask_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries (it has Kosovo data as `XK` in some datasets) |
 
 ## Answering rules (official use)
@@ -34,19 +34,19 @@ These answers are used by government staff. A wrong or invented number is worse 
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate Kosovo")` ranks tables across all sources with the exact call. Or `ask_search(query)`:
+1. `find_data("unemployment rate Kosovo")` ranks tables across all sources with the exact call. Or `stats_search("xk", query)`:
    English, Albanian or Serbian keywords; every word must match. Leave places and years out of the query.
-2. `ask_describe(table_id)`: variables with value counts and the period range. The table id is the **full path** (file
+2. `stats_describe("xk", dataset_id)`: variables with value counts and the period range. The table id is the **full path** (file
    names such as `tab03.px` repeat in many folders); a unique file name alone works. Titles can name an old year range:
    the data often runs further, so look at the newest period.
-3. `ask_codes(table_id, variable, query)`: look up a code by label (variable by code or name from describe).
-4. `ask_data(table_id, filters={variable: [codes or labels]}, last_n=N)`: **every variable is required** (no totals are
+3. `stats_codes("xk", dataset_id, dimension, query)`: look up a code by label (variable by code or name from describe).
+4. `stats_data("xk", dataset_id, filters={dimension: [codes or labels]}, last_n=N)`: **every variable is required** (no totals are
    defaulted): pick values or `'*'`. `last_n` works only for monthly tables (`Viti/muaji`); elsewhere filter the year.
 
 ```
-ask_data("Population/Estimate, projection and structure of population/Population estimate/tab03.px",
+stats_data("xk", "Population/Estimate, projection and structure of population/Population estimate/tab03.px",
          {"Viti": ["2024"], "Komuna": ["Prishtinë", "Total"], "Variabla": ["4"]})   -> 227,737 / 1,585,590 (31 Dec 2024)
-ask_data("Prices/Consumer Price Index/Monthly indicators/cpi01.px", {"variabla": ["2"]}, last_n=3)  -> annual HICP change
+stats_data("xk", "Prices/Consumer Price Index/Monthly indicators/cpi01.px", {"variabla": ["2"]}, last_n=3)  -> annual HICP change
 ```
 
 ## Codes
@@ -61,9 +61,9 @@ ask_data("Prices/Consumer Price Index/Monthly indicators/cpi01.px", {"variabla":
 
 ## Pitfalls
 
-- **Stale titles:** the table title and the catalogue date lag the data (cpi01 says "…2026M06" and has 2026M11). Judge by the periods `ask_describe` lists.
+- **Stale titles:** the table title and the catalogue date lag the data (cpi01 says "…2026M06" and has 2026M11). Judge by the periods `stats_describe` lists.
 - **Different populations:** the yearly *estimate* (tab03, 1,585,590 on 31 Dec 2024) and the *census 2024* (`census2024_00`, 1,602,515) differ; say which one you quote.
 - **Albanian labels:** keep the label and translate for the user (`Papunësia` unemployment, `Gjinia` sex, `Viti/tremujori` quarter).
 - **Symbol `:`** = no data; those cells are omitted and counted in an `# omitted empty cells` line.
-- **Same file name in several folders:** `tab03` alone is ambiguous; use the full path from `ask_search`.
-- **Ethnic and settlement data:** census tables per settlement and ethnicity exist; check the municipality spelling with `ask_codes`.
+- **Same file name in several folders:** `tab03` alone is ambiguous; use the full path from `stats_search`.
+- **Ethnic and settlement data:** census tables per settlement and ethnicity exist; check the municipality spelling with `stats_codes`.

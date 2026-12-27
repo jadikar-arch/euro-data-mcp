@@ -22,6 +22,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="scb",
+    code="se",
     name="SCB",
     agency="Statistics Sweden",
     country="Sweden",

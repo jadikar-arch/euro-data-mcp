@@ -11,7 +11,7 @@ NAME = "Croatia"
 HINTS = load_hints(__name__)
 
 # English → Croatian statistics terms. The tables have English titles, so these let Croatian questions find them
-# (find_data and dzs_search apply them in both directions). Single words only, with the inflected forms used in
+# (find_data and stats_search apply them in both directions). Single words only, with the inflected forms used in
 # questions ('stanovnika' = of inhabitants, 'nezaposlenosti' = of unemployment).
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": ("stanovništvo", "stanovništva", "stanovnika", "stanovnici", "populacija"),
@@ -75,10 +75,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

@@ -16,7 +16,7 @@ description: Croatia official statistics from the Croatian Bureau of Statistics 
 | Licence | Reproduction requires naming the Croatian Bureau of Statistics (Državni zavod za statistiku) as the source; official statistics of the Republic of Croatia |
 | Data types | Statistics tables: years, quarters (`2026Q2`), months (`2026M11`); some tables use index codes for years |
 | Geographic detail | Croatia, NUTS 2 regions, counties (županije, as `COUNTY OF …`), about 570 towns and municipalities, City of Zagreb |
-| Tools | `dzs_search`, `dzs_describe`, `dzs_codes`, `dzs_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries (`geo=HR`) |
 
 ## Answering rules (official use)
@@ -35,21 +35,21 @@ catalogue is still loading (the server is rate limited): retry after a minute.
 
 ## Workflow (3-4 calls)
 
-1. `find_data("population Croatia")` ranks tables across all sources with the exact call. Or `dzs_search(query)`:
+1. `find_data("population Croatia")` ranks tables across all sources with the exact call. Or `stats_search("hr", query)`:
    English or Croatian keywords; every word must match. Leave places and years out of the query.
-2. `dzs_describe(table_id)`: variables with value counts, which are required, and the period range. The id can be the
+2. `stats_describe("hr", dataset_id)`: variables with value counts, which are required, and the period range. The id can be the
    file alone (`SP31_2`) when only one table has it. Ids like `T01.px` repeat in many databases: then use the full path
    `Tržište rada/Zaposlenost i plaće - administrativni izvori/Od 2025/T01.px` (copy it from search).
-3. `dzs_codes(table_id, variable, query)`: look up a code by label (towns, ECOICOP groups, years).
-4. `dzs_data(table_id, filters={variable: [codes]}, last_n=N)`: `'*'` selects all values. Variable codes are Croatian.
+3. `stats_codes("hr", dataset_id, dimension, query)`: look up a code by label (towns, ECOICOP groups, years).
+4. `stats_data("hr", dataset_id, filters={dimension: [codes]}, last_n=N)`: `'*'` selects all values. Variable codes are Croatian.
 
 ```
-dzs_codes("SP31_2", "Prostorna jedinica", "Zagreb")                   -> 576 CITY OF ZAGREB (0 = REPUBLIC OF CROATIA)
-dzs_data("SP31_2", {"Prostorna jedinica": ["0", "576"], "Spol": ["0"], "Godina": ["24"]})   -> population 31 Dec 2025
-dzs_data("ME_PS09", {"ECOICOP, ver. 2": ["00"], "Indikatori": ["*"]}, last_n=2)             -> CPI, newest 2 months
-dzs_data("T1_NEZ", {"Dob": ["0"], "Spol": ["0"], "Godina": ["4", "5"], "Razdoblje": ["*"]}) -> unemployment rate 15-74
-dzs_data("T01_BDP_EUR_A", {"Pokazatelj": ["B1GQ"], "Način prikaza": ["1", "4"]}, last_n=3)  -> GDP, mln EUR and growth %
-dzs_data("BS_TU11", {"Mjesec": ["0"], "Turist": ["0"], "Dolasci i noćenja": ["*"]}, last_n=2) -> tourist arrivals, nights
+stats_codes("hr", "SP31_2", "Prostorna jedinica", "Zagreb")                   -> 576 CITY OF ZAGREB (0 = REPUBLIC OF CROATIA)
+stats_data("hr", "SP31_2", {"Prostorna jedinica": ["0", "576"], "Spol": ["0"], "Godina": ["24"]})   -> population 31 Dec 2025
+stats_data("hr", "ME_PS09", {"ECOICOP, ver. 2": ["00"], "Indikatori": ["*"]}, last_n=2)             -> CPI, newest 2 months
+stats_data("hr", "T1_NEZ", {"Dob": ["0"], "Spol": ["0"], "Godina": ["4", "5"], "Razdoblje": ["*"]}) -> unemployment rate 15-74
+stats_data("hr", "T01_BDP_EUR_A", {"Pokazatelj": ["B1GQ"], "Način prikaza": ["1", "4"]}, last_n=3)  -> GDP, mln EUR and growth %
+stats_data("hr", "BS_TU11", {"Mjesec": ["0"], "Turist": ["0"], "Dolasci i noćenja": ["*"]}, last_n=2) -> tourist arrivals, nights
 ```
 
 ## Codes
@@ -59,7 +59,7 @@ dzs_data("BS_TU11", {"Mjesec": ["0"], "Turist": ["0"], "Dolasci i noćenja": ["*
 | Table id | `<database>/<folders>/<file>.px` | `SP31_2` population by town; `SP22_2` by county, age, sex; `SV112` births; `SV312` deaths; `ME_PS09` CPI monthly; `ME_PS10` CPI annual; `ME_PS14` house prices; `T1_NEZ` unemployment; `T01_BDP_EUR_A` GDP; `BS_TU11` tourism |
 | Place (`Prostorna jedinica`) | numeric index | `0` Republic of Croatia, `576` City of Zagreb, `469` Split, `222` Rijeka, `359` Osijek, `1` County of Zagreb |
 | Sex (`Spol`) | `0` all, `1` men, `2` women | |
-| Year (`Godina`) | an index in many tables (`24` = 2025 in `SP31_2`, `4` = 2025 in `T1_NEZ`), the year itself in others (`BS_TU11`, `T01_BDP_EUR_A`) | look it up with `dzs_codes(table, "Godina")`; `last_n` works only where the year is the period itself |
+| Year (`Godina`) | an index in many tables (`24` = 2025 in `SP31_2`, `4` = 2025 in `T1_NEZ`), the year itself in others (`BS_TU11`, `T01_BDP_EUR_A`) | look it up with `stats_codes("hr", table, "Godina")`; `last_n` works only where the year is the period itself |
 | CPI group (`ECOICOP, ver. 2`) | `00` = total consumer price index | `PA1003`… = total without energy etc. |
 | CPI measure (`Indikatori`) | `ME_PS09`: annual rate, monthly rate, 12-month average, index (2025 = 100) | `*` shows all four |
 | GDP measure (`Način prikaza`) | `1` current prices mln EUR, `4` real growth % | `Pokazatelj` `B1GQ` = GDP |
@@ -69,7 +69,7 @@ dzs_data("BS_TU11", {"Mjesec": ["0"], "Turist": ["0"], "Dolasci i noćenja": ["*
 
 - **Rate limit:** the server answers HTTP 429 after about 4 requests in 10 s and the tools wait between requests, so
   searching a topic then fetching data takes several seconds; do not fire many calls in a row.
-- **Index codes for years** in most demographic and labour tables: always look the year up with `dzs_codes` instead of
+- **Index codes for years** in most demographic and labour tables: always look the year up with `stats_codes` instead of
   typing `2025`. A required `Godina` you leave out is reported as an error that lists the choices.
 - **Symbols** (from the office's notes): `-` no occurrence (printed, also in not-yet-complete years: annual CPI 2026
   shows `-`), `...` data not available, `p` less accurate estimation, `n` inaccurate estimation, `.` not zero but

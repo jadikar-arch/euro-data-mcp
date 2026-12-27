@@ -16,7 +16,7 @@ description: Iceland official statistics from Statistics Iceland (Hagstofa Ísla
 | Licence | CC BY 4.0: credit Statistics Iceland (Hagstofa Íslands); altered data must not be credited to it |
 | Data types | Statistics tables: years (`2026`), quarters (`2026Q3`), months (`2026M11`) |
 | Geographic detail | Iceland, regions (capital region / outside), 63 municipalities (sveitarfélög), some districts of Reykjavík |
-| Tools | `hagstofa_search`, `hagstofa_describe`, `hagstofa_codes`, `hagstofa_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries |
 
 ## Answering rules (official use)
@@ -32,18 +32,18 @@ These answers are used by government staff. A wrong or invented number is worse 
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate")` ranks tables across all sources with the exact next call. Or `hagstofa_search(query)`:
+1. `find_data("unemployment rate")` ranks tables across all sources with the exact next call. Or `stats_search("is", query)`:
    English or Icelandic keywords, every word must match. Leave places and years out of the query.
-2. `hagstofa_describe(table_id)`: variables, which are required, measures, period range. The id is
+2. `stats_describe("is", dataset_id)`: variables, which are required, measures, period range. The id is
    `<db>/<folders>/<TABLE>.px`; the last part alone (`MAN02005.px`) works when unique.
-3. `hagstofa_codes(table_id, variable, query)`: look up a code by label, e.g. a municipality.
-4. `hagstofa_data(table_id, filters={variable: [codes]}, last_n=N)`: newest period by default; `'*'` selects all
+3. `stats_codes("is", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality.
+4. `stats_data("is", dataset_id, filters={dimension: [codes]}, last_n=N)`: newest period by default; `'*'` selects all
    values; optional variables left out are totals. The answer ends with a `source:` line.
 
 ```
-hagstofa_codes("MAN02005.px", "Sveitarfélag", "Reykjav")        -> 0000 Reykjavikurborg
-hagstofa_data("MAN02005.px", {"Sveitarfélag": ["0000"], "Aldur": ["-1"], "Kyn": ["0"]})   -> 139804 (1 Jan 2026)
-hagstofa_data("VIS01000.px", {"Index": ["CPI"], "Item": ["change_A"]}, last_n=3)          -> annual inflation, %
+stats_codes("is", "MAN02005.px", "Sveitarfélag", "Reykjav")        -> 0000 Reykjavikurborg
+stats_data("is", "MAN02005.px", {"Sveitarfélag": ["0000"], "Aldur": ["-1"], "Kyn": ["0"]})   -> 139804 (1 Jan 2026)
+stats_data("is", "VIS01000.px", {"Index": ["CPI"], "Item": ["change_A"]}, last_n=3)          -> annual inflation, %
 ```
 
 ## Codes (verified)
@@ -64,7 +64,7 @@ hagstofa_data("VIS01000.px", {"Index": ["CPI"], "Item": ["change_A"]}, last_n=3)
 
 ## Pitfalls
 
-- **Labels are ASCII Icelandic:** `Reykjavikurborg`, `Kopavogsbaer`, not "Reykjavík". Use `hagstofa_codes` with a prefix.
+- **Labels are ASCII Icelandic:** `Reykjavikurborg`, `Kopavogsbaer`, not "Reykjavík". Use `stats_codes` with a prefix.
 - **Population tables are 1 January:** MAN02005 `Year 2026` = 1 Jan 2026; the quarterly `MAN10001.px` gives later dates.
 - **Symbol `.`** = not applicable (e.g. the first CPI month has no change); omitted and counted.
 - **Same table in two folders** (e.g. `SAM02001.px`, `VIN01206.px`): give the full path if the short id is ambiguous.

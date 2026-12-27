@@ -49,6 +49,7 @@ def hidden(table_id: str) -> bool:
 
 SRC = PxSource(
     prefix="statmd",
+    code="md",
     name="NBS Moldova",
     agency="National Bureau of Statistics of the Republic of Moldova (NBS)",
     country="Moldova",

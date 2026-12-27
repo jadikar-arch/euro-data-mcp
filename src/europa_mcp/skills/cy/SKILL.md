@@ -16,7 +16,7 @@ description: Cyprus official statistics from the Statistical Service of Cyprus (
 | Licence | Free reuse, commercial or not, provided CYSTAT is acknowledged as the source (Dissemination Policy) |
 | Data types | ~780 statistics tables (~100 archived tables hidden by default): yearly, quarterly (`2026Q3`), monthly (`2026M11`) |
 | Geographic detail | Cyprus, 5 districts (`Lefkosia`, `Ammochostos`, `Larnaka`, `Lemesos`, `Pafos`), urban/rural; municipalities and communities (~400) in the 2021 census tables |
-| Tools | `cystat_search`, `cystat_describe`, `cystat_codes`, `cystat_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for comparisons with other countries (`geo=CY`) |
 
 ## Answering rules (official use)
@@ -35,21 +35,21 @@ These answers are used by government staff. A wrong or invented number is worse 
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment rate Cyprus")` ranks tables across all sources with the exact call. Or `cystat_search(query)`:
+1. `find_data("unemployment rate Cyprus")` ranks tables across all sources with the exact call. Or `stats_search("cy", query)`:
    English or Greek keywords; every word must match. Leave places and years out of the query.
-2. `cystat_describe(table_id)`: variables with value counts, which are required, and the period range. The id can be
+2. `stats_describe("cy", dataset_id)`: variables with value counts, which are required, and the period range. The id can be
    short (`1820010E.px`, or `1820010`) or the full path (`Population/Population/1820010E.px`).
-3. `cystat_codes(table_id, variable, query)`: look up a code by label. Variable names are copied from describe and may
+3. `stats_codes("cy", dataset_id, dimension, query)`: look up a code by label. Variable names are copied from describe and may
    contain commas or slashes (`DISTRICT, MUNICIPALITY/COMMUNITY`).
-4. `cystat_data(table_id, filters={variable: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
+4. `stats_data("cy", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values; variables left out and marked optional are totals. The answer ends with a `source:` line.
 
 ```
-cystat_data("1820010E.px", {"PERIOD": ["1"], "POPULATION/PERCENTAGE CHANGE": ["0"]}, last_n=3)   -> population, end of year (000's): 2025 996.6
-cystat_data("1820055E.px", {"URBAN/RURAL AREAS": ["0"], "DISTRICT": ["1", "4"], "NUMBER, PERCENTAGE": ["0"]}, last_n=1)   -> Lefkosia, Lemesos
-cystat_codes("1891108E.px", "DISTRICT, MUNICIPALITY/COMMUNITY", "Lefkosia")   -> 1000 Lefkosia (municipality), 1 LEFKOSIA DISTRICT
-cystat_data("0110010E.px", {"INDICATOR": ["53"], "MEASURE": ["1"], "SEX": ["0"]}, last_n=4)   -> unemployment rate 15+, % (2026Q3 3.8)
-cystat_data("1810010E.px", {"DEMOGRAPHIC INDICATORS": ["0", "1"]}, last_n=3)   -> births, deaths per year
+stats_data("cy", "1820010E.px", {"PERIOD": ["1"], "POPULATION/PERCENTAGE CHANGE": ["0"]}, last_n=3)   -> population, end of year (000's): 2025 996.6
+stats_data("cy", "1820055E.px", {"URBAN/RURAL AREAS": ["0"], "DISTRICT": ["1", "4"], "NUMBER, PERCENTAGE": ["0"]}, last_n=1)   -> Lefkosia, Lemesos
+stats_codes("cy", "1891108E.px", "DISTRICT, MUNICIPALITY/COMMUNITY", "Lefkosia")   -> 1000 Lefkosia (municipality), 1 LEFKOSIA DISTRICT
+stats_data("cy", "0110010E.px", {"INDICATOR": ["53"], "MEASURE": ["1"], "SEX": ["0"]}, last_n=4)   -> unemployment rate 15+, % (2026Q3 3.8)
+stats_data("cy", "1810010E.px", {"DEMOGRAPHIC INDICATORS": ["0", "1"]}, last_n=3)   -> births, deaths per year
 ```
 
 ## Codes
@@ -57,7 +57,7 @@ cystat_data("1810010E.px", {"DEMOGRAPHIC INDICATORS": ["0", "1"]}, last_n=3)   -
 | | Pattern | Examples (verified) |
 |---|---|---|
 | Table id | 7 digits + `E.px`; the first digits give the theme | `1820010E.px` population; `1820055E.px` by district; `1891108E.px` census 2021 by municipality; `1810010E.px` births and deaths; `0110010E.px` labour force survey; `1110010E.px` earnings; `0410050E.px` inflation; `0610010E.px` GDP; `0430008E.px` house price index; `2021012E.px` tourist arrivals |
-| Periods | codes are indices, not years: `YEAR` `0…51` = 1974…2025, `QUARTER` `94` = 2026Q3 | use `last_n`, or look the label up with `cystat_codes(table, "YEAR", "2020")` (`46`) |
+| Periods | codes are indices, not years: `YEAR` `0…51` = 1974…2025, `QUARTER` `94` = 2026Q3 | use `last_n`, or look the label up with `stats_codes("cy", table, "YEAR", "2020")` (`46`) |
 | District (`DISTRICT`, `1820055E`) | `0` Total, `1` Lefkosia, `2` Ammochostos, `3` Larnaka, `4` Lemesos, `5` Pafos | `Nicosia`, `Limassol` also find them |
 | Municipality (census tables) | 4 digits | `1000` Lefkosia, `5000` Lemesos; `1` / `5` = the districts |
 | Sex | `0` Total, `1` Males, `2` Females | |

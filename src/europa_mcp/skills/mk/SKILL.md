@@ -16,7 +16,7 @@ description: North Macedonia official statistics from the State Statistical Offi
 | Licence | No licence stated by the office; free access, cite "State Statistical Office of the Republic of North Macedonia (MakStat database)" |
 | Data types | ~1,500 current tables (+ ~240 archived), annual, quarterly and monthly |
 | Geographic detail | Country, 8 statistical regions, ~80 municipalities (not in every table), Census 2021 |
-| Tools | `makstat_search`, `makstat_describe`, `makstat_codes`, `makstat_data` |
+| Tools | `stats_search`, `stats_describe`, `stats_codes`, `stats_data` |
 | Use instead | Eurostat for cross-country comparison (`geo=MK`) |
 
 ## Answering rules (official use)
@@ -32,19 +32,19 @@ These answers are used by government staff. A wrong or invented number is worse 
 
 ## Workflow (3-4 calls)
 
-1. `find_data("unemployment North Macedonia")` or `makstat_search(query)`: English or Macedonian keywords (`невработеност`, `плати`, `инфлација`); every word must match. Leave places and years out.
-2. `makstat_describe(table_id)`: variables, which are required, the period range. Ids are file names (`088_PazTrud_Mk_StapNev_ml.px`) or the full path (`PazarNaTrud/PazarTrudRevizija/StapkiDrugiIndikatori/088_PazTrud_Mk_StapNev_ml.px`).
-3. `makstat_codes(table_id, variable, query)`: look a code up by label. Variable names are Cyrillic: copy them from describe.
-4. `makstat_data(table_id, filters={variable: [codes]}, last_n=N)`: `'*'` selects all values; variables left out are rejected when required.
+1. `find_data("unemployment North Macedonia")` or `stats_search("mk", query)`: English or Macedonian keywords (`невработеност`, `плати`, `инфлација`); every word must match. Leave places and years out.
+2. `stats_describe("mk", dataset_id)`: variables, which are required, the period range. Ids are file names (`088_PazTrud_Mk_StapNev_ml.px`) or the full path (`PazarNaTrud/PazarTrudRevizija/StapkiDrugiIndikatori/088_PazTrud_Mk_StapNev_ml.px`).
+3. `stats_codes("mk", dataset_id, dimension, query)`: look a code up by label. Variable names are Cyrillic: copy them from describe.
+4. `stats_data("mk", dataset_id, filters={dimension: [codes]}, last_n=N)`: `'*'` selects all values; variables left out are rejected when required.
 
 ```
-makstat_data("31122021_MKD_Za_PX.px", {"Возраст": ["1000"], "Пол": ["0"]}, last_n=3)   -> population 31 Dec: 2025 1,819,074
-makstat_data("31122021_Reg_Za_PX.px", {"Регион": ["008"], "Возраст": ["1000"], "Пол": ["0"]}, last_n=2)  -> Skopje Region 609,573 (2025)
-makstat_data("088_PazTrud_Mk_StapNev_ml.px", {"Возрасна група": ["01"], "Пол": ["1"]}, last_n=3)  -> unemployment rate 11.5 % (2025)
-makstat_data("125_PazTrud_Mk_bruto_ml.px", {"Сектор": ["100"]}, last_n=2)               -> average gross wage, denars (2026M10: 74,800)
-makstat_data("121_CeniTr_Mk_IndTroZi_ecoicop_ml.px", {"Месец": ["2026M10"], "Базен период": ["03"], "Главни COICOP групи": ["001"]})  -> 103.33
-makstat_data("100_Prirodno_Mk_ml.px", {"Региони": ["0"], "Вид": ["0"], "Година": ["*"], "Мерки": ["0", "1"]})  -> births 15,850, deaths 20,287 (2025)
-makstat_data("375_Turizam_RM_TurNokMes_ml.px", {"Варијабли": ["04"]}, last_n=12)         -> tourist nights per month
+stats_data("mk", "31122021_MKD_Za_PX.px", {"Возраст": ["1000"], "Пол": ["0"]}, last_n=3)   -> population 31 Dec: 2025 1,819,074
+stats_data("mk", "31122021_Reg_Za_PX.px", {"Регион": ["008"], "Возраст": ["1000"], "Пол": ["0"]}, last_n=2)  -> Skopje Region 609,573 (2025)
+stats_data("mk", "088_PazTrud_Mk_StapNev_ml.px", {"Возрасна група": ["01"], "Пол": ["1"]}, last_n=3)  -> unemployment rate 11.5 % (2025)
+stats_data("mk", "125_PazTrud_Mk_bruto_ml.px", {"Сектор": ["100"]}, last_n=2)               -> average gross wage, denars (2026M10: 74,800)
+stats_data("mk", "121_CeniTr_Mk_IndTroZi_ecoicop_ml.px", {"Месец": ["2026M10"], "Базен период": ["03"], "Главни COICOP групи": ["001"]})  -> 103.33
+stats_data("mk", "100_Prirodno_Mk_ml.px", {"Региони": ["0"], "Вид": ["0"], "Година": ["*"], "Мерки": ["0", "1"]})  -> births 15,850, deaths 20,287 (2025)
+stats_data("mk", "375_Turizam_RM_TurNokMes_ml.px", {"Варијабли": ["04"]}, last_n=12)         -> tourist nights per month
 ```
 
 ## Codes
@@ -64,6 +64,6 @@ makstat_data("375_Turizam_RM_TurNokMes_ml.px", {"Варијабли": ["04"]}, l
 - **Skopje:** the municipality population table has the Skopje municipalities (Centar, Karposh…), not a city row; use the region table (`008`) or sum, and say which.
 - **Current vs archive:** older series sit in archive folders and are hidden; `include_discontinued=true` shows them. Population estimates after Census 2021 start at 2021; earlier years are in revised (`Proceni2003_2020Revidirani`) tables.
 - **Symbols:** `-`, `..`, `...` cells are omitted and counted; the office gives no legend, so do not say `-` means zero.
-- **Years as indexes:** some tables code years `0`, `1`, `2`… (births/deaths) or `19` = 2018 (GDP): look them up with `makstat_codes`.
+- **Years as indexes:** some tables code years `0`, `1`, `2`… (births/deaths) or `19` = 2018 (GDP): look them up with `stats_codes`.
 - **Not here:** no house price index, no quarterly unemployment-rate table; use Eurostat (`geo=MK`) and check its newest period.
 - **Pace:** the server allows about 9 requests per 10 s; calls queue, so a first search may take a few seconds.
