@@ -9,7 +9,6 @@ of a combination (each is confirmed), are described concurrently when the card i
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -46,7 +45,6 @@ PASS_NOTE = (
     "# Pass each confirmation unchanged on exactly that call. Other years, filters or another dataset: "
     "the user must confirm again."
 )
-READS = {"dataeu_dataset": "dataeu_preview", "govdata_dataset": "govdata_preview"}  # detail tool → data tool
 
 
 class Declined(Exception):  # noqa: N818 - the user closed or declined a form
@@ -60,6 +58,7 @@ class DatasetRef(BaseModel):
     tool: str = ""  # kind="dataset": the tool that reads it (dataeu_preview, agri_data, ...)
     agency: str | None = None
     preselect: dict[str, list[str]] = Field(default_factory=dict)  # {dimension: [codes]} the question needs
+    period: str = ""  # the years the dataset covers, if known (shown when the user picks)
 
 
 class AnswerItem(BaseModel):
@@ -67,6 +66,7 @@ class AnswerItem(BaseModel):
 
     country: str = ""
     dataset_id: str
+    title: str = ""
     tool: str = ""
     agency: str | None = None
     filters: dict[str, list[str]] = Field(default_factory=dict)
@@ -92,20 +92,30 @@ class Fld:
     dim: str = ""  # dimension id, "" for the years
 
 
+def target_of(country: str, tool: str, dataset_id: str) -> str:
+    """Who a card or token is for: '<tool or country>:<dataset id>'."""
+    return f"{tool or country}:{dataset_id}".casefold()
+
+
 def ref_label(n: int, r: DatasetRef) -> str:
     where = f"{r.country} · {r.dataset_id}" if r.country else f"{r.tool} {r.dataset_id}"
-    return f"{n}. {r.title or r.dataset_id} ({where})"
+    return f"{n}. {r.title or r.dataset_id} ({where}{f'; {r.period}' if r.period else ''})"
 
 
 def frequency(codes: list[str]) -> str:
-    if not codes:
-        return "not stated by the office"
-    c = codes[-1]
-    if re.fullmatch(r"\d{4}", c):
-        return "annual"
-    return {"Q": "quarterly", "M": "monthly", "W": "weekly", "S": "half-yearly"}.get(
-        next((x for x in "QMWS" if re.search(rf"[-_ ]?{x}\d", c)), ""), "not stated by the office"
-    )
+    """The frequency the latest period code shows (annual, half-yearly, quarterly, monthly, weekly, daily)."""
+    c = codes[-1] if codes else ""
+    for pattern, name in (
+        (r"\d{4}", "annual"),
+        (r"\d{4}[-_ ]?[SH]\d", "half-yearly"),
+        (r"\d{4}[-_ ]?Q\d", "quarterly"),
+        (r"\d{4}[-_ ]?M?\d{2}", "monthly"),
+        (r"\d{4}[-_ ]?W\d{2}", "weekly"),
+        (r"\d{4}-\d{2}-\d{2}|\d{8}", "daily"),
+    ):
+        if re.fullmatch(pattern, c):
+            return name
+    return "not stated by the office"
 
 
 async def load(refs: list[DatasetRef], idxs: list[int]) -> list[Plan]:
@@ -267,7 +277,9 @@ async def fields_request(
     """One request with every field of the chosen datasets; the state remembers which (and `extra`)."""
     plans = await load(refs, idxs)
     reqs = {f.key: field_request(f) for p in plans for f in fields_for(p, w)}
-    return mcp_types.InputRequiredResult(input_requests=reqs, request_state=json.dumps({**(extra or {}), "idxs": idxs}))
+    return mcp_types.InputRequiredResult(
+        input_requests=reqs, request_state=confirm.seal({**(extra or {}), "idxs": idxs})
+    )
 
 
 async def modern(
@@ -276,7 +288,7 @@ async def modern(
     """2026-07-28 protocol: round 1 asks the dataset (several alternatives) or goes straight to the fields;
     the dataset's fields are asked in one request, the next call mints. State carries the dataset index."""
     responses = getattr(ctx, "input_responses", None) or {}
-    state = json.loads(ctx.request_state or "{}") if responses else {}
+    state = (confirm.unseal(ctx.request_state) or {}) if responses else {}
     pick = len(refs) > 1 and not combine
 
     if not responses:
@@ -323,9 +335,12 @@ def lookup_expr(var: str, pairs: list[tuple[str, str]]) -> str:
 
 
 def card(kind: str, refs: list[DatasetRef], plans: list[Plan], combine: bool, w: dict[str, str], title: str | None):
-    """One card: the dataset radio (alternatives), then per dataset years, type and breakdowns; one confirm
-    button that calls record_answer (token) and sends its lines to the chat."""
-    alternatives = len(refs) > 1 and not combine
+    """One card. Alternatives: only the dataset radio (the button returns the next card for the one picked).
+    Otherwise per dataset years, type and breakdowns, and a confirm that mints. The button's arguments carry a
+    nonce bound to these datasets (record_answer needs it); it is never in the text the model reads."""
+    alternatives = kind == "data" and len(refs) > 1 and not combine
+    action = "pick" if alternatives else kind
+    nonce = confirm.card_nonce(action, [target_of(r.country, r.tool, r.dataset_id) for r in refs])
     state: dict[str, Any] = {"ds": "0"}
     items: list[dict[str, Any]] = []
     with PrefabApp(css_class="p-4") as app:
@@ -342,22 +357,23 @@ def card(kind: str, refs: list[DatasetRef], plans: list[Plan], combine: bool, w:
                                 Radio(option=str(n), label=ref_label(n + 1, r))
                     if kind == "dataset":
                         items = [{"tool": r.tool, "dataset_id": r.dataset_id} for r in refs]
-                    for p in plans:
-                        items.append(dataset_block(p, state, w))
-                    if alternatives:  # one years block (the first, undescribed plan) shared by every alternative
+                    elif alternatives:
                         items = [
-                            {**items[0], "country": r.country, "dataset_id": r.dataset_id, "agency": r.agency,
+                            {"country": r.country, "dataset_id": r.dataset_id, "title": r.title, "agency": r.agency,
                              "filters": {k: v for k, v in r.preselect.items() if v}}
                             for r in refs
                         ]  # fmt: skip
+                    else:
+                        items = [dataset_block(p, state, w) for p in plans]
                     Button(
                         w["confirm"],
                         on_click=CallTool(
                             "record_answer",
                             arguments={
-                                "kind": kind,
+                                "kind": action,
                                 "pick": "{{ ds }}" if alternatives or kind == "dataset" else "",
                                 "items": items,
+                                "nonce": nonce,
                             },
                             on_success=SendMessage("{{ $result }}"),
                         ),
@@ -385,31 +401,42 @@ def dataset_block(p: Plan, state: dict[str, Any], w: dict[str, str]) -> dict[str
             shown = codes[-MAX_CARD_PERIODS:]
             for kind_, name in (("from", f"f_{i}"), ("to", f"t_{i}")):
                 state[name] = ""
-                with Select(placeholder=f"{kind_} (optional)", name=name):
+                with Select(placeholder=w["from_opt" if kind_ == "from" else "to_opt"], name=name):
                     for c in shown:
                         SelectOption(value=c, label=c)
             item["since"], item["until"] = f"{{{{ f_{i} }}}}", f"{{{{ t_{i} }}}}"
         filters: dict[str, list[str]] = {}
-        parts, rows = [], []
+        parts: list[str] = []
+        factor = 1  # values per period: the product of every pinned and open dimension's size
         for j, d in enumerate(dims or []):
             if d.kind == "time":
                 continue
+            label = d.label or d.id
             pre = initial(d, ref) if (d.kind == "measure" or preselected(d, ref)) else []
-            if len(pre) != 1 or not 2 <= len(d.codes) <= MAX_CARD_VALUES:
-                if pre:
-                    filters[d.id] = pre  # pinned: several codes, or too many to offer
-                continue
-            name = f"s_{i}_{j}"
-            state[name] = pre[0]
-            Text(d.label or d.id)
-            with Select(name=name):
-                for c, label in d.codes:
-                    SelectOption(value=c, label=value_label(d, c) if label else c)
-            filters[d.id] = [f"{{{{ {name} }}}}"]
-            parts.append("{{ " + lookup_expr(name, d.codes) + " }}")
+            if len(pre) == 1 and 2 <= len(d.codes) <= MAX_CARD_VALUES:
+                name = f"s_{i}_{j}"
+                state[name] = pre[0]
+                Text(label)
+                with Select(name=name):
+                    for c, lab in d.codes:
+                        SelectOption(value=c, label=value_label(d, c) if lab else c)
+                filters[d.id] = [f"{{{{ {name} }}}}"]
+                parts.append("{{ " + lookup_expr(name, d.codes) + " }}")
+            elif pre:  # pinned: several codes, or too many to offer
+                filters[d.id] = pre
+                factor *= len(pre)
+                parts.append(f"{label}: {len(pre)} values" if len(pre) > 1 else f"{label}: {pre[0]}")
+            elif d.total:
+                parts.append(f"{label}: total")
+            else:  # nothing chosen: the whole dimension
+                factor *= max(len(d.codes), 1)
+                parts.append(f"{label}: all {len(d.codes)} values")
         item["filters"] = filters if dims is not None else {k: v for k, v in ref.preselect.items() if v}
         n = len(codes)
-        rows_expr = f"y_{i} == 'latest' ? 1 : y_{i} == 'last_5' ? {min(5, n)} : y_{i} == 'last_10' ? {min(10, n)} : {n}"
+        rows_expr = (
+            f"y_{i} == 'latest' ? {factor} : y_{i} == 'last_5' ? {min(5, n) * factor} : "
+            f"y_{i} == 'last_10' ? {min(10, n) * factor} : {n * factor}"
+        )
         span = (
             "{{ "
             + f"f_{i} ? f_{i} : "
@@ -417,7 +444,7 @@ def dataset_block(p: Plan, state: dict[str, Any], w: dict[str, str]) -> dict[str
             + " }}"
             + (f"{{{{ t_{i} ? '–' : '' }}}}{{{{ t_{i} }}}}" if codes else "")
         )
-        rows = [f"about {{{{ (f_{i} && t_{i}) ? '…' : ({rows_expr}) }}}} rows"] if codes else []
+        rows = [f"{w['about']} {{{{ (f_{i} && t_{i}) ? '…' : ({rows_expr}) }}}} {w['rows']}"] if codes else []
         Text(
             f"{w['you_will_get']}: " + ", ".join([*parts, span, frequency(codes), *rows]),
             css_class="text-sm text-muted-foreground",

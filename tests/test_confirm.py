@@ -1,6 +1,7 @@
 """Round 2: confirmation tokens, the server-built data card and pop-up, record_answer."""
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -9,7 +10,7 @@ from fastmcp.apps import UI_EXTENSION_ID
 from mcp.client import advertise
 from test_sourcemap import smap  # noqa: F401  (a fake find_data map)
 
-from europa_mcp import confirm, server, stats
+from europa_mcp import ask, confirm, server, stats
 from europa_mcp.stats import DataQuery, Dimension
 
 YEARS = [str(y) for y in range(2019, 2026)]
@@ -143,7 +144,8 @@ async def test_data_card_offers_only_existing_years_and_units(office):
     assert "PC" in flat and "THS" in flat and "thousand persons" in flat
     assert "toolCall" in flat and "record_answer" in flat and "sendMessage" in flat
     assert "You will get" in flat and "Austria" in flat
-    assert "confirmed" in text(r) or "card" in text(r)
+    assert text(r) == ask.CARD_SHOWN
+    assert "nonce" in flat and "nonce" not in text(r)  # only in the button's arguments
 
 
 async def test_card_loads_details_lazily_for_alternatives(office):
@@ -158,33 +160,38 @@ async def test_card_loads_details_lazily_for_alternatives(office):
         r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
     assert office.loaded == []  # nothing described until the user picks
     flat = json.dumps(r.structured_content)
-    assert "T1" in flat and "T5" in flat and "latest" in flat.lower()
+    assert "T1" in flat and "T5" in flat and "latest" not in flat.lower()  # a pick-only step
+    assert '"kind": "pick"' in flat
+
+
+def nonce_of(r) -> str:
+    return re.search(r'"nonce": "([^"]+)"', json.dumps(r.structured_content))[1]
+
+
+COMBINE_Q = [
+    {
+        "id": "data",
+        "kind": "data",
+        "combine": True,
+        "datasets": [
+            {"country": "xx", "dataset_id": "ds1", "title": "A", "preselect": {"geo": ["AT"]}},
+            {"country": "xx", "dataset_id": "ds2", "title": "B", "preselect": {"geo": ["AT"]}},
+        ],
+    }
+]
+ANSWERS = [
+    {"country": "xx", "dataset_id": "ds1", "filters": {"geo": ["Austria"]}, "years": "last_5"},
+    {"country": "xx", "dataset_id": "ds2", "filters": {"geo": ["AT"]}, "years": "latest"},
+]
 
 
 async def test_combine_confirms_every_dataset_at_once(office):
-    qs = [
-        {
-            "id": "data",
-            "kind": "data",
-            "combine": True,
-            "datasets": [
-                {"country": "xx", "dataset_id": "ds1", "title": "A", "preselect": {"geo": ["AT"]}},
-                {"country": "xx", "dataset_id": "ds2", "title": "B", "preselect": {"geo": ["AT"]}},
-            ],
-        }
-    ]
     async with ui_client() as c:
-        r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
-    flat = json.dumps(r.structured_content)
-    assert sorted(office.loaded) == ["ds1", "ds2"] and "RadioGroup" in flat  # years radios; no dataset choice
-    assert flat.count("record_answer") == 1 and "ds1" in flat and "ds2" in flat
-
-    answers = [
-        {"country": "xx", "dataset_id": "ds1", "filters": {"geo": ["Austria"]}, "years": "last_5"},
-        {"country": "xx", "dataset_id": "ds2", "filters": {"geo": ["AT"]}, "years": "latest"},
-    ]
-    async with Client(server.mcp) as c:
-        out = text(await c.call_tool("record_answer", {"kind": "data", "items": answers}))
+        r = await c.call_tool("ask_user", {"questions": COMBINE_Q}, raise_on_error=False)
+        flat = json.dumps(r.structured_content)
+        assert sorted(office.loaded) == ["ds1", "ds2"] and "RadioGroup" in flat  # years radios; no dataset choice
+        assert flat.count("record_answer") == 1 and "ds1" in flat and "ds2" in flat
+        out = text(await c.call_tool("record_answer", {"kind": "data", "items": ANSWERS, "nonce": nonce_of(r)}))
     lines = [x for x in out.splitlines() if x.startswith("confirmed: stats_data(")]
     assert len(lines) == 2
     assert 'since="2021", until="2025"' in lines[0] and '{"geo": ["AT"]}' in lines[0]
@@ -194,18 +201,97 @@ async def test_combine_confirms_every_dataset_at_once(office):
         assert got and got.channel == "card"
 
 
+async def test_record_answer_needs_the_cards_nonce(office):
+    call = {"kind": "data", "items": ANSWERS}
+    async with Client(server.mcp) as c:  # a client without cards: it is not the card's button
+        out = text(await c.call_tool("record_answer", {**call, "nonce": "x"}, raise_on_error=False))
+        assert out == "Error: record_answer is the card's button, not a tool."
+    async with ui_client() as c:
+        r = await c.call_tool("ask_user", {"questions": COMBINE_Q}, raise_on_error=False)
+        nonce = nonce_of(r)
+        for bad in (None, "", "forged.abc", nonce[:-1] + ("0" if nonce[-1] != "0" else "1")):
+            args = {**call, **({} if bad is None else {"nonce": bad})}
+            out = text(await c.call_tool("record_answer", args, raise_on_error=False))
+            assert out.startswith("Error:") and "confirmation=" not in out
+        other = {"kind": "data", "items": [{**ANSWERS[0], "dataset_id": "ds9"}], "nonce": nonce}  # not on this card
+        out = text(await c.call_tool("record_answer", other, raise_on_error=False))
+        assert out.startswith("Error:") and "confirmation=" not in out
+        wrong_kind = {"kind": "dataset", "items": [{"tool": "x", "dataset_id": "ds1"}], "nonce": nonce}
+        assert text(await c.call_tool("record_answer", wrong_kind, raise_on_error=False)).startswith("Error:")
+        ok = text(await c.call_tool("record_answer", {**call, "nonce": nonce}, raise_on_error=False))
+        assert "confirmation=" in ok
+        again = text(await c.call_tool("record_answer", {**call, "nonce": nonce}, raise_on_error=False))
+        assert again.startswith("Error:") and "confirmation=" not in again  # single use
+
+
+def test_expired_and_reused_nonce_is_refused():
+    from datetime import UTC, datetime, timedelta
+
+    old = datetime.now(UTC) - timedelta(minutes=31)
+    assert not confirm.use_nonce(confirm.card_nonce("data", ["xx:a"], old), "data", ["xx:a"])
+    fresh = confirm.card_nonce("data", ["xx:a", "xx:b"])
+    assert confirm.use_nonce(fresh, "data", ["xx:a"]) and not confirm.use_nonce(fresh, "data", ["xx:a"])
+
+
+async def test_alternatives_submit_mints_nothing_and_yields_the_single_dataset_card(office):
+    datasets = [{"country": "xx", "dataset_id": f"ds{i}", "title": f"T{i}", "period": "2019–2025"} for i in (1, 2)]
+    qs = [{"id": "data", "kind": "data", "datasets": datasets}]
+    async with ui_client() as c:
+        r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
+        assert "2019–2025" in json.dumps(r.structured_content, ensure_ascii=False)
+        items = [{"country": "xx", "dataset_id": f"ds{i}", "title": f"T{i}", "filters": {}} for i in (1, 2)]
+        args = {"kind": "pick", "pick": "1", "items": items, "nonce": nonce_of(r)}
+        out = text(await c.call_tool("record_answer", args))
+        assert "confirmation=" not in out and 'ask_user(questions=[{"id": "data", "kind": "data"' in out
+        assert '"dataset_id": "ds2"' in out and "ds1" not in out and office.loaded == []
+        nxt = json.loads(out.split("ask_user(questions=", 1)[1].rsplit(")", 1)[0])
+        r2 = await c.call_tool("ask_user", {"questions": nxt}, raise_on_error=False)
+    flat = json.dumps(r2.structured_content)
+    assert office.loaded == ["ds2"] and '"kind": "data"' in flat and "thousand persons" in flat and '"2025"' in flat
+
+
+async def test_you_will_get_lists_unpinned_dimensions_and_rows(office):
+    qs = [{"id": "d", "kind": "data", "datasets": [{"country": "xx", "dataset_id": "ds1", "title": "U"}]}]
+    async with ui_client() as c:
+        r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
+    flat = json.dumps(r.structured_content, ensure_ascii=False)
+    # geo is not pinned: all 2 values; sex has a total; rows = periods x 2 (latest 2, last 5 10, all 7 -> 14)
+    assert "Country: all 2 values" in flat and "Sex: total" in flat
+    assert "y_0 == 'latest' ? 2 : y_0 == 'last_5' ? 10 : y_0 == 'last_10' ? 14 : 14" in flat
+
+
+def test_non_ascii_and_edited_tokens_are_refused():
+    assert confirm.check("abc.é", "a:b") is None
+    assert confirm.check("é.é", "a:b") is None
+    assert confirm.unseal("x.é") is None
+    state = confirm.seal({"idxs": [0]})
+    assert confirm.unseal(state) == {"idxs": [0]}
+    assert confirm.unseal("A" + state) is None
+
+
+async def test_canonical_folds_dataset_id_and_empty_filters(office):
+    base = await confirm.canonical(q({"geo": ["AT"]}))
+    assert base == await confirm.canonical(DataQuery("xx", "DS1", {"geo": ["AT"], "sex": []}))
+
+
+def test_frequency_names_every_period_form():
+    from europa_mcp import round2
+
+    cases = (("2024", "annual"), ("2024-Q1", "quarterly"), ("2024-03", "monthly"), ("2024M03", "monthly"))
+    cases += (
+        ("2024-W05", "weekly"),
+        ("2024-03-15", "daily"),
+        ("2024-S1", "half-yearly"),
+        ("", "not stated by the office"),
+    )
+    for code, name in cases:
+        assert round2.frequency(["2000", code] if code else []) == name, code
+
+
 async def test_record_answer_is_app_only_and_rejects_nonsense(office):
     async with Client(server.mcp) as c:
         tool = next(t for t in await c.list_tools() if t.name == "record_answer")
         assert tool.meta["ui"]["visibility"] == ["app"]
-        r = await c.call_tool("record_answer", {"kind": "data", "items": []}, raise_on_error=False)
-        assert text(r).startswith("Error:")
-        r = await c.call_tool(
-            "record_answer",
-            {"kind": "data", "items": [{"country": "zz", "dataset_id": "x"}]},
-            raise_on_error=False,
-        )
-        assert text(r).startswith("Error:") and "confirmation=" not in text(r)
 
 
 # --- pop-up ---------------------------------------------------------------------------------------

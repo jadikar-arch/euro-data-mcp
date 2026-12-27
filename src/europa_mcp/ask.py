@@ -7,6 +7,7 @@ The model writes the question and option text; this module only lays them out. T
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -32,7 +33,7 @@ from prefab_ui.components import (
 )
 from pydantic import BaseModel, Field
 
-from . import round2
+from . import confirm, round2
 from .common import READ_ONLY, UserError, safe
 from .round2 import AnswerItem, DatasetRef, Declined
 
@@ -55,6 +56,10 @@ UI_WORDS: dict[str, dict[str, str]] = {
         "other": "Other (I'll type it)",
         "confirm": "Confirm",
         "dataset": "Dataset",
+        "from_opt": "from (optional)",
+        "to_opt": "to (optional)",
+        "about": "about",
+        "rows": "rows",
         "you_will_get": "You will get",
         "years": "Years",
         "latest": "Latest",
@@ -67,6 +72,10 @@ UI_WORDS: dict[str, dict[str, str]] = {
         "other": "Andere (ich tippe es)",
         "confirm": "Bestätigen",
         "dataset": "Datensatz",
+        "from_opt": "von (optional)",
+        "to_opt": "bis (optional)",
+        "about": "etwa",
+        "rows": "Zeilen",
         "you_will_get": "Sie erhalten",
         "years": "Jahre",
         "latest": "Aktuell",
@@ -327,8 +336,6 @@ async def confirm_with_user(ctx: Context | None, q: Question, language: str, w: 
         plans: list[round2.Plan] = []
         if q.kind == "data" and (len(refs) == 1 or q.combine):  # nothing to choose between: describe them now
             plans = await round2.load(refs, list(range(len(refs))))
-        elif q.kind == "data":  # alternatives: years only; the rest is loaded for the one the user picks
-            plans = [round2.Plan(0, DatasetRef(dataset_id=""), "")]
         app = round2.card(q.kind, refs, plans, q.combine, w, title)
         return ToolResult(content=CARD_SHOWN, structured_content=app)
     if can_elicit(ctx):
@@ -346,15 +353,30 @@ async def confirm_with_user(ctx: Context | None, q: Question, language: str, w: 
     )
 
 
-async def record_answer_text(kind: str, items: list[AnswerItem], pick: str) -> str:
-    """The card's confirm button: mint the confirmation(s) for what the user chose."""
-    if kind not in ("data", "dataset"):
-        raise UserError("kind must be 'data' or 'dataset'.")
+async def record_answer_text(ctx: Context | None, kind: str, items: list[AnswerItem], pick: str, nonce: str) -> str:
+    """The card's button: the confirmation(s) for what the user chose ('pick': the next card's call instead)."""
+    if not can_show_card(ctx):
+        raise UserError("record_answer is the card's button, not a tool.")
+    if kind not in ("data", "dataset", "pick"):
+        raise UserError("kind must be 'data', 'dataset' or 'pick'.")
     if str(pick).strip().isdigit():
         n = int(pick)
         if not 0 <= n < len(items):
             raise UserError("unknown dataset choice.")
         items = [items[n]]
+    if not items:
+        raise UserError("nothing to record: no dataset was chosen.")
+    targets = [round2.target_of(i.country, i.tool, i.dataset_id) for i in items]
+    if not confirm.use_nonce(nonce, kind, targets):
+        raise UserError("record_answer is the card's button, not a tool.")
+    if kind == "pick":
+        it = items[0]
+        ref = DatasetRef(country=it.country, dataset_id=it.dataset_id, title=it.title, preselect=it.filters)
+        q = [{"id": "data", "kind": "data", "datasets": [ref.model_dump(exclude_defaults=True)]}]
+        return (
+            f"The user picked {it.title or it.dataset_id}. Show the card for it now (years, type of data, "
+            f"breakdowns) with: ask_user(questions={json.dumps(q, ensure_ascii=False)}). Nothing is confirmed yet."
+        )
     return await round2.mint(kind, items, "card")
 
 
@@ -388,6 +410,8 @@ def register(mcp: FastMCP) -> None:
 
     @mcp.tool(app=AppConfig(visibility=["app"]), output_schema=None)
     @safe
-    async def record_answer(kind: str, items: list[AnswerItem], pick: str = "") -> str:
+    async def record_answer(
+        kind: str, items: list[AnswerItem], pick: str = "", nonce: str = "", ctx: Context | None = None
+    ) -> str:
         """The question card's confirm button (not for the model): issues the confirmation tokens."""
-        return await record_answer_text(kind, items, pick)
+        return await record_answer_text(ctx, kind, items, pick, nonce)

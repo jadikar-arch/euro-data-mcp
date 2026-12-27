@@ -15,7 +15,7 @@ import json
 import secrets
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from .common import UserError, setting
 from .stats import DataQuery, Dimension, get
@@ -31,9 +31,6 @@ class Confirmed:
     channel: Channel
     at: datetime
     scope: str  # DataQuery canonical form, or "<tool>:<id>"
-
-
-Confirmation = Confirmed
 
 
 def required() -> bool:
@@ -54,25 +51,71 @@ def _mac(body: str) -> str:
     return hmac.new(_key(), body.encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def issue(scope: str, channel: str, now: datetime | None = None) -> str:
-    at = (now or datetime.now(UTC)).astimezone(UTC)
-    payload = json.dumps({"s": scope, "c": channel, "t": int(at.timestamp())}, separators=(",", ":"))
-    body = base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
+def _seal(data: object) -> str:
+    body = base64.urlsafe_b64encode(json.dumps(data, separators=(",", ":")).encode()).decode().rstrip("=")
     return f"{body}.{_mac(body)}"
 
 
-sign = issue
+def _open(token: str | None) -> Any:
+    """The data of a sealed string, or None if it is not genuine (forged, edited, not ASCII, empty)."""
+    if not token or token.count(".") != 1 or not token.isascii():
+        return None
+    body, mac = token.split(".")
+    if not hmac.compare_digest(mac.encode(), _mac(body).encode()):
+        return None
+    try:
+        return json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except ValueError:
+        return None
+
+
+def seal(data: object) -> str:
+    """Signed request state: a client cannot edit what the server asked it to carry."""
+    return _seal(data)
+
+
+def unseal(state: str | None) -> Any:
+    return _open(state)
+
+
+# Card nonces: a data card carries one in its button's arguments (never in the text the model sees);
+# record_answer needs it, checks the datasets are the card's, and it works once.
+NONCE_TTL = timedelta(minutes=30)
+_used: dict[str, float] = {}
+
+
+def card_nonce(kind: str, targets: list[str], now: datetime | None = None) -> str:
+    at = int((now or datetime.now(UTC)).timestamp())
+    return _seal({"k": kind, "d": sorted(set(targets)), "t": at, "r": secrets.token_hex(8)})
+
+
+def use_nonce(nonce: str | None, kind: str, targets: list[str], now: datetime | None = None) -> bool:
+    """True once for a genuine, fresh nonce of this kind that covers every target."""
+    data = _open(nonce)
+    clock = (now or datetime.now(UTC)).timestamp()
+    for k in [k for k, exp in _used.items() if exp < clock]:
+        del _used[k]
+    try:
+        ok = (
+            data["k"] == kind and set(targets) <= set(data["d"]) and 0 <= clock - data["t"] <= NONCE_TTL.total_seconds()
+        )
+    except (TypeError, KeyError):
+        return False
+    if not ok or nonce in _used:
+        return False
+    _used[nonce] = clock + NONCE_TTL.total_seconds()
+    return True
+
+
+def issue(scope: str, channel: str, now: datetime | None = None) -> str:
+    at = (now or datetime.now(UTC)).astimezone(UTC)
+    return _seal({"s": scope, "c": channel, "t": int(at.timestamp())})
 
 
 def check(token: str | None, scope: str, now: datetime | None = None) -> Confirmed | None:
     """The confirmation if the token is genuine, fresh and for exactly this scope; else None."""
-    if not token or token.count(".") != 1:
-        return None
-    body, mac = token.split(".")
-    if not hmac.compare_digest(mac, _mac(body)):
-        return None
+    data = _open(token)
     try:
-        data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
         at = datetime.fromtimestamp(int(data["t"]), UTC)
         found, channel = str(data["s"]), str(data["c"])
     except (ValueError, KeyError, TypeError):
@@ -125,12 +168,14 @@ def resolve_dims(q: DataQuery, dims: list[Dimension]) -> DataQuery:
     for key, values in q.filters.items():
         d = by_key.get(_fold(key))
         if d is None:
-            filters[_fold(key)] = sorted({str(v).strip() for v in values})
+            if values:
+                filters[_fold(key)] = sorted({str(v).strip() for v in values})
             continue
         codes = {_fold(c): c for c, _ in d.codes}
         labels = {_fold(label): c for c, label in d.codes}
         got = {str(v) if v == "*" else codes.get(_fold(v)) or labels.get(_fold(v)) or str(v).strip() for v in values}
-        filters[d.id] = sorted(got)
+        if got:
+            filters[d.id] = sorted(got)
     picked = pick_periods(period_codes(dims), q.last_n, q.since, q.until)
     if picked:
         return replace(q, filters=filters, last_n=None, since=picked[0], until=picked[-1])
@@ -144,6 +189,7 @@ async def resolve(q: DataQuery) -> DataQuery:
 
 
 def scope_of(q: DataQuery) -> str:
+    q = replace(q, country=_fold(q.country), dataset_id=_fold(q.dataset_id))
     return q.canonical() + (f"|agency={_fold(q.agency)}" if q.agency else "")
 
 

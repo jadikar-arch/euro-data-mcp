@@ -198,6 +198,7 @@ model → stats_data("eu", "une_rt_a", {"geo":["AT"], …}, last_n=5, confirmati
   - in an app that supports neither: the server cannot see the user's chat answer, so it cannot prove the
     choice. It returns the data, and the citation says **"dataset choice: not confirmed by the user in the
     app"**.
+- The card path relies on the host hiding app-only tools and `structuredContent` from the model; `record_answer` also needs a single-use, 30-minute nonce bound to the card's datasets (defence in depth).
 - Key: random per process by default; `EUROPA_CONFIRM_KEY` (≥ 32 bytes) for several server replicas.
 - `EUROPA_REQUIRE_CONFIRMATION=0` turns the check off for developers and the test suite; the citation then
   says "dataset choice: check turned off (developer setting)". On by default.

@@ -25,7 +25,7 @@ import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
 from fastmcp.server.providers.skills import SkillsDirectoryProvider
 
-from . import ask, round2, stats
+from . import ask, confirm, round2, stats
 from .ask import can_elicit, can_show_card, modern_protocol
 from .ask import words as ui_words
 from .common import (
@@ -512,10 +512,14 @@ def dataset_ref(row: dict[str, Any]) -> round2.DatasetRef | None:
     another source; None for rows without a data tool (searches, SPARQL)."""
     call = str(row.get("call") or "")
     if m := STATS_CALL.match(call):
-        return round2.DatasetRef(country=m[1], dataset_id=m[2], title=row.get("title") or "")
+        return round2.DatasetRef(
+            country=m[1], dataset_id=m[2], title=row.get("title") or "", period=row.get("period") or ""
+        )
     tool = DETAIL_TOOLS.get((call.split("(", 1) + [""])[0], (call.split("(", 1) + [""])[0])
     if tool in DATA_TOOLS:
-        return round2.DatasetRef(tool=tool, dataset_id=str(row.get("id") or ""), title=row.get("title") or "")
+        return round2.DatasetRef(
+            tool=tool, dataset_id=str(row.get("id") or ""), title=row.get("title") or "", period=row.get("period") or ""
+        )
     return None
 
 
@@ -579,7 +583,7 @@ def input_required(query: str, rows: list[dict[str, Any]]) -> mcp_types.InputReq
                 params=mcp_types.ElicitRequestFormParams(message=pick_question(query), requested_schema=schema)
             )
         },
-        request_state=json.dumps([{k: r.get(k) or "" for k in keep} for r in rows]),
+        request_state=confirm.seal([{k: r.get(k) or "" for k in keep} for r in rows]),
     )
 
 
@@ -591,7 +595,7 @@ def answered(ctx: Context | None, query: str) -> str | None:
         return None
     if not responses or PICK not in responses:
         return None
-    rows = json.loads(ctx.request_state or "[]")
+    rows = confirm.unseal(ctx.request_state) or []
     res = responses[PICK]
     if getattr(res, "action", "") != "accept" or not rows:
         return CLOSED
@@ -602,7 +606,7 @@ async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRe
     """2026-07-28 protocol: after the dataset pick, ask years/type in one request; the next call mints."""
     try:
         responses = ctx.input_responses if ctx else None
-        state = json.loads(ctx.request_state or "null") if responses else None
+        state = confirm.unseal(ctx.request_state) if responses else None
     except Exception:  # noqa: BLE001
         return None
     if not responses:
