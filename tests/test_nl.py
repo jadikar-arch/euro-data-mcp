@@ -8,10 +8,11 @@ import httpx
 import pytest
 import respx
 
-from europa_mcp import server, stats
+from europa_mcp import server, stats, table
 from europa_mcp.common import safe
 from europa_mcp.countries.nl import cbs, mapping
 from europa_mcp.sourcemap import SourceMap
+from europa_mcp.table import render
 
 BASE = cbs.BASE
 C = cbs.CbsConnector()
@@ -31,7 +32,13 @@ async def data(dataset_id, measures=None, filters=None, **kw):
     f = dict(filters or {})
     if measures:
         f["Measures"] = measures
-    return await tool("data", stats.DataQuery("nl", dataset_id, f, **kw))
+    q = stats.DataQuery("nl", dataset_id, f, **kw)
+
+    @safe
+    async def run():
+        return render(await C.data(q), q, table.DEFAULT_CHOICE)
+
+    return await run()
 
 
 DESC = "Aantal inwoners per regio. Gegevens beschikbaar vanaf: 1995 tot en met 2026."
@@ -218,23 +225,44 @@ async def test_codes_by_title_alias_and_time_status(fake):
     assert (await tool("codes", "37230ned", "Nope", None, 50, None)).startswith("Error: Unknown dimension 'Nope'")
 
 
-async def test_data_titles_fixed_columns_empty_cells_and_source(fake):
+async def test_cbs_data_uses_the_shared_format(fake):
     out = await data("37230ned", ["M000098", "M000099"], {"RegioS": ["GM0363"]}, last_n=1)
     lines = out.splitlines()
-    assert lines[0] == "37230ned: Bevolkingsontwikkeling; regio per maand"
     assert (
-        "fixed: Regio's=Amsterdam; Perioden=2026 augustus; measure=Bevolking aan het begin van de periode; unit=aantal"
-        in out
+        lines[0]
+        == "37230ned: Bevolkingsontwikkeling; regio per maand · CBS (Statistics Netherlands) · updated 2026-11-13"
     )
-    assert "# omitted empty cells: {'Impossible': 1}" in out
+    assert lines[1].startswith("definition: Aantal inwoners per regio.")
+    assert lines[2] == (
+        "unit: aantal · scale: not stated by the office · price basis: not stated by the office · frequency: annual"
+    )
+    assert lines[3] == "fixed: RegioS=GM0363 (Amsterdam)"
+    assert lines[4] == "keys: Measures, period   (one row per key; join other datasets on these)"
+    assert lines[5] == "Measures|Measures_label|period|value|flag"
+    assert "M000098|Bevolking aan het begin van de periode|2026-08|933680|p" in lines  # a provisional period
+    assert "M000099|Levend geborenen|2026-08||impossible" in lines  # empty cell: no value, with its reason
+    assert any(ln.startswith("flags: ") and "impossible = no value, CBS" in ln for ln in lines)
+    assert "rows: 2 of 2" in lines
+    assert "        · https://opendata.cbs.nl/#/CBS/nl/dataset/37230ned/table" in lines
     assert lines[-1] == (
-        "source: https://opendata.cbs.nl/#/CBS/nl/dataset/37230ned/table · "
-        "licence: CC BY 4.0, © Centraal Bureau voor de Statistiek (CBS)"
+        'query: stats_data("nl", "37230ned", {"RegioS": ["GM0363"], "Measures": ["M000098", "M000099"]}, last_n=1)'
     )
-    assert "933680" in out
     f = fake.obs_params["$filter"]
-    assert "(RegioS eq 'GM0363')" in f and "Perioden eq '2026MM08'" in f and "Measure eq 'M000098'" in f
+    assert "(RegioS eq 'GM0363')" in f and "Perioden eq '2025JJ00'" in f and "Measure eq 'M000098'" in f
     assert fake.obs_params["$orderby"] == "Perioden desc"
+
+
+async def test_cbs_data_without_a_period_is_the_latest_one_of_one_frequency(fake):
+    out = await data("37230ned", ["M000098"], {"RegioS": ["GM0363"]})
+    assert "period: latest only (default); use last_n, since/until for more" in out.splitlines()
+    assert "frequency: annual" in out  # the table has years and months: the years are counted
+    assert "Perioden eq '2025JJ00'" in fake.obs_params["$filter"] and "2026MM08" not in fake.obs_params["$filter"]
+
+
+async def test_cbs_flags_a_provisional_period(fake):
+    out = await data("37230ned", ["M000098"], {"RegioS": ["GM0363"]}, since="2026")
+    assert "|2026-08|933680|p" in out and "p = provisional (CBS status" in out
+    assert "frequency: monthly" in out
 
 
 async def test_data_rejects_unknown_measure_filter_and_overbroad_queries(fake):
@@ -244,7 +272,7 @@ async def test_data_rejects_unknown_measure_filter_and_overbroad_queries(fake):
     try:
         cbs.CATALOG.clear()
         out = await data("37230ned")
-        assert out.startswith("Error: query too broad (~5,000,000 rows). Add filters on: RegioS, Perioden, measures")
+        assert out.startswith("Error: query too broad (~2,500,000 rows). Add filters on: RegioS, measures")
     finally:
         CATALOG[0]["ObservationCount"] = 1000
 
@@ -259,14 +287,14 @@ async def test_cbs_measures_are_a_filter(fake):
 async def test_cbs_last_n_1_is_the_old_latest(fake):
     await data("37230ned", ["M000098"], {"RegioS": ["GM0363"]}, last_n=1)
     f = fake.obs_params["$filter"]
-    assert "Perioden eq '2026MM08'" in f and "2025JJ00" not in f
+    assert "Perioden eq '2025JJ00'" in f and "2026MM08" not in f  # years: the table has annual periods
     assert fake.obs_params["$orderby"] == "Perioden desc"
 
 
 async def test_cbs_last_n_takes_the_newest_periods_up_to_the_latest_with_data(fake):
     await data("37230ned", ["M000098"], {"RegioS": ["GM0363"]}, last_n=2)
     f = fake.obs_params["$filter"]
-    assert "Perioden eq '2026MM08'" in f and "Perioden eq '2025JJ00'" in f
+    assert "Perioden eq '2025JJ00'" in f and "2026MM08" not in f  # one frequency: only one year exists here
 
 
 async def test_cbs_since_until_filter_periods(fake):

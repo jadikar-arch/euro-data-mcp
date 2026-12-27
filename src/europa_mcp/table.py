@@ -168,6 +168,7 @@ AGGREGATE_LABELS = {
     "nederland",
 }
 _AGG_FOLDED = {fold(x) for x in AGGREGATE_LABELS} | AGGREGATE_LABELS
+_TOTAL_WORDS = {"total", "all", "all ages", "alle", "yhteensa", "totaal", "insgesamt", "gesamt", "totalt", "kokku"}
 _TOTAL_CODES = {"T", "TOTAL", "_T", "TOT", "SUM", "ALL"}
 
 
@@ -180,6 +181,8 @@ def geo_level(code: str, label: str = "", regions_present: bool = False) -> GeoL
     named_total = fold(label) in _AGG_FOLDED or str(label).strip().lower() in _AGG_FOLDED
     if named_total:
         return "aggregate" if regions_present else "country"
+    if re.fullmatch(r"(WK|BU)\d+", c):  # Dutch district and neighbourhood
+        return "other"
     if re.fullmatch(r"[A-Z]{2}", c):
         return "country"
     if _NUTS.fullmatch(c):
@@ -201,7 +204,7 @@ def geo_levels(pairs: list[tuple[str, str]]) -> dict[str, GeoLevel]:
 
 def total_label(code: str, label: str) -> str:
     """The label of a total in a non-geo dimension, marked '(total)'; other labels are returned unchanged."""
-    if str(code).strip().upper() in _TOTAL_CODES or fold(label) in ("total", "all", "all ages", "alle", "yhteensa"):
+    if str(code).strip().upper() in _TOTAL_CODES or fold(label) in _TOTAL_WORDS:
         return label if label.endswith("(total)") else f"{label} (total)"
     return label
 
