@@ -62,7 +62,7 @@ resources to the model.
 | `govdata_search(query, theme, publisher, format, level, page=0, limit=10)` | Search GovData, Germany's open data catalogue (168k datasets, German titles; English terms are translated). Filters: DCAT theme (`envi`, `soci`…), publisher, file format, level (federal/state/district/municipality). |
 | `govdata_dataset(dataset_id, max_files=15)` | Description, publisher, licence, level and numbered files. |
 | `govdata_preview(dataset_id, file=1, limit=20)` | First rows of a CSV or JSON file (reads at most 2 MB). |
-| `govdata_table(table_id, query, last_n, limit=100)` | Values of a Destatis GENESIS table (e.g. `12411-0010`), newest first, filtered by label words. |
+| `stats_*("de", …)` | Destatis GENESIS tables (e.g. `12411-0010`) through the shared search/describe/codes/data tools; filters are exact row/column labels. |
 | `cbs_search(query, include_discontinued, limit=10)` | Find CBS tables by Dutch topic keywords (English terms are translated); the catalogue is cached and searched in memory. |
 | `cbs_describe(dataset_id)` | A CBS table's dimensions (code counts, latest period) and measures. |
 | `cbs_codes(dataset_id, dimension, query, limit=50)` | Look up region, period or measure codes by title (`Amsterdam` → `GM0363`). |

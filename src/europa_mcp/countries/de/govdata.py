@@ -174,7 +174,7 @@ async def govdata_search(
                 r.get("organization") or "",
                 clip(fmts, 40),
                 str(r.get("metadata_modified") or "")[:10],
-                f'govdata_table("{tid}")' if tid else "",
+                f'stats_describe("de", "{tid}")' if tid else "",
             ]
         )
     out = compact_table(cols, table, keep_last=False)
@@ -212,7 +212,7 @@ async def govdata_dataset(dataset_id: str, max_files: int = 15) -> str:
         "frequency": ex.get("frequency", "").rsplit("/", 1)[-1],
         "tags": ", ".join(t["name"] for t in (d.get("tags") or [])[:12]),
         "portal": f"{PORTAL}/{d['name']}",
-        "values": f'govdata_table("{tid}")' if tid else "",
+        "values": f'stats_describe("de", "{tid}")' if tid else "",
     }
     out += [f"{k}: {cell(v)}" for k, v in facts.items() if v]
     out.append(f"description: {clip(d.get('notes'), 600)}")
@@ -239,7 +239,7 @@ async def govdata_dataset(dataset_id: str, max_files: int = 15) -> str:
 @safe
 async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> str:
     """First rows of a CSV or JSON file of a GovData dataset (file = n from govdata_dataset).
-    Use it to see columns before downloading; Destatis tables: use govdata_table."""
+    Use it to see columns before downloading; Destatis tables: use stats_describe('de', id)."""
     try:
         d = await ckan("package_show", id=dataset_id.strip())
     except NotFound:
@@ -250,7 +250,7 @@ async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> st
     r = files[file - 1]
     url, fmt = r.get("url") or "", short_format(r.get("format") or "")
     if tid := table_id(url):
-        return f'This is Destatis table {tid}; use govdata_table("{tid}") for its values.'
+        return f'This is Destatis table {tid}; use stats_describe("de", "{tid}") for its values.'
     out = await preview(f"{d['name']} file {file}", url, fmt, limit)
     licence = r.get("license") or d.get("license_title") or "see dataset"
     out.append(source_line(url, licence))

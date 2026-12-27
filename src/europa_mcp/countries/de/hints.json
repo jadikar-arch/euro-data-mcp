@@ -13,7 +13,7 @@
       "title": "Bevölkerung: Bundesländer, Stichtag",
       "path": "Destatis > Bevölkerung",
       "keywords": "bevölkerung bevölkerungsstand einwohner population inhabitants bundesländer länder land state states stichtag 31.12. fortschreibung",
-      "call": "govdata_table(\"12411-0010\")"
+      "call": "stats_describe(\"de\", \"12411-0010\")"
     }
   ]
 }

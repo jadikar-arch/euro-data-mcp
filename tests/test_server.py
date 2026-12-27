@@ -32,7 +32,6 @@ async def test_tools_listed_with_short_docs():
         "govdata_search",
         "govdata_dataset",
         "govdata_preview",
-        "govdata_table",
         "cbs_releases",
         "find_data",
         "country_guide",

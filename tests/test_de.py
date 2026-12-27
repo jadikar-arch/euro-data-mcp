@@ -219,35 +219,89 @@ def test_parse_wrapped_title_headers_and_notes():
     assert (t.stand, t.notes) == ("16.06.2026", "Berlin: bis 1989 nur Berlin-West. Ab 2022: Zensus 2022.")
 
 
-async def test_table_time_in_columns_query_and_last_n(fake):
-    out = await call("govdata_table", table_id="12411-0010", query="berlin", last_n=2)
+async def data(**args) -> str:
+    return await call("stats_data", country="de", **args)
+
+
+async def test_destatis_has_all_four_verbs(tmp_path, fake, monkeypatch):
+    m = SourceMap(tmp_path / "map.db", synonyms=server.all_synonyms())
+    m.replace("Destatis", await mapping.build_destatis())
+    monkeypatch.setattr(server, "SOURCE_MAP", m)
+    out = await call("stats_search", country="de", query="Bevölkerung Bundesländer")
+    assert out.splitlines()[0] == "id|title|period|updated"
+    assert out.splitlines()[1].startswith("12411-0010|Bevölkerung: Bundesländer, Stichtag|")
+    out = await call("stats_search", country="de", query="xyzzy")
+    assert out.startswith("No tables match 'xyzzy'. Try other words")
+    out = await call("stats_describe", country="de", dataset_id="12411-0010")
+    assert out.startswith("12411-0010: Bevölkerung: Bundesländer, Stichtag")
+    assert "label1|" in out and "period|" in out and "as of: 16.06.2026" in out
+    out = await call("stats_codes", country="de", dataset_id="12411-0010", dimension="label1")
+    assert "Bayern" in out and "Berlin" in out
+    assert "Berlin" not in await call(
+        "stats_codes", country="de", dataset_id="12411-0010", dimension="label1", query="bay"
+    )
+    out = await call("stats_codes", country="de", dataset_id="12411-0010", dimension="period")
+    assert out.splitlines()[1].startswith("Stichtag 31.12.2025")  # newest first
+    out = await data(dataset_id="12411-0010", filters={"label1": ["bayern"]}, last_n=1)
+    assert "Bayern" in out and "Berlin" not in out.split("notes:")[0]
+    assert "13245503" in out and "13176426" not in out
+    assert (
+        await call("stats_data", country="de", dataset_id="12411-0010", filters={"label1": ["Hamburg"]})
+    ).startswith("Error: Unknown value 'Hamburg' for label1")
+    assert 'stats_codes("de", "12411-0010", "label1")' in await data(dataset_id="12411-0010", filters={"label1": ["x"]})
+
+
+async def test_destatis_dimensions_kinds(fake):
+    from europa_mcp import stats
+
+    title, dims = await stats.get("de").dimensions("12411-0010", None)
+    assert title == "Bevölkerung: Bundesländer, Stichtag"
+    assert [(d.id, d.kind) for d in dims] == [("label1", "geo"), ("period", "time")]
+    assert dims[0].codes[0] == ("Bayern", "Bayern")
+    _, dims = await stats.get("de").dimensions("61111-0002", None)
+    assert [(d.id, d.kind) for d in dims] == [("label1", "time"), ("label2", "time"), ("column", "other")]
+
+
+async def test_destatis_since_until(fake):
+    out = await data(dataset_id="12411-0010", filters={"label1": ["Bayern"]}, since="2024", until="2024")
+    assert "period=Stichtag 31.12.2024" in out and "13248928" in out and "13245503" not in out and "13176426" not in out
+    out = await data(dataset_id="12411-0010", filters={"label1": ["Bayern"]}, since="2025")
+    assert "13245503" in out and "13248928" not in out
+    out = await data(dataset_id="12411-0010", last_n=1, since="2024")
+    assert out == "Error: Use either last_n or since/until, not both."
+    assert (await data(dataset_id="12411-0010", since="2030")).startswith("Error: No periods")
+
+
+async def test_table_time_in_columns_and_last_n(fake):
+    out = await data(dataset_id="12411-0010", filters={"label1": ["berlin"]}, last_n=2)
     assert out.splitlines()[:3] == [
         "12411-0010: Bevölkerung: Bundesländer, Stichtag",
         "about: Fortschreibung des Bevölkerungsstandes; Bevölkerungsstand (Anzahl)",
         "as of: 16.06.2026",
     ]
-    assert "fixed: label=Berlin\nperiod|value\nStichtag 31.12.2025|3700577\nStichtag 31.12.2024|3685265\n" in out
+    assert "fixed: label1=Berlin\nperiod|value\nStichtag 31.12.2025|3700577\nStichtag 31.12.2024|3685265\n" in out
     assert "notes: Berlin: bis 1989" in out
 
 
 async def test_table_time_in_rows_skips_unpublished_and_base_year(fake):
-    out = await call("govdata_table", table_id="61111-0002", last_n=1)
-    assert "fixed: period=2026; period2=September" in out  # Oktober is '...' (not yet published)
+    out = await data(dataset_id="61111-0002", last_n=1)
+    assert "fixed: label1=2026; label2=September" in out  # Oktober is '...' (not yet published)
     assert "Verbraucherpreisindex 2020=100|126.6" in out  # German decimal converted
     assert "Veränderung zum Vorjahresmonat in (%)|+3.3" in out
+    out = await data(
+        dataset_id="61111-0002", since="2026", until="2026", filters={"column": ["Verbraucherpreisindex 2020=100"]}
+    )
+    assert "August" in out and "September" in out
 
 
 async def test_table_symbols_truncation_and_errors(fake):
-    out = await call("govdata_table", table_id="12411-0010", query="Bremen")
+    out = await data(dataset_id="12411-0010", filters={"label1": ["Bremen"]})
     assert "# symbols: . = secret; / = too uncertain; x = not applicable" in out
-    out = await call("govdata_table", table_id="12411-0010_00", limit=2)
-    assert "# truncated: 2 of 9 values; add query= or last_n=" in out
+    out = await data(dataset_id="12411-0010_00", limit=2)
+    assert "# truncated: 2 of 9 values; add filters or last_n=" in out
     assert "# first-column labels: Bayern, Berlin, Bremen" in out
-    assert (await call("govdata_table", table_id="12411-0010", query="Hamburg")).splitlines()[
-        -1
-    ] == "# rows: Bayern, Berlin, Bremen"
-    assert (await call("govdata_table", table_id="99999-9999")).startswith("Error: Unknown Destatis table")
-    assert (await call("govdata_table", table_id="population")).startswith("Error: 'population' is not a GENESIS")
+    assert (await data(dataset_id="99999-9999")).startswith("Error: Unknown Destatis table")
+    assert (await data(dataset_id="population")).startswith("Error: 'population' is not a GENESIS")
 
 
 # ---- GovData catalogue ----------------------------------------------------------------
@@ -279,7 +333,7 @@ async def test_search_filters_and_destatis_values_column(fake):
     lines = out.splitlines()
     assert lines[0] == "id|title|publisher|formats|modified|values"
     assert lines[1] == "einwohner-berlin|Einwohner in Berlin|berlin-open-data|CSV,PDF|2026-10-01|"
-    assert lines[2].endswith('|statistisches-bundesamt|CSV|2026-06-16|govdata_table("12411-0010")')
+    assert lines[2].endswith('|statistisches-bundesamt|CSV|2026-06-16|stats_describe("de", "12411-0010")')
     assert lines[-1] == "# 2 of 42; page=1 for more, or add theme/publisher/format filters"
 
 
@@ -297,7 +351,7 @@ async def test_dataset_details(fake):
     out = await call("govdata_dataset", dataset_id="bevolkerung-bundeslander-stichtag")
     assert "themes: Population and society" in out
     assert "level: municipality" in out
-    assert 'values: govdata_table("12411-0010")' in out
+    assert 'values: stats_describe("de", "12411-0010")' in out
     out = await call("govdata_dataset", dataset_id="einwohner-berlin")
     assert "1|CSV|Einwohner 2025|https://daten.berlin.de/einwohner.csv" in out
     assert (await call("govdata_dataset", dataset_id="nope")).startswith("Error: Unknown dataset 'nope'")
@@ -318,7 +372,7 @@ async def test_preview_csv_and_refusals(fake):
     assert (await call("govdata_preview", dataset_id="einwohner-berlin", file=3)).startswith("Error: Can't preview")
     assert (await call("govdata_preview", dataset_id="einwohner-berlin", file=9)).startswith("Error: file must be 1..3")
     out = await call("govdata_preview", dataset_id="bevolkerung-bundeslander-stichtag")
-    assert out == 'This is Destatis table 12411-0010; use govdata_table("12411-0010") for its values.'
+    assert out == 'This is Destatis table 12411-0010; use stats_describe("de", "12411-0010") for its values.'
 
 
 def test_json_rows_reads_geojson_and_wrapped_lists():
@@ -332,11 +386,11 @@ def test_json_rows_reads_geojson_and_wrapped_lists():
 
 async def test_a_table_govdata_no_longer_lists_keeps_its_hand_written_row(fake, monkeypatch):
     """12411-0010 lost its GovData dataset; the hints.json row keeps it findable (once, not twice when listed)."""
-    gone = {**mapping.HINTS["entries"][0], "id": "99999-0001", "call": 'govdata_table("99999-0001")'}
+    gone = {**mapping.HINTS["entries"][0], "id": "99999-0001", "call": 'stats_describe("de", "99999-0001")'}
     monkeypatch.setitem(mapping.HINTS, "entries", [*mapping.HINTS["entries"], gone])
     rows = await mapping.build_destatis()
     assert [r["id"] for r in rows] == ["12411-0010", "99999-0001"]
-    assert rows[1]["call"] == 'govdata_table("99999-0001")' and rows[1]["period"] == ""
+    assert rows[1]["call"] == 'stats_describe("de", "99999-0001")' and rows[1]["period"] == ""
 
 
 async def test_map_builders(fake):
@@ -350,7 +404,7 @@ async def test_map_builders(fake):
             "keywords": "bayern bundesländer",
             "period": "",
             "updated": "2026-06-16",
-            "call": 'govdata_table("12411-0010")',
+            "call": 'stats_describe("de", "12411-0010")',
         }
     ]
     rows = {r["id"]: r for r in await mapping.build_catalogue()}
@@ -368,12 +422,12 @@ async def test_find_data_reaches_german_tables_in_english_and_german(tmp_path, f
     monkeypatch.setattr(server, "SOURCE_MAP", m)
     for q in ("population by state", "Bevölkerung Bundesländer"):
         out = await call("find_data", query=q, sources=["Destatis"])
-        assert '|Destatis|12411-0010|Bevölkerung: Bundesländer, Stichtag|||govdata_table("12411-0010")' in out
+        assert '|Destatis|12411-0010|Bevölkerung: Bundesländer, Stichtag|||stats_describe("de", "12411-0010")' in out
 
 
 async def test_destatis_table_found_by_url_whatever_the_publisher(fake):
     out = await call("govdata_dataset", dataset_id="container-binnenschifffahrt")
-    assert 'values: govdata_table("46321-0101")' in out
+    assert 'values: stats_describe("de", "46321-0101")' in out
     assert govdata.table_id("https://example.org/tables/46321-0101_00") == ""  # not a Destatis URL
 
 

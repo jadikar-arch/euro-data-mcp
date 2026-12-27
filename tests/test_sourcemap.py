@@ -36,7 +36,7 @@ ENTRIES = {
             "keywords": "Bevölkerungsstand",
             "period": "",
             "updated": "",
-            "call": 'govdata_table("12411-0010")',
+            "call": 'stats_describe("de", "12411-0010")',
         },
         {
             "source": "Destatis",
@@ -46,7 +46,7 @@ ENTRIES = {
             "keywords": "Wohnimmobilien",
             "period": "",
             "updated": "",
-            "call": 'govdata_table("61262-0001")',
+            "call": 'stats_describe("de", "61262-0001")',
         },
     ],
     "Agrifood": [
@@ -482,7 +482,7 @@ def px_map() -> SourceMap:
     m = SourceMap(":memory:", synonyms=server.all_synonyms())
     for builder, source, ident, call in (
         ("Eurostat", "Eurostat", "une_rt_m", 'stats_describe("eu", "une_rt_m")'),
-        ("Destatis", "Destatis", "13211-0002", 'govdata_table("13211-0002")'),
+        ("Destatis", "Destatis", "13211-0002", 'stats_describe("de", "13211-0002")'),
         ("SCB", "SCB", "AKURLBefM", 'scb_describe("AKURLBefM")'),
     ):
         m.replace(builder, [{**ENTRY, "source": source, "id": ident, "title": "Unemployment rate", "call": call}])

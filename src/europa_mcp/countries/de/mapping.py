@@ -50,11 +50,11 @@ async def build_destatis() -> list[Entry]:
                     "keywords": " ".join(tags)[:1200],
                     "period": "",
                     "updated": str(r.get("modified") or r.get("metadata_modified") or "")[:10],
-                    "call": f'govdata_table("{tid}")',
+                    "call": f'stats_describe("de", "{tid}")',
                 }
             )
     # Hand-written rows (hints.json `entries`) for tables GovData no longer lists: 12411-0010 lost its dataset in
-    # December 2026, but govdata_table still serves it from Destatis.
+    # December 2026, but stats_describe still serves it from Destatis.
     have = {e["id"] for e in out}
     out += [{"period": "", "updated": "", **e} for e in HINTS["entries"] if e["id"] not in have]
     return out

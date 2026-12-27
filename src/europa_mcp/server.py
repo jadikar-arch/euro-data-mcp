@@ -198,6 +198,15 @@ def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit
     return picked
 
 
+def _destatis_rank() -> None:
+    from .countries.de import genesis
+
+    genesis.RANK = ranked_matches  # genesis can't import server (circular)
+
+
+_destatis_rank()
+
+
 def country_of(source: str) -> str:
     """The country package a source belongs to, as a name ('EU' for the EU-level sources)."""
     c = next((c for c in COUNTRIES if source in c.HINTS["sources"]), None)
