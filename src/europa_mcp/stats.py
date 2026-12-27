@@ -27,7 +27,9 @@ class DataQuery:
     def canonical(self) -> str:
         """The query as one stable line: sorted dimensions and codes, then the period spec."""
         dims = ";".join(f"{d}={','.join(sorted(map(str, c)))}" for d, c in sorted(self.filters.items()))
-        period = f"last_n={self.last_n}" if self.last_n else f"since={self.since or ''} until={self.until or ''}"
+        period = (
+            f"last_n={self.last_n}" if self.last_n is not None else f"since={self.since or ''} until={self.until or ''}"
+        )
         return f"{self.country}:{self.dataset_id}|{dims}|{period}"
 
 
@@ -71,7 +73,7 @@ def get(country: str) -> Connector:
 def connector_for(country: str, agency: str | None) -> Connector:
     c = get(country)
     if agency and c.country != "eu":
-        raise UserError(f"agency applies to country 'eu' (Eurostat) only, not '{c.country}'.")
+        raise UserError("agency only applies to country 'eu'.")
     return c
 
 
@@ -121,7 +123,7 @@ def register(mcp: FastMCP) -> None:
             limit,
             agency,
         )
-        return await c.data(q)
+        return await c.data(q)  # TODO(Task 7): return a rendered DataTable
 
     docs = {
         stats_search: "Find statistics tables of a country's office by topic; leave places and years out (they are "

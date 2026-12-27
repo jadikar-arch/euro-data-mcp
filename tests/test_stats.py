@@ -39,7 +39,7 @@ async def test_agency_with_a_country_other_than_eu_is_refused(fake):  # noqa: F8
     mcp = FastMCP("t")
     register_px(mcp, SRC)
     out = await call(mcp, "stats_search", country="tst", query="population", agency="eurostat")
-    assert out.startswith("Error:") and "eu" in out
+    assert out == "Error: agency only applies to country 'eu'."
 
 
 async def test_pxweb_office_through_stats_search_matches_the_old_tool(fake):  # noqa: F811
@@ -100,3 +100,12 @@ def test_the_canonical_query_is_stable_under_order():
     a = stats.DataQuery("se", "T1", {"B": ["2", "1"], "A": ["x"]}, last_n=3)
     b = stats.DataQuery("se", "T1", {"A": ["x"], "B": ["1", "2"]}, last_n=3)
     assert a.canonical() == b.canonical() == "se:T1|A=x;B=1,2|last_n=3"
+
+
+def test_every_real_pxweb_source_carries_its_country_code():
+    import importlib
+
+    for cc in sorted(PX_CODES):
+        src = importlib.import_module(f"europa_mcp.countries.{cc}.source").SRC
+        pkg = importlib.import_module(f"europa_mcp.countries.{cc}")
+        assert src.code and src.code == pkg.CODE == cc
