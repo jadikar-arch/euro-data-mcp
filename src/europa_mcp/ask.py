@@ -40,8 +40,10 @@ MAX_QUESTIONS = 3
 MAX_OPTIONS = 8
 MODES = ("card", "pop-up", "chat")
 DECLINED = "the user did not answer. Do not guess: ask in chat, or say what is needed to go on."
+NO_ANSWER = "(no answer)"
 CARD_SHOWN = (
-    "The question card is shown to the user. End the turn and wait for the user's reply; do not ask again in chat."
+    "The question card is shown to the user. End the turn and wait for the user's reply; do not ask again in chat. "
+    f"A question that comes back as '{NO_ANSWER}' is unanswered: ask it again."
 )
 
 # Words the model does not write. Other languages fall back to English, key by key.
@@ -98,7 +100,7 @@ class Question(BaseModel):
     id: str
     question: str = ""
     options: list[str] = Field(default_factory=list)
-    multi: bool = False  # several options may be picked
+    multiple: bool = False  # several options may be picked
     allow_other: bool = True  # "Other" free-text choice
 
 
@@ -158,7 +160,7 @@ def chat_text(questions: list[Question], language: str) -> str:
     out = [f"No pop-up or card is available: ask the user these in chat, in {language}, then go on with their answers."]
     for n, q in enumerate(questions, 1):
         opts = " | ".join(q.options)
-        tail = " (several may be picked)" if q.multi else ""
+        tail = " (several may be picked)" if q.multiple else ""
         out.append(f"{n}. {q.question} [{opts}]{tail}")
     return "\n".join(out)
 
@@ -192,7 +194,7 @@ async def pop_up_old(ctx: Context, questions: list[Question], w: dict[str, str])
     for q in questions:
         opts = pop_options(q, w)
         try:
-            res = await ctx.elicit(q.question, [opts] if q.multi else opts, response_title=q.question[:60])
+            res = await ctx.elicit(q.question, [opts] if q.multiple else opts, response_title=q.question[:60])
         except Exception as e:  # noqa: BLE001 - the client refused or failed
             log.info("elicitation failed: %s", e)
             return DECLINED
@@ -209,7 +211,7 @@ def input_required(questions: list[Question], w: dict[str, str]) -> mcp_types.In
         opts = pop_options(q, w)
         field: dict[str, Any] = (
             {"type": "array", "title": q.question, "items": {"type": "string", "enum": opts}}
-            if q.multi
+            if q.multiple
             else {"type": "string", "title": q.question, "enum": opts}
         )
         schema = {"type": "object", "required": ["value"], "properties": {"value": field}}
@@ -225,8 +227,10 @@ def answered(ctx: Context | None, questions: list[Question], w: dict[str, str]) 
         responses = ctx.input_responses if ctx else None
     except Exception:  # noqa: BLE001
         return None
-    if not responses or not any(q.id in responses for q in questions):
+    if not responses:
         return None
+    if not any(q.id in responses for q in questions):
+        return DECLINED
     raw: dict[str, Any] = {}
     for q in questions:
         res = responses.get(q.id)
@@ -247,6 +251,7 @@ def card(questions: list[Question], w: dict[str, str], title: str | None) -> Pre
     """One card: every question (radio or checkboxes, an 'other' field), one submit that messages the answers."""
     state: dict[str, Any] = {}
     lines: list[str] = []
+    conds: list[str] = []
     with PrefabApp(css_class="p-4") as app:
         with Card():
             if title:
@@ -257,26 +262,33 @@ def card(questions: list[Question], w: dict[str, str], title: str | None) -> Pre
                     for i, q in enumerate(questions):
                         with Column(gap=2):
                             Text(q.question, css_class="font-medium")
-                            if q.multi:
-                                picks = []
+                            others = [f"o_{i}"] if q.allow_other else []
+                            if q.multiple:
+                                keys, picks = [], []
                                 for j, opt in enumerate(q.options):
                                     state[f"c_{i}_{j}"] = False
                                     Checkbox(label=opt, name=f"c_{i}_{j}")
+                                    keys.append(f"c_{i}_{j}")
                                     picks.append(f"{{{{ c_{i}_{j} ? '{tmpl(opt)}; ' : '' }}}}")
-                                head = "".join(picks)
+                                head = "".join(picks) + (f"{{{{ o_{i} }}}}" if q.allow_other else "")
                             else:
+                                keys = [f"q_{i}"]
                                 state[f"q_{i}"] = ""
                                 with RadioGroup(name=f"q_{i}"):
                                     for opt in q.options:
                                         Radio(option=opt, label=opt)
-                                head = f"{{{{ q_{i} }}}}"
+                                head = f"{{{{ o_{i} ? o_{i} : q_{i} }}}}" if q.allow_other else f"{{{{ q_{i} }}}}"
                             if q.allow_other:
                                 state[f"o_{i}"] = ""
                                 Input(name=f"o_{i}", placeholder=w["other"])
-                                lines.append(f"{tmpl(q.question)}: {head}{{{{ o_{i} }}}}")
-                            else:
-                                lines.append(f"{tmpl(q.question)}: {head}")
-                    Button(w["submit"], on_click=SendMessage("\n".join(lines)))
+                            has = " || ".join([*keys, *others])
+                            conds.append(f"({has})")
+                            lines.append(f"{tmpl(q.question)}: {{{{ ({has}) ? '' : '{NO_ANSWER}' }}}}{head}")
+                    Button(
+                        w["submit"],
+                        disabled="{{ !(" + " && ".join(conds) + ") }}",
+                        on_click=SendMessage("\n".join(lines)),
+                    )
     app.state = state
     return app
 
@@ -294,7 +306,7 @@ def register(mcp: FastMCP) -> None:
         ctx: Context | None = None,
     ) -> ToolResult | mcp_types.InputRequiredResult | str:
         """Ask the user 1-3 short questions (2-8 options each) in their language; you write the text.
-        questions: [{id, question, options, multi?}]. A card, pop-up or chat list is chosen for you."""
+        questions: [{id, question, options, multiple?}]. A card, pop-up or chat list is chosen for you."""
         validate(questions)
         w = words(language)
         if can_show_card(ctx):

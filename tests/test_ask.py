@@ -39,6 +39,9 @@ async def test_card_for_apps_clients():
     assert "End the turn" in out and "do not ask again in chat" in out
     app = r.structured_content
     assert app and "Absenden" in str(app) and "Österreich" in str(app) and "sendMessage" in str(app)
+    flat = str(app)
+    assert "{{ o_0 ? o_0 : q_0 }}" in flat and "{{ (q_0 || o_0) ? '' : '(no answer)' }}" in flat
+    assert "!((q_0 || o_0) && (q_1 || o_1))" in flat and "(no answer)" in out
 
 
 async def test_popup_old_protocol():
@@ -70,7 +73,7 @@ async def test_popup_other_and_multiple():
         }
 
     qs = [
-        {"id": "a", "question": "Welche?", "options": ["x", "y", "z"], "multi": True},
+        {"id": "a", "question": "Welche?", "options": ["x", "y", "z"], "multiple": True},
         {"id": "b", "question": "Wo?", "options": ["u", "v"]},
     ]
     for mode in ("legacy", "auto"):
@@ -121,3 +124,20 @@ def test_answer_seam():
     assert r["answers"] == {"a": "x"} and r["mode"] == "card" and r["at"]
     with pytest.raises(ValueError):
         ask.answered_record({}, "nope")
+
+
+async def test_multiple_in_schema_and_card():
+    async with Client(server.mcp) as c:
+        tool = next(t for t in await c.list_tools() if t.name == "ask_user")
+    assert "multiple" in str(tool.inputSchema)
+    qs = [{"id": "a", "question": "Welche?", "options": ["x", "y"], "multiple": True, "allow_other": False}]
+    app = str((await ask_with(qs, ui=True)).structured_content)
+    assert "Checkbox" in app and "RadioGroup" not in app and "{{ c_0_0 ? 'x; ' : '' }}" in app
+
+
+def test_answers_for_no_known_question_are_declined():
+    class C:
+        input_responses = {"zzz": object()}
+
+    qs = [ask.Question(id="a", question="q", options=["x", "y"])]
+    assert ask.answered(C(), qs, ask.words("en")) == ask.DECLINED
