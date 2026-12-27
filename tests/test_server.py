@@ -118,7 +118,7 @@ async def test_every_country_skill_has_the_standard_profile_and_names_real_tools
         assert [m for m in PROFILE_ROWS if f"| {m} |" not in profile] == [], c.CODE
         assert f"(`{c.CODE}`)" in profile, c.CODE
         row = profile.split("| Tools |", 1)[1].split("\n", 1)[0]
-        # `a/b/c` shorthand after a prefix: eurostat_search/describe → eurostat_search, eurostat_describe
+        # `a/b/c` shorthand after a prefix: agri_endpoints/data → agri_endpoints, agri_data
         named = set()
         for group in re.findall(r"`([a-z_]+_[a-z_/]+)", row):
             prefix, *rest = group.split("/")
@@ -219,3 +219,34 @@ def test_a_comparison_of_countries_leads_with_the_eu_table_and_compare_is_not_a_
     assert order == ["Eurostat", "CBS", "Destatis", "SSB"]
     assert [r["source"] for r in server.scope_order(rows, "unemployment in the Netherlands")][0] == "CBS"
     assert {"compare", "vergleiche", "vergelijk", "compara"} <= STOPWORDS
+
+
+def test_no_old_tool_name_is_left():
+    """The per-office tools are gone; no doc, skill, script or test may still name them (CHANGELOG and the
+    design docs quote them on purpose)."""
+    import re
+    import subprocess
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    prefixes = "scb|statfin|statee|csb|ssb|sistat|bfs|hagstofa|dzs|cystat|makstat|statmd"
+    old = re.compile(
+        rf"\b(?:(?:{prefixes}|eurostat|cbs|ask)_(?:search|describe|codes|data)|govdata_tabl[e]|stats_cod[e])\b"
+    )
+    files = subprocess.run(
+        ["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    skip = ("docs/superpowers/", ".superpowers/")
+    hits = []
+    for name in files:
+        if name == "CHANGELOG.md" or name.startswith(skip):
+            continue
+        path = root / name
+        if not path.is_file() or name.endswith((".gz", ".lock")):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        hits += [f"{name}: {m.group(0)}" for m in old.finditer(text)]
+    assert not hits, "\n".join(sorted(set(hits)))

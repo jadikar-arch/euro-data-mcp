@@ -323,7 +323,7 @@ def check_time(last_n: int | None, since: str | None, until: str | None, limit: 
 # ---- tools ------------------------------------------------------------------------
 
 
-async def eurostat_search(query: str, agency: str | None, limit: int) -> str:
+async def run_search(query: str, agency: str | None, limit: int) -> str:
     """Datasets by topic, ranked like find_data; agency: eurostat (default) | empl | grow | taxud."""
     key, *_ = resolve_agency(agency)
     limit = max(1, min(limit, 50))
@@ -339,7 +339,7 @@ async def eurostat_search(query: str, agency: str | None, limit: int) -> str:
     return "\n".join(lines)
 
 
-async def eurostat_describe(dataset_id: str, agency: str | None) -> str:
+async def run_describe(dataset_id: str, agency: str | None) -> str:
     """A dataset's dimensions and codes; small code lists in full, others via stats_codes."""
     st = await structure(dataset_id, agency)
     out = [f"{st.id}: {st.title} ({st.agency})"]
@@ -367,7 +367,7 @@ async def eurostat_describe(dataset_id: str, agency: str | None) -> str:
     return "\n".join(out)
 
 
-async def eurostat_codes(dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
+async def run_codes(dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
     """Codes of a dataset dimension by label, e.g. geo 'Netherlands' → NL."""
     st = await structure(dataset_id, agency)
     d = st.dim(dimension)
@@ -386,7 +386,7 @@ async def eurostat_codes(dataset_id: str, dimension: str, query: str | None, lim
     return "\n".join(lines)
 
 
-async def eurostat_data(
+async def run_data(
     dataset_id: str,
     filters: dict[str, list[str]] | None,
     agency: str | None,
@@ -491,13 +491,13 @@ class EurostatConnector:
     owner = "European Union"
 
     async def search(self, query: str, include_discontinued: bool, limit: int, agency: str | None) -> str:
-        return await eurostat_search(query, agency, limit)
+        return await run_search(query, agency, limit)
 
     async def describe(self, dataset_id: str, agency: str | None) -> str:
-        return await eurostat_describe(dataset_id, agency)
+        return await run_describe(dataset_id, agency)
 
     async def codes(self, dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
-        return await eurostat_codes(dataset_id, dimension, query, limit, agency)
+        return await run_codes(dataset_id, dimension, query, limit, agency)
 
     async def dimensions(self, dataset_id: str, agency: str | None) -> tuple[str, list[Dimension]]:
         st = await structure(dataset_id, agency)
@@ -507,7 +507,7 @@ class EurostatConnector:
         return st.title, dims
 
     async def data(self, q: DataQuery) -> str:  # a DataTable from Task 7 on
-        return await eurostat_data(q.dataset_id, q.filters, q.agency, q.last_n, q.since, q.until, q.limit)
+        return await run_data(q.dataset_id, q.filters, q.agency, q.last_n, q.since, q.until, q.limit)
 
 
 def register(mcp: FastMCP) -> None:

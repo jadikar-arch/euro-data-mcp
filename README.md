@@ -44,11 +44,11 @@ Every number below was fetched through Europa's own MCP tools (no other data), t
 
 ![Unemployment rate in Norway, Switzerland, Slovenia and the EU, last 36 months](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/unemployment.png)
 
-**Three national offices, the latest city figures:** `ssb_data`, `sistat_data` and `bfs_data`
+**Three national offices, the latest city figures:** `stats_data` for `no`, `si` and `ch`
 
 ![Population of the largest cities of Norway, Switzerland and Slovenia](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/cities.png)
 
-**A national series:** `bfs_data("1003020000_102", …)`, Swiss hotel nights per year, with the 2020 drop
+**A national series:** `stats_data("ch", "1003020000_102", …)`, Swiss hotel nights per year, with the 2020 drop
 
 ![Hotel overnight stays in Switzerland per year, 2015 to 2025](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/swiss-hotel-nights.png)
 

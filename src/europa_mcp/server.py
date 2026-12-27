@@ -43,7 +43,7 @@ for _c in COUNTRIES:
 
 INSTRUCTIONS = (
     "Open data from European countries and EU institutions.\n"
-    "1. Start with find_data(topic) unless you already know the dataset id: it ranks the best "
+    "1. Start with find_data(topic): it ranks the best "
     "datasets/endpoints across all sources, with the exact next call. The user chooses: in apps that "
     "support it they pick from the list themselves; otherwise show them the ranked list (rank, title, "
     "period, breakdowns) and wait for their choice before fetching data, unless they already named one. "

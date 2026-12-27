@@ -16,7 +16,7 @@ description: <Country> official data from <sources> - <main topics>. Read before
 | Licence | <licence and attribution line, as printed in the `source:` line> |
 | Data types | <tables / time series / files / maps / parliament; how many; period range> |
 | Geographic detail | <country, region, municipality, neighbourhood levels> |
-| Tools | <`<source>_search`, `_describe`, `_codes`, `_data` ...> |
+| Tools | <`stats_search`, `stats_describe`, `stats_codes`, `stats_data` with country `<cc>`; other tools by name> |
 | Use instead | <when another source fits better, e.g. Eurostat for cross-country comparisons> |
 
 ## Answering rules (official use)
@@ -35,10 +35,10 @@ Eurostat (`country_guide("eu")`).
 
 ## Workflow
 
-1. `<source>_search(query)`: <language> keywords work best, e.g. "<example>".
-2. `<source>_describe(id)`: <what it shows>.
-3. `<source>_codes(id, dimension, query)`: e.g. "<place>" → `<code>`.
-4. `<source>_data(id, filters, …)`: <how to get the latest period>.
+1. `stats_search("<cc>", query)`: <language> keywords work best, e.g. "<example>".
+2. `stats_describe("<cc>", id)`: <what it shows>.
+3. `stats_codes("<cc>", id, dimension, query)`: e.g. "<place>" → `<code>`.
+4. `stats_data("<cc>", id, filters, …)`: <how to get the latest period>.
 
 ## Codes
 

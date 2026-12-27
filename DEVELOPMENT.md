@@ -34,8 +34,8 @@ own `NOTES.md`. The server serves every `skills/<cc>/SKILL.md` as an MCP resourc
 resources to the model.
 
 **Adding a country:** use the `add-country` Claude Code skill in `.claude/skills/add-country`
-(probe the API, copy the templates, write the skill, test). Tool names are
-`<source>_<verb>` (e.g. `govdata_search`) so they stay unique as countries are added.
+(probe the API, copy the templates, write the skill, test). Statistics offices share `stats_search|describe|codes|data(country, …)`; other tools are named
+`<source>_<verb>` (e.g. `govdata_search`).
 
 ## Tools
 
@@ -43,10 +43,10 @@ resources to the model.
 |---|---|
 | `find_data(query, sources=None, per_source=4, limit=10, ask_user=True)` | **Start here.** Ranks the best datasets/endpoints across all sources (rank, match %, source, id, title, period, breakdowns, next call) and **lets the user choose**: in apps that support MCP elicitation a picker opens with the ranked options; elsewhere the assistant shows the list and asks. |
 | `country_guide(country)` | The country's skill text: sources, workflow, codes, pitfalls. |
-| `eurostat_search(query, agency="eurostat", limit=10)` | Find Eurostat datasets (English). `agency`: `eurostat`, `empl`, `grow` or `taxud` (DG dissemination APIs). |
-| `eurostat_describe(dataset_id, agency)` | Dimensions with the codes in use (SDMX `referencepartial`), period range, observation count. |
-| `eurostat_codes(dataset_id, dimension, query=None, agency, limit=50)` | Code lookup, e.g. geo `Netherlands → NL`. |
-| `eurostat_data(dataset_id, filters, agency, last_n, since, until, limit=500)` | JSON-stat values, newest first, with status flags. Over-broad queries are rejected before download. |
+| `stats_search(country, query, agency=None, limit=10)` | Find tables of any statistics office: `eu` Eurostat (English; `agency` only here: `eurostat`, `empl`, `grow` or `taxud`), `de` Destatis, `nl` CBS (Dutch keywords, English translated; catalogue cached) or one of the 13 PxWeb offices. |
+| `stats_describe(country, dataset_id, agency=None)` | Dimensions with the codes in use, period range, size (Eurostat: SDMX `referencepartial`; PxWeb: required or optional variables, measures; the id may be the last path segment). |
+| `stats_codes(country, dataset_id, dimension, query=None, limit=50)` | Code lookup by label, e.g. `stats_codes("eu", "une_rt_m", "geo", "Germany")` → `DE`; `stats_codes("nl", id, "RegioS", "Amsterdam")` → `GM0363`. |
+| `stats_data(country, dataset_id, filters, last_n, since, until, limit=500)` | Values, newest first, with status flags. Over-broad queries are refused before download (Eurostat, CBS ~100k rows, PxWeb 20,000 values). CBS measures go in `filters["Measures"]`; `last_n=1` is the latest period. |
 | `agri_endpoints(query=None)` | DG AGRI agri-food endpoints (prices, production, trade, CMEF indicators) and their params, read from the OpenAPI spec. |
 | `agri_data(endpoint, params, limit=200)` | Rows from one endpoint; params are validated against the spec. |
 | `ep_meps(name, country, group, limit=50)` | Current MEPs. |
@@ -62,16 +62,9 @@ resources to the model.
 | `govdata_search(query, theme, publisher, format, level, page=0, limit=10)` | Search GovData, Germany's open data catalogue (168k datasets, German titles; English terms are translated). Filters: DCAT theme (`envi`, `soci`…), publisher, file format, level (federal/state/district/municipality). |
 | `govdata_dataset(dataset_id, max_files=15)` | Description, publisher, licence, level and numbered files. |
 | `govdata_preview(dataset_id, file=1, limit=20)` | First rows of a CSV or JSON file (reads at most 2 MB). |
-| `stats_*("de", …)` | Destatis GENESIS tables (e.g. `12411-0010`) through the shared search/describe/codes/data tools; filters are exact row/column labels. |
-| `cbs_search(query, include_discontinued, limit=10)` | Find CBS tables by Dutch topic keywords (English terms are translated); the catalogue is cached and searched in memory. |
-| `cbs_describe(dataset_id)` | A CBS table's dimensions (code counts, latest period) and measures. |
-| `cbs_codes(dataset_id, dimension, query, limit=50)` | Look up region, period or measure codes by title (`Amsterdam` → `GM0363`). |
-| `cbs_data(dataset_id, measures, filters, latest, limit=500)` | Values of a CBS table; refuses queries above ~100k rows. |
+| `stats_*(<cc>, …)` for `se fi ee lv no si ch is hr cy mk md xk` | Statistics Sweden / Finland / Estonia / Latvia / Norway / Slovenia / Switzerland / Iceland / Croatia / Cyprus / North Macedonia / Moldova / Kosovo (PxWeb; English or local words, whole-word match; Switzerland's tables are German). `stats_data` returns the newest period by default, `'*'` = all values; more than 6 measures must be chosen. |
+| `stats_*("de", …)` (via the four tools above) | Destatis GENESIS tables (e.g. `12411-0010`); filters are exact row/column labels. |
 | `cbs_releases(days=14, limit=30)` | CBS tables getting new data soon. |
-| `scb_search(query, include_discontinued, limit=10)`, `statfin_…`, `statee_…`, `csb_…`, `ssb_…`, `sistat_…`, `bfs_…`, `hagstofa_…`, `dzs_…`, `cystat_…`, `makstat_…`, `statmd_…`, `ask_…` | Find a table of Statistics Sweden / Finland / Estonia / Latvia / Norway / Slovenia / Switzerland / Iceland / Croatia / Cyprus / North Macedonia / Moldova / Kosovo (English or local words; whole-word match, all words must match). Switzerland's tables are German. |
-| `scb_describe(table_id)` … | Variables (value counts, required or optional, time) and measures of a table; the id may be the last path segment. |
-| `scb_codes(table_id, variable, query, limit=50)` … | Look up value codes by label (hierarchy dots ignored; periods newest first). |
-| `scb_data(table_id, filters, last_n, limit=500)` … | Values: newest period by default, `'*'` = all values, more than 6 measures must be chosen, refuses over 20,000 values. |
 
 ## Source map (`find_data`)
 
@@ -103,7 +96,7 @@ synonym matches, then BM25.
 
 **How a question becomes data.** The map answers *which dataset?*; the live APIs answer *what
 exactly is in it?* (`*_describe`, `*_codes`) and return the values (`*_data`), rejecting unknown
-codes instead of guessing. `find_data` and `eurostat_search` share one ranking:
+codes instead of guessing. `find_data` and `stats_search("eu", …)` share one ranking:
 
 1. share of the query words matched (title, theme path, keywords, breakdowns, synonyms; plurals
    stemmed, `R&D` kept, country names ignored since they are filters, not topics);
@@ -170,8 +163,8 @@ A typical answer takes 3–4 calls of under 400 tokens each:
 
 ```
 find_data("unemployment rate")                        → une_rt_m Unemployment by sex and age - monthly data
-eurostat_codes("une_rt_m", "geo", "Germany")          → DE|Germany
-eurostat_data("une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "unit": ["PC_ACT"], "s_adj": ["SA"]}, last_n=1)
+stats_codes("eu", "une_rt_m", "geo", "Germany")        → DE|Germany
+stats_data("eu", "une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "unit": ["PC_ACT"], "s_adj": ["SA"]}, last_n=1)
                                                       → 2026-09|4.1
                                                         source: https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/… · licence: CC BY 4.0
 ```

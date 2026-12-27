@@ -55,8 +55,8 @@ cell symbols on real data.
 Copy `templates/country/*` to `src/europa_mcp/countries/<cc>/`, replace the `<…>` placeholders,
 then add the module to `COUNTRIES` in `src/europa_mcp/countries/__init__.py`.
 
-- **Tool names** are `<source>_<verb>` and must be unique server-wide: `<source>_search`,
-  `_describe`, `_codes`, `_data` (e.g. `ssb_search` for Statistics Norway, `destatis_data`).
+- **Tool names** are `<source>_<verb>` and must be unique server-wide (e.g. `govdata_search`). A statistics
+  office is not a new tool family: expose it through the shared `stats_search|describe|codes|data(country, …)`.
   Docstrings: at most 3 lines, saying *when* to use the tool.
 - **Token rules** (same as every tool here): compact `|` tables via `common.compact_table`; strip
   envelopes and nulls; cap every result with `limit` and say when it is truncated; reject

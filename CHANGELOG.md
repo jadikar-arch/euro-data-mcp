@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- **One set of statistics tools for every office.** `stats_search`, `stats_describe`, `stats_codes` and `stats_data`
+  take the country as their first argument and replace the per-office tools (breaking rename):
+
+  | Old | New |
+  |---|---|
+  | `eurostat_search\|describe\|codes\|data` | `stats_*("eu", …)`; `agency=` only with `"eu"` |
+  | `cbs_search\|describe\|codes\|data` | `stats_*("nl", …)` |
+  | `govdata_table(id, query=…)` | `stats_data("de", id, filters={…})`; `stats_describe("de", id)` lists the values |
+  | `scb_search\|describe\|codes\|data` | `stats_*("se", …)` (Sweden) |
+  | `statfin_search\|describe\|codes\|data` | `stats_*("fi", …)` (Finland) |
+  | `statee_search\|describe\|codes\|data` | `stats_*("ee", …)` (Estonia) |
+  | `csb_search\|describe\|codes\|data` | `stats_*("lv", …)` (Latvia) |
+  | `ssb_search\|describe\|codes\|data` | `stats_*("no", …)` (Norway) |
+  | `sistat_search\|describe\|codes\|data` | `stats_*("si", …)` (Slovenia) |
+  | `bfs_search\|describe\|codes\|data` | `stats_*("ch", …)` (Switzerland) |
+  | `hagstofa_search\|describe\|codes\|data` | `stats_*("is", …)` (Iceland) |
+  | `dzs_search\|describe\|codes\|data` | `stats_*("hr", …)` (Croatia) |
+  | `cystat_search\|describe\|codes\|data` | `stats_*("cy", …)` (Cyprus) |
+  | `makstat_search\|describe\|codes\|data` | `stats_*("mk", …)` (North Macedonia) |
+  | `statmd_search\|describe\|codes\|data` | `stats_*("md", …)` (Moldova) |
+  | `ask_search\|describe\|codes\|data` | `stats_*("xk", …)` (Kosovo) |
+
+  Parameters follow the new names: `table_id` → `dataset_id`, `variable` → `dimension`. CBS `measures=[…]` →
+  `filters={"Measures": […]}` and `latest=true` → `last_n=1`. `find_data` rows now name `stats_describe("<cc>", id)`
+  as the next call.
+
 - **Iceland, Croatia, Cyprus, North Macedonia, Moldova and Kosovo** (`is`, `hr`, `cy`, `mk`, `md`, `xk`): their statistics
   offices' PxWeb APIs through the shared connector, with `hagstofa_*`, `dzs_*`, `cystat_*`, `makstat_*`, `statmd_*` and
   `ask_*` tools, find_data rows with headline tables, a term list for questions in Icelandic, Croatian, Greek, Macedonian,

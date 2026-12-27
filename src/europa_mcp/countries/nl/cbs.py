@@ -312,7 +312,7 @@ def rank(rows: list[dict[str, Any]], groups: list[list[str]]) -> list[dict[str, 
     return [t[-1] for t in scored]
 
 
-async def cbs_search(query: str, include_discontinued: bool, limit: int) -> str:
+async def run_search(query: str, include_discontinued: bool, limit: int) -> str:
     """CBS tables by topic; query: Dutch topic keywords (e.g. 'bevolking regio'), without places and years."""
     limit = max(1, min(limit, 50))
     groups = query_groups(query)
@@ -333,7 +333,7 @@ async def cbs_search(query: str, include_discontinued: bool, limit: int) -> str:
 # ---- describe / codes / data / releases ---------------------------------------------------
 
 
-async def cbs_describe(dataset_id: str) -> str:
+async def run_describe(dataset_id: str) -> str:
     """A table's measures and dimensions (with code counts); use them with stats_codes / stats_data."""
     ds = await resolve(dataset_id)
     dims, meas = await asyncio.gather(dimensions(ds), measure_codes(ds))
@@ -360,7 +360,7 @@ async def cbs_describe(dataset_id: str) -> str:
     return "\n".join(out)
 
 
-async def cbs_codes(dataset_id: str, dimension: str, query: str | None, limit: int) -> str:
+async def run_codes(dataset_id: str, dimension: str, query: str | None, limit: int) -> str:
     """Look up codes of a dimension (or 'Measures') by title, e.g. 'Amsterdam' → GM0363.
     Time dimensions are listed newest first; query 'JJ' = years, 'KW' = quarters, 'MM' = months."""
     limit = max(1, min(limit, 500))
@@ -394,7 +394,7 @@ async def cbs_codes(dataset_id: str, dimension: str, query: str | None, limit: i
     return "\n".join(lines)
 
 
-async def cbs_data(
+async def run_data(
     dataset_id: str,
     filters: dict[str, list[str]] | None,
     last_n: int | None,
@@ -553,13 +553,13 @@ class CbsConnector:
     owner = "Centraal Bureau voor de Statistiek (CBS)"
 
     async def search(self, query: str, include_discontinued: bool, limit: int, agency: str | None) -> str:
-        return await cbs_search(query, include_discontinued, limit)
+        return await run_search(query, include_discontinued, limit)
 
     async def describe(self, dataset_id: str, agency: str | None) -> str:
-        return await cbs_describe(dataset_id)
+        return await run_describe(dataset_id)
 
     async def codes(self, dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
-        return await cbs_codes(dataset_id, dimension, query, limit)
+        return await run_codes(dataset_id, dimension, query, limit)
 
     async def dimensions(self, dataset_id: str, agency: str | None) -> tuple[str, list[Dimension]]:
         ds = await resolve(dataset_id)
@@ -572,7 +572,7 @@ class CbsConnector:
         return ds["title"], out
 
     async def data(self, q: DataQuery) -> str:  # a DataTable from Task 7 on
-        return await cbs_data(q.dataset_id, q.filters, q.last_n, q.since, q.until, q.limit)
+        return await run_data(q.dataset_id, q.filters, q.last_n, q.since, q.until, q.limit)
 
 
 KINDS = {"Time": "time", "Geo": "geo"}

@@ -37,11 +37,11 @@ async def source_search(query: str, limit: int = 10) -> str:
 
 
 @safe
-async def source_data(table_id: str, filters: dict[str, list[str]] | None = None, limit: int = 500) -> str:
+async def source_data(dataset_id: str, filters: dict[str, list[str]] | None = None, limit: int = 500) -> str:
     """Fetch values. filters = {dimension: [codes]}; constant columns are shown once."""
     if not filters:
         raise UserError("Add filters; see <source>_describe for dimensions and codes.")
-    data = await fetch_json(f"{BASE}/<data endpoint>/{table_id}", {"<param>": "<value>"})
+    data = await fetch_json(f"{BASE}/<data endpoint>/{dataset_id}", {"<param>": "<value>"})
     cols, rows = ["<dim>", "value"], [[str(r["<dim>"]), str(r["value"])] for r in data][:limit]
     return "\n".join(compact_table(cols, rows)) or "No values for these filters."
 

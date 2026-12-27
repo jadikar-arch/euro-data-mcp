@@ -251,7 +251,7 @@ def test_rows_of_retired_builders_are_pruned(tmp_path):
 
     path = tmp_path / "m.db"
     old = SourceMap(path, builders={"ok": ok, "CBS": ok})
-    old.replace("CBS", [{"source": "CBS", "id": "37230ned", "title": "Bevolking", "call": 'cbs_describe("x")'}])
+    old.replace("CBS", [{"source": "CBS", "id": "37230ned", "title": "Bevolking", "call": 'stats_describe("nl", "x")'}])
     old.db.close()
     new = SourceMap(path, builders={"ok": ok})  # the CBS package is gone
     assert new.count("CBS") == 0
@@ -483,7 +483,7 @@ def px_map() -> SourceMap:
     for builder, source, ident, call in (
         ("Eurostat", "Eurostat", "une_rt_m", 'stats_describe("eu", "une_rt_m")'),
         ("Destatis", "Destatis", "13211-0002", 'stats_describe("de", "13211-0002")'),
-        ("SCB", "SCB", "AKURLBefM", 'scb_describe("AKURLBefM")'),
+        ("SCB", "SCB", "AKURLBefM", 'stats_describe("se", "AKURLBefM")'),
     ):
         m.replace(builder, [{**ENTRY, "source": source, "id": ident, "title": "Unemployment rate", "call": call}])
     return m

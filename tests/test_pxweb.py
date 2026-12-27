@@ -846,7 +846,7 @@ async def test_a_listing_per_database_keys_tables_by_database_and_walks_a_databa
 
 
 async def test_a_folder_walk_keys_tables_like_the_listing_and_keeps_a_table_in_two_folders_once():
-    """Norway's listing can fail: the walk then names tables by number too, so ssb_describe('07459') and the
+    """Norway's listing can fail: the walk then names tables by number too, so stats_describe("no", "07459") and the
     headline hints still match, and a table that sits in two folders is one row."""
     from europa_mcp.countries.no.source import SRC as NO
 

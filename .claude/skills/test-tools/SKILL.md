@@ -5,7 +5,7 @@ description: Test every tool of the europa-mcp server (Eurostat-family, agri-foo
 
 # Test the europa-mcp tools
 
-Optional argument: one or more tool names to test only those (e.g. `/test-tools eurostat_data`).
+Optional argument: one or more tool names to test only those (e.g. `/test-tools stats_data`).
 
 ## 1. Offline unit tests (mocked APIs, fast)
 
