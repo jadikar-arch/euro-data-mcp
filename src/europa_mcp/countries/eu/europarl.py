@@ -9,7 +9,8 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from ...common import READ_ONLY, NotFound, UserError, as_list, cell, clip, fold, safe, source_line
+from ...common import READ_ONLY, NotFound, UserError, as_list, cell, clip, fold, safe
+from ...table import DEFAULT_CHOICE, citation_for, tool_call
 from ...web import Memo, fetch_json
 
 BASE = "https://data.europarl.europa.eu/api/v2"
@@ -226,6 +227,20 @@ def flatten(item: dict[str, Any], lang: str, orgs: dict[str, str] | None = None)
     return lines
 
 
+def ep_citation(path: str, title: str, call: str) -> str:
+    return citation_for(
+        "European Parliament Open Data Portal",
+        "European Union",
+        path,
+        title,
+        "",
+        f"{BASE}/{path}",
+        EP_LICENCE,
+        DEFAULT_CHOICE,
+        call,
+    )
+
+
 # ---- MEPs ---------------------------------------------------------------------------
 
 
@@ -269,7 +284,10 @@ async def ep_meps(
     ]
     if len(meps) > limit:
         lines.append(f"# {limit} of {len(meps)}; filter by country/group or raise limit")
-    lines.append(source_line(f"{BASE}/meps/show-current", EP_LICENCE))
+    call = tool_call(
+        "ep_meps", [], {"name": name, "country": country, "group": group, "limit": limit if limit != 50 else None}
+    )
+    lines.append(ep_citation("meps/show-current", "Current Members of the European Parliament", call))
     return "\n".join(lines)
 
 
@@ -387,7 +405,19 @@ async def ep_votes(
     lines = [head] + ["|".join(cell(x) for x in r) for r in rows[:limit]]
     if len(rows) > limit:
         lines.append(f"# {limit} of {len(rows)}; narrow query or raise limit")
-    lines.append(source_line(f"{BASE}/meetings/MTG-PL-{date}/decisions", EP_LICENCE))
+    call = tool_call(
+        "ep_votes",
+        [],
+        {
+            "date": date.strip(),
+            "query": query,
+            "roll_call_only": True if roll_call_only else None,
+            "mep_id": mep_id,
+            "language": language if language != "en" else None,
+            "limit": limit if limit != 40 else None,
+        },
+    )
+    lines.append(ep_citation(f"meetings/MTG-PL-{date.strip()}/decisions", f"Plenary decisions of {date.strip()}", call))
     return "\n".join(lines)
 
 
@@ -497,7 +527,17 @@ async def ep_query(
     if (total and total > offset + shown) or shown < len(data["data"][:limit]):
         of = f" of {total}" if total else ""
         out.append(f"# {shown}{of}; use offset={offset + shown} or narrow params")
-    out.append(source_line(f"{BASE}/{ep}", EP_LICENCE))
+    call = tool_call(
+        "ep_query",
+        [endpoint],
+        {
+            "params": params or None,
+            "language": language if language != "en" else None,
+            "limit": limit if limit != 10 else None,
+            "offset": offset or None,
+        },
+    )
+    out.append(ep_citation(ep, f"European Parliament Open Data: {ep}", call))
     return "\n".join(out)
 
 

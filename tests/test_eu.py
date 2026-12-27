@@ -100,6 +100,15 @@ async def fresh():
     await web.aclose()
 
 
+def body(out: str) -> list[str]:
+    """The answer without its six-line citation block."""
+    return out.splitlines()[:-6]
+
+
+def block(out: str) -> list[str]:
+    return out.splitlines()[-6:]
+
+
 async def call(tool: str, **args) -> str:
     async with Client(server.mcp) as c:
         result = await c.call_tool(tool, args, raise_on_error=False)
@@ -328,16 +337,18 @@ async def test_agri_endpoints(fake_agri):
 
 async def test_agri_data(fake_agri):
     out = await call("agri_data", endpoint="/api/pigmeat/prices", params={"memberstatecodes": ["NL", "DE"]})
-    assert out.splitlines()[:-1] == [
+    assert body(out) == [
         "fixed: currency=EUR; unit=100 KG; weekNumber=40",
         "memberStateCode|price|value",
         "NL|€108.79|108.79",
         "DE|€155.34|155.34",
     ]
-    assert out.splitlines()[-1] == (
-        f"source: {agrifood.BASE}/api/pigmeat/prices?memberStateCodes=NL%2CDE"
-        " · licence: CC BY 4.0, © European Union (DG AGRI agri-food data portal)"
-    )
+    assert block(out)[2:4] == [
+        f"        · {agrifood.BASE}/api/pigmeat/prices?memberStateCodes=NL%2CDE",
+        "        · licence: CC BY 4.0, © European Union (DG AGRI agri-food data portal)",
+    ]
+    assert block(out)[5] == 'query: agri_data("pigmeat/prices", params={"memberStateCodes": "NL,DE"})'
+
     assert fake_agri.calls.last.request.url.params["memberStateCodes"] == "NL,DE"
     assert (await call("agri_data", endpoint="pigmeat/prices", params={"foo": 1})).startswith(
         "Error: Unknown param 'foo' for pigmeat/prices. Valid: memberStateCodes, beginDate"
@@ -507,21 +518,21 @@ def fake_ep():
 
 async def test_ep_meps_filters(fake_ep):
     out = await call("ep_meps", country="nl", group="renew")
-    assert out.splitlines()[:2] == ["id|name|country|group", "2|Bart GROOTHUIS|NL|Renew"]
-    assert out.splitlines()[2].startswith(f"source: {europarl.BASE}/meps/show-current · licence:")
+    assert body(out) == ["id|name|country|group", "2|Bart GROOTHUIS|NL|Renew"]
+    assert block(out)[2] == f"        · {europarl.BASE}/meps/show-current"
     assert "Lara WOLTERS" in await call("ep_meps", name="wolters")
 
 
 async def test_ep_votes(fake_ep):
     out = await call("ep_votes", date="2026-07-08")
-    assert out.splitlines()[:-1] == [
+    assert body(out) == [
         "topic|item|outcome|method|for|against|abstain|vote_id",
         "Water resilience|After § 5|REJECTED|HAND||||",
         "Report on Ukraine|§ 41|ADOPTED|ELECTRONIC_ROLLCALL|517|102|43|",
     ]
-    assert out.splitlines()[-1].startswith(f"source: {europarl.BASE}/meetings/MTG-PL-2026-07-08/decisions")
+    assert block(out)[2] == f"        · {europarl.BASE}/meetings/MTG-PL-2026-07-08/decisions"
     out = await call("ep_votes", date="2026-07-08", mep_id="42")
-    assert out.splitlines()[1:-1] == ["Report on Ukraine|§ 41|ADOPTED|ELECTRONIC_ROLLCALL|517|102|43||against"]
+    assert body(out)[1:] == ["Report on Ukraine|§ 41|ADOPTED|ELECTRONIC_ROLLCALL|517|102|43||against"]
     assert (await call("ep_votes", date="2026-08-01")).startswith("No plenary votes on 2026-08-01")
     assert (await call("ep_votes", date="8 July")).startswith("Error: date must be YYYY-MM-DD")
 
@@ -532,8 +543,8 @@ async def test_ep_query_compacts_documents(fake_ep):
     assert "files: https://data.europarl.europa.eu/distribution/doc/TA_en.pdf" in out
     assert "work_type: document-types/TEXT_ADOPTED" in out
     assert "eurovoc" not in out and "Huisvesting" not in out
-    assert out.splitlines()[-2] == "# 1 of 30; use offset=1 or narrow params"
-    assert out.splitlines()[-1].startswith(f"source: {europarl.BASE}/adopted-texts · licence:")
+    assert body(out)[-1] == "# 1 of 30; use offset=1 or narrow params"
+    assert block(out)[2] == f"        · {europarl.BASE}/adopted-texts"
     sent = fake_ep.calls.last.request.url.params
     assert sent["search-language"] == "en" and sent["format"] == "application/ld+json"
 
@@ -579,7 +590,7 @@ async def test_ep_votes_tells_same_label_budget_lines_apart():
     with respx.mock(assert_all_called=False) as mock:
         mock.get(f"{EP}/meetings/MTG-PL-2026-10-21/decisions").respond(200, json={"data": decisions})
         mock.get(f"{EP}/meetings/MTG-PL-2026-10-21/vote-results").respond(200, json=VOTE_ITEMS)
-        rows = (await call("ep_votes", date="2026-10-21")).splitlines()[1:-1]
+        rows = body(await call("ep_votes", date="2026-10-21"))[1:]
     assert [r.split("|")[1] for r in rows] == ["03 02 02 – Am 437", "03 02 02 – Am 222"]
     assert [r.split("|")[-1] for r in rows] == ["199085", "199086"]
 
@@ -606,7 +617,7 @@ async def test_ep_query_output_has_a_size_budget(fake_ep, monkeypatch):
     fake_ep.respond(200, json={"meta": {"total": 30}, "data": [{"id": f"doc{i}", "label": "x" * 40} for i in range(5)]})
     out = await call("ep_query", endpoint="adopted-texts", limit=5)
     assert out.count("- id: doc") == 1
-    assert out.splitlines()[-2] == "# 1 of 30; use offset=1 or narrow params"
+    assert body(out)[-1] == "# 1 of 30; use offset=1 or narrow params"
 
 
 def test_match_path_prefers_literal_segments():
@@ -887,14 +898,14 @@ async def test_dataeu_use_cases_say_how_old_they_are(fake_portal):
 
 async def test_dataeu_preview(fake_portal):
     out = await call("dataeu_preview", dataset_id="4420-food-prices", file=1)
-    assert out.splitlines() == [
+    assert body(out) == [
         "4420-food-prices file 1: CSV, 2 columns",
         "product|price",
         "bread|2.10",
         "milk|1.05",
         "# showing 2 of 2 rows",
-        "source: https://x/data.csv · licence: CC BY 4.0",
     ]
+    assert block(out)[2:4] == ["        · https://x/data.csv", "        · licence: CC BY 4.0"]
     assert (await call("dataeu_preview", dataset_id="4420-food-prices", file=2)).startswith(
         "Error: 4420-food-prices file 2 is PDF; only CSV/JSON"
     )

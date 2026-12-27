@@ -11,8 +11,9 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from ...common import READ_ONLY, TOPIC_STOPWORDS, NotFound, UserError, cell, clip, fold, safe, source_line
+from ...common import READ_ONLY, TOPIC_STOPWORDS, NotFound, UserError, cell, clip, fold, safe
 from ...preview import preview
+from ...table import DEFAULT_CHOICE, citation_for, tool_call
 from ...web import Memo, fetch, fetch_json
 
 PORTAL = "https://data.europa.eu"
@@ -340,7 +341,20 @@ async def dataeu_preview(dataset_id: str, file: int = 1, limit: int = 20) -> str
     if not url:
         raise UserError(f"File {file} has no URL.")
     out = await preview(f"{d.get('id')} file {file}", url, dist_format(x), limit)
-    out.append(source_line(url, dist_licence(x) or "not stated; check the publisher"))
+    call = tool_call("dataeu_preview", [dataset_id.strip()], {"file": file, "limit": limit if limit != 20 else None})
+    out.append(
+        citation_for(
+            "data.europa.eu",
+            "European Union",
+            str(d.get("id")),
+            text(d.get("title")),
+            modified(d),
+            url,
+            dist_licence(x),
+            DEFAULT_CHOICE,
+            call,
+        )
+    )
     return "\n".join(out)
 
 

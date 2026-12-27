@@ -65,7 +65,7 @@ async def test_eu_apis_end_to_end():
             previews.append("".join(getattr(b, "text", "") for b in r.content))
             if not previews[-1].startswith("Error"):
                 break
-        assert "source: http" in previews[-1], previews
+        assert "source: data.europa.eu" in previews[-1] and "\nquery: dataeu_preview(" in previews[-1], previews
 
 
 async def test_find_data_ranks_headline_datasets_first(tmp_path, monkeypatch):

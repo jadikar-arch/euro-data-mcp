@@ -11,7 +11,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from .common import cell, fmt_value, fold
 
@@ -328,19 +328,53 @@ def query_call(q: DataQuery) -> str:
     return f"stats_data({', '.join(args)})"
 
 
-def citation(t: DataTable, q: DataQuery, choice: str, retrieved: date | None = None) -> str:
-    """The block that ends every data answer: source, link, licence, how the dataset was chosen, the query."""
+def tool_call(name: str, args: list[Any], kwargs: dict[str, Any]) -> str:
+    """A tool call as text: positional arguments, then name=value pairs (None values left out)."""
+    parts = [json.dumps(a, ensure_ascii=False) for a in args]
+    parts += [f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in kwargs.items() if v is not None]
+    return f"{name}({', '.join(parts)})"
+
+
+def citation_for(
+    office: str,
+    owner: str,
+    dataset_id: str,
+    title: str,
+    updated: str,
+    url: str,
+    licence: str,
+    choice: str,
+    call: str,
+    retrieved: date | None = None,
+) -> str:
+    """The block that ends every data answer: source, link, licence, how the dataset was chosen, the call."""
     got = (retrieved or today()).isoformat()
-    updated = f"updated {t.updated}" if t.updated else f"updated: {NOT_STATED}"
+    upd = f"updated {updated}" if updated else f"updated: {NOT_STATED}"
     return "\n".join(
         [
-            f'source: {t.office} ({t.owner}) · dataset {t.dataset_id} "{t.title}"',
-            f"        · {updated} · retrieved {got}",
-            f"        · {t.page_url}",
-            f"        · licence: {t.licence or NOT_STATED}",
+            f'source: {office} ({owner}) · dataset {dataset_id} "{title}"',
+            f"        · {upd} · retrieved {got}",
+            f"        · {url}",
+            f"        · licence: {licence or NOT_STATED}",
             choice,
-            f"query: {query_call(_effective(t, q))}",
+            f"query: {call}",
         ]
+    )
+
+
+def citation(t: DataTable, q: DataQuery, choice: str, retrieved: date | None = None) -> str:
+    """The citation block of a statistics table, with the query that reproduces it."""
+    return citation_for(
+        t.office,
+        t.owner,
+        t.dataset_id,
+        t.title,
+        t.updated,
+        t.page_url,
+        t.licence,
+        choice,
+        query_call(_effective(t, q)),
+        retrieved,
     )
 
 

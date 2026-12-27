@@ -382,7 +382,7 @@ async def test_preview_csv_and_refusals(fake):
         "Mitte|397134",
         "Pankow|424307",
     ]
-    assert out.splitlines()[-1].startswith("source: https://daten.berlin.de/einwohner.csv · licence: ")
+    assert out.splitlines()[-4] == "        · https://daten.berlin.de/einwohner.csv"
     assert (await call("govdata_preview", dataset_id="einwohner-berlin", file=2)).startswith(
         "Error: einwohner-berlin file 2 is PDF; only CSV/JSON can be previewed"
     )

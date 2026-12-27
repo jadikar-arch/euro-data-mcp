@@ -7,8 +7,9 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from ...common import READ_ONLY, NotFound, UserError, cell, clip, compact_table, fold, safe, source_line
+from ...common import READ_ONLY, NotFound, UserError, cell, clip, compact_table, fold, safe
 from ...preview import preview
+from ...table import DEFAULT_CHOICE, citation_for, tool_call
 from ...web import Memo, fetch_json
 from . import SYNONYMS
 
@@ -252,8 +253,12 @@ async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> st
     if tid := table_id(url):
         return f'This is Destatis table {tid}; use stats_describe("de", "{tid}") for its values.'
     out = await preview(f"{d['name']} file {file}", url, fmt, limit)
-    licence = r.get("license") or d.get("license_title") or "see dataset"
-    out.append(source_line(url, licence))
+    licence = r.get("license") or d.get("license_title") or ""
+    updated = (extras(d).get("modified") or d.get("metadata_modified", ""))[:10]
+    call = tool_call("govdata_preview", [dataset_id.strip()], {"file": file, "limit": limit if limit != 20 else None})
+    out.append(
+        citation_for("GovData", "Germany", d["name"], d.get("title", ""), updated, url, licence, DEFAULT_CHOICE, call)
+    )
     return "\n".join(out)
 
 

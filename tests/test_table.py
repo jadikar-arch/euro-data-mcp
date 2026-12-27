@@ -270,3 +270,53 @@ def test_two_letter_swiss_canton_codes_are_regions_not_countries():
     assert levels["ZH"] == "region" and levels["BE"] == "region" and levels["GE"] == "region"
     assert levels["CH"] == "aggregate"
     assert table.geo_levels([("AT", "Austria"), ("DE", "Germany")]) == {"AT": "country", "DE": "country"}
+
+
+# ---- the citation block of the other data tools ------------------------------------------------------------
+
+from test_de import fake as fake_gov  # noqa: E402, F401
+from test_de import fresh as fresh_de  # noqa: E402, F401
+from test_eu import fake_agri, fake_ep, fake_portal, fresh  # noqa: E402, F401
+
+DATA_TOOLS = [
+    ("agri_data", {"endpoint": "pigmeat/prices", "params": {"memberStateCodes": ["NL", "DE"]}}, "fake_agri"),
+    ("dataeu_preview", {"dataset_id": "4420-food-prices", "file": 1}, "fake_portal"),
+    ("govdata_preview", {"dataset_id": "einwohner-berlin", "file": 1}, "fake_gov"),
+    ("ep_meps", {"country": "nl", "group": "renew"}, "fake_ep"),
+    ("ep_votes", {"date": "2026-07-08"}, "fake_ep"),
+    ("ep_query", {"endpoint": "adopted-texts", "params": {"text": "housing"}, "limit": 1}, "fake_ep"),
+]
+
+
+@pytest.mark.parametrize(("tool", "args", "fake"), DATA_TOOLS, ids=[t[0] for t in DATA_TOOLS])
+async def test_every_data_tool_ends_with_the_citation_block(tool, args, fake, request):
+    request.getfixturevalue(fake)
+    async with Client(server.mcp) as c:
+        result = await c.call_tool(tool, args, raise_on_error=False)
+    lines = "".join(getattr(b, "text", "") for b in result.content).splitlines()
+    block = lines[-6:]
+    assert block[0].startswith("source: ") and " · dataset " in block[0]
+    assert "retrieved 2026-12-27" in block[1]
+    assert block[2].strip().startswith("· http")
+    assert block[3].strip().startswith("· licence: ")
+    assert block[4] == table.DEFAULT_CHOICE
+    assert block[5].startswith("query: " + tool + "(")
+    assert block[5] == "query: " + CALLS[tool]
+
+
+CALLS = {
+    "agri_data": 'agri_data("pigmeat/prices", params={"memberStateCodes": "NL,DE"})',
+    "dataeu_preview": 'dataeu_preview("4420-food-prices", file=1)',
+    "govdata_preview": 'govdata_preview("einwohner-berlin", file=1)',
+    "ep_meps": 'ep_meps(country="nl", group="renew")',
+    "ep_votes": 'ep_votes(date="2026-07-08")',
+    "ep_query": 'ep_query("adopted-texts", params={"text": "housing"}, limit=1)',
+}
+
+
+def test_agri_dates_are_iso():
+    from europa_mcp.countries.eu import agrifood
+
+    assert agrifood.iso_date("beginDate", "01/09/2026") == "2026-09-01"
+    assert agrifood.iso_date("price", "01/09/2026") == "01/09/2026"
+    assert agrifood.iso_date("endDate", "") == ""
