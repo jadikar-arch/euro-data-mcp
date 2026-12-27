@@ -17,6 +17,10 @@ described:
 4. The mapping picks the exact table or endpoint and returns the next call.
 5. The tool returns the data; the model does the analysis.
 
+**Who uses it:** government officials, for official work. A wrong country, a wrong table or a number without
+its source is not acceptable. That is why there are two rounds of questions (first what is meant, then
+which dataset) and why every answer names its dataset and source in full.
+
 Steps 3–5 exist. This work adds step 2 and cuts the tool count so step 3 picks from fewer, clearer tools.
 
 ## Goals
@@ -31,7 +35,19 @@ Steps 3–5 exist. This work adds step 2 and cuts the tool count so step 3 picks
    `stats_data`, each with a required `country` parameter (a fixed list of codes). 79 tools → 32 (31 + `ask_user`).
 4. **Upgrade FastMCP** 4.1.0 → 4.2.11 (fixes to elicitation wire names, #7369, #7310, 4.2.7 property names) and
    add the `fastmcp[apps]` extra (`prefab-ui`) for the card.
-5. **Close the test gap** found on 2026-12-27: the live test calls search, describe, codes and data for every
+5. **A full citation in every data answer.** Today the last line is `source: <link> · licence: <licence>`.
+   It becomes a citation block that every data tool prints (one shared helper, replacing `source_line`):
+   ```
+   source: Eurostat (European Union) · dataset une_rt_a "Unemployment by sex and age - annual data"
+           · updated 2026-12-10 · retrieved 2026-12-27
+           · https://ec.europa.eu/eurostat/databrowser/view/une_rt_a/default/table?lang=en
+           · licence: CC BY 4.0, © European Union (Eurostat)
+   query: eurostat_data("une_rt_a", {"geo":["AT"],"age":["Y15-74"],"unit":["PC_ACT"],"sex":["T"]}, last_n=2)
+   ```
+   Office, dataset id and title, last update (when the API gives it), retrieval date, link, licence, and the
+   exact call that reproduces the numbers. The server instructions and every country guide tell the model to
+   show this block with every answer, unchanged, and to cite each dataset when an answer uses several.
+6. **Close the test gap** found on 2026-12-27: the live test calls search, describe, codes and data for every
    PxWeb country (today only describe).
 
 ## Non-goals
@@ -48,6 +64,8 @@ Steps 3–5 exist. This work adds step 2 and cuts the tool count so step 3 picks
 - More than two rounds of questions for one user question: at most one clarification round (country, topic,
   period) and one dataset pick.
 - A card that breaks or shows junk in apps without MCP Apps support.
+- Picking a dataset for the user when more than one matches (official use: round 2 is never skipped).
+- A data answer without its citation block, or with a citation the model rewrote.
 - Any number that does not come from a tool result (the existing answering rules stay as they are).
 - `find_data` hit@3 on the dev set dropping below 0.95, or the holdout dropping below its current 32/45.
 
@@ -141,7 +159,9 @@ model → eurostat_data(..., filters={"geo":["AT"]}, last_n=5) → analysis, wit
   behaviour, the dataset-pick pop-up, is unchanged except as decided below.
 - Decided by the user (2026-12-27): after the clarification round, once `find_data` has found sources, the
   model may ask a second round so the user picks the dataset. So the dataset pick stays as today: it still
-  pops up when there are several matches, also after a clarification. Two rounds at most; no third.
+  pops up when there are several matches, also after a clarification; it is never skipped, and the model never
+  picks for the user. When only one dataset matches, the model still names it (id, title, office) before
+  fetching. Two rounds at most; no third.
 - In the flow: user asks → (round 1) `ask_user`: country / topic / period → `find_data(..., country=…)` →
   (round 2) dataset pick from the ranked matches → data call → analysis.
 
@@ -171,6 +191,8 @@ model → eurostat_data(..., filters={"geo":["AT"]}, last_n=5) → analysis, wit
   "Arbeitslosenquote Bayern" doesn't; "työttömyysaste" doesn't (FI); "arbetslöshet" asks (SE/FI);
   "populația" asks (RO/MD); "inflacioni në Kosovë" doesn't; "unemployment" (English, no country) asks only if
   the matches come from several countries, as today; "compare unemployment Norway Sweden" doesn't.
+- Citation: a test calls every data tool (offline, mocked) and checks the block has office, id, title,
+  retrieval date, link, licence and a `query:` line that, run again, returns the same rows.
 - Live: for each PxWeb country, `stats_search`, `stats_describe`, `stats_codes`, `stats_data` on its first
   headline table.
 - Smoke script and eval updated to the new names; eval thresholds unchanged.
