@@ -452,7 +452,12 @@ async def cbs_data(
         ]
         if not in_range:
             raise UserError(f"No periods of {tid} between {since or 'the start'} and {until or 'the end'}.")
-        flt[tid] = in_range[:MAX_FILTER_VALUES]
+        if len(in_range) > MAX_FILTER_VALUES:
+            raise UserError(
+                f"{len(in_range)} periods of {tid} match since/until; max {MAX_FILTER_VALUES}. "
+                "Narrow since/until or use last_n."
+            )
+        flt[tid] = in_range
     want_latest = last_n is not None and time_dim is not None
 
     # Estimate the result size from code counts and reject over-broad queries before downloading.

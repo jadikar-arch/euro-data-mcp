@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import httpx
 import pytest
 import respx
@@ -280,6 +282,15 @@ async def test_cbs_since_until_filter_periods(fake):
     assert "Perioden eq '2026MM08'" in f and "2025JJ00" in f  # a month bound against a year: the year decides
     out = await data("37230ned", ["M000098"], flt, since="2030")
     assert out.startswith("Error: No periods of Perioden between 2030 and the end")
+
+
+async def test_cbs_since_until_matching_too_many_periods_is_refused(fake, monkeypatch):
+    many = [
+        {"Identifier": f"{1900 + i // 12}MM{i % 12 + 1:02d}", "Title": "x", "Status": "Definitief"} for i in range(250)
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "PERIODS", many)
+    out = await data("37230ned", ["M000098"], {"RegioS": ["GM0363"]}, since="1900")
+    assert out.startswith("Error: 250 periods of Perioden match since/until; max 200.")
 
 
 async def test_cbs_time_arguments_conflict(fake):
