@@ -41,6 +41,7 @@ class Dimension:
     codes: list[tuple[str, str]]  # (code, label)
     kind: Literal["time", "geo", "measure", "other"]
     total: str | None  # code of the total, if any
+    eliminable: bool = False  # may be left out: the office then aggregates it itself (PxWeb `elimination`)
 
 
 class Connector(Protocol):

@@ -583,7 +583,7 @@ def input_required(query: str, rows: list[dict[str, Any]]) -> mcp_types.InputReq
                 params=mcp_types.ElicitRequestFormParams(message=pick_question(query), requested_schema=schema)
             )
         },
-        request_state=confirm.seal([{k: r.get(k) or "" for k in keep} for r in rows]),
+        request_state=confirm.seal([{k: r.get(k) or "" for k in keep} for r in rows], "pick"),
     )
 
 
@@ -595,7 +595,7 @@ def answered(ctx: Context | None, query: str) -> str | None:
         return None
     if not responses or PICK not in responses:
         return None
-    rows = confirm.unseal(ctx.request_state) or []
+    rows = confirm.unseal(ctx.request_state, "pick") or []
     res = responses[PICK]
     if getattr(res, "action", "") != "accept" or not rows:
         return CLOSED
@@ -606,7 +606,11 @@ async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRe
     """2026-07-28 protocol: after the dataset pick, ask years/type in one request; the next call mints."""
     try:
         responses = ctx.input_responses if ctx else None
-        state = confirm.unseal(ctx.request_state) if responses else None
+        state = (
+            (confirm.unseal(ctx.request_state, "round2") or confirm.unseal(ctx.request_state, "pick"))
+            if responses
+            else None
+        )
     except Exception:  # noqa: BLE001
         return None
     if not responses:

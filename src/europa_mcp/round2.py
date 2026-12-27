@@ -142,6 +142,19 @@ def initial(d: Dimension, ref: DatasetRef) -> list[str]:
     return codes or ([d.total] if d.total else [d.codes[0][0]] if d.codes else [])
 
 
+def open_default(d: Dimension, ref: DatasetRef) -> list[str]:
+    """The codes a query must name for a dimension (so that it runs the same on every office): the model's
+    pre-selection, the total, or - where the office would refuse to guess - the first value. [] when the
+    office itself aggregates the dimension (or it has one value)."""
+    if d.kind == "measure" or preselected(d, ref):
+        return initial(d, ref)
+    if d.total:
+        return [d.total]
+    if d.eliminable or len(d.codes) < 2:
+        return []
+    return [d.codes[0][0]]
+
+
 def value_label(d: Dimension, code: str) -> str:
     label = dict(d.codes).get(code, "")
     return f"{code} – {label}" + (" (total)" if code == d.total else "") if label and label != code else code
@@ -194,9 +207,9 @@ def fields_for(p: Plan, w: dict[str, str]) -> list[Fld]:
     pre = [w["latest"], w["last_5"], w["last_10"], w["all"]]
     out = [Fld(f"y{p.idx}", f"{w['years']} ({p.title})", pre, dict(zip(pre, [[k] for k in PRESETS], strict=True)))]
     for d in p.dims or []:
-        if d.kind == "time" or not 2 <= len(d.codes) <= MAX_POPUP_VALUES:
+        first = open_default(d, p.ref) if d.kind != "time" else []
+        if not first or not 2 <= len(d.codes) <= MAX_POPUP_VALUES:
             continue
-        first = initial(d, p.ref)
         opts: dict[str, list[str]] = {}
         if len(first) > 1:
             opts["; ".join(first)] = first
@@ -214,6 +227,9 @@ def item_from(p: Plan, answers: dict[str, list[str]]) -> AnswerItem:
     for key, codes in answers.items():
         if key.startswith(f"d{p.idx}_"):
             filters[key.split("_", 1)[1]] = codes
+    for d in p.dims or []:  # not asked (too many values): still explicit, so the query runs as confirmed
+        if d.kind != "time" and d.id not in filters and not preselected(d, p.ref) and (dflt := open_default(d, p.ref)):
+            filters[d.id] = dflt
     return AnswerItem(
         country=p.ref.country, dataset_id=p.ref.dataset_id, agency=p.ref.agency, filters=filters,
         years=(answers.get(f"y{p.idx}") or ["latest"])[0],
@@ -278,7 +294,7 @@ async def fields_request(
     plans = await load(refs, idxs)
     reqs = {f.key: field_request(f) for p in plans for f in fields_for(p, w)}
     return mcp_types.InputRequiredResult(
-        input_requests=reqs, request_state=confirm.seal({**(extra or {}), "idxs": idxs})
+        input_requests=reqs, request_state=confirm.seal({**(extra or {}), "idxs": idxs}, "round2")
     )
 
 
@@ -288,7 +304,7 @@ async def modern(
     """2026-07-28 protocol: round 1 asks the dataset (several alternatives) or goes straight to the fields;
     the dataset's fields are asked in one request, the next call mints. State carries the dataset index."""
     responses = getattr(ctx, "input_responses", None) or {}
-    state = (confirm.unseal(ctx.request_state) or {}) if responses else {}
+    state = (confirm.unseal(ctx.request_state, "round2") or {}) if responses else {}
     pick = len(refs) > 1 and not combine
 
     if not responses:
@@ -412,8 +428,9 @@ def dataset_block(p: Plan, state: dict[str, Any], w: dict[str, str]) -> dict[str
             if d.kind == "time":
                 continue
             label = d.label or d.id
-            pre = initial(d, ref) if (d.kind == "measure" or preselected(d, ref)) else []
-            if len(pre) == 1 and 2 <= len(d.codes) <= MAX_CARD_VALUES:
+            pre = open_default(d, ref)
+            choose = d.kind == "measure" or bool(preselected(d, ref)) or (len(pre) == 1 and pre != [d.total])
+            if choose and len(pre) == 1 and 2 <= len(d.codes) <= MAX_CARD_VALUES:
                 name = f"s_{i}_{j}"
                 state[name] = pre[0]
                 Text(label)
@@ -422,15 +439,18 @@ def dataset_block(p: Plan, state: dict[str, Any], w: dict[str, str]) -> dict[str
                         SelectOption(value=c, label=value_label(d, c) if lab else c)
                 filters[d.id] = [f"{{{{ {name} }}}}"]
                 parts.append("{{ " + lookup_expr(name, d.codes) + " }}")
-            elif pre:  # pinned: several codes, or too many to offer
+            elif pre:  # named in the query: the total, or several codes, or too many values to offer
                 filters[d.id] = pre
                 factor *= len(pre)
-                parts.append(f"{label}: {len(pre)} values" if len(pre) > 1 else f"{label}: {pre[0]}")
-            elif d.total:
-                parts.append(f"{label}: total")
-            else:  # nothing chosen: the whole dimension
-                factor *= max(len(d.codes), 1)
-                parts.append(f"{label}: all {len(d.codes)} values")
+                parts.append(
+                    f"{label}: total"
+                    if pre == [d.total]
+                    else f"{label}: {len(pre)} values"
+                    if len(pre) > 1
+                    else f"{label}: {pre[0]}"
+                )
+            elif d.eliminable:  # left out: the office aggregates it
+                parts.append(f"{label}: total (eliminated by the office)")
         item["filters"] = filters if dims is not None else {k: v for k, v in ref.preselect.items() if v}
         n = len(codes)
         rows_expr = (

@@ -69,13 +69,14 @@ def _open(token: str | None) -> Any:
         return None
 
 
-def seal(data: object) -> str:
-    """Signed request state: a client cannot edit what the server asked it to carry."""
-    return _seal(data)
+def seal(data: object, purpose: str) -> str:
+    """Signed request state, tagged with what it is for: a client cannot edit it or hand it to another step."""
+    return _seal({"p": purpose, "v": data})
 
 
-def unseal(state: str | None) -> Any:
-    return _open(state)
+def unseal(state: str | None, purpose: str) -> Any:
+    got = _open(state)
+    return got["v"] if isinstance(got, dict) and got.get("p") == purpose else None
 
 
 # Card nonces: a data card carries one in its button's arguments (never in the text the model sees);

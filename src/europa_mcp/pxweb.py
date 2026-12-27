@@ -1015,6 +1015,7 @@ class PxConnector:
                 codes=list(zip(v["values"], v["texts"], strict=True)),
                 kind=dimension_kind(v),
                 total=v["total"],
+                eliminable=bool(v.get("elim")),
             )
             for v in m["vars"]
         ]

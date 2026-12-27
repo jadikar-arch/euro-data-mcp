@@ -25,13 +25,14 @@ DIMS = [
 class FakeOffice:
     office, owner = "Fake office", "Fakeland"
 
-    def __init__(self, country="xx"):
+    def __init__(self, country="xx", dims=None):
         self.country = country
+        self.dims = dims or DIMS
         self.loaded: list[str] = []
 
     async def dimensions(self, dataset_id, agency):
         self.loaded.append(dataset_id)
-        return f"Title of {dataset_id}", DIMS
+        return f"Title of {dataset_id}", self.dims
 
 
 @pytest.fixture
@@ -250,23 +251,58 @@ async def test_alternatives_submit_mints_nothing_and_yields_the_single_dataset_c
     assert office.loaded == ["ds2"] and '"kind": "data"' in flat and "thousand persons" in flat and '"2025"' in flat
 
 
-async def test_you_will_get_lists_unpinned_dimensions_and_rows(office):
+def time_dim():
+    return Dimension("time", "Time", [(y, y) for y in YEARS], "time", None)
+
+
+async def card_for(office, dims):
+    office.dims = dims
     qs = [{"id": "d", "kind": "data", "datasets": [{"country": "xx", "dataset_id": "ds1", "title": "U"}]}]
     async with ui_client() as c:
         r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
-    flat = json.dumps(r.structured_content, ensure_ascii=False)
-    # geo is not pinned: all 2 values; sex has a total; rows = periods x 2 (latest 2, last 5 10, all 7 -> 14)
-    assert "Country: all 2 values" in flat and "Sex: total" in flat
-    assert "y_0 == 'latest' ? 2 : y_0 == 'last_5' ? 10 : y_0 == 'last_10' ? 14 : 14" in flat
+    return json.dumps(r.structured_content, ensure_ascii=False), nonce_of(r)
+
+
+async def test_you_will_get_names_a_total_the_query_pins(office):
+    """Destatis-shaped: omitting a dimension returns every label, so the card pins the total code."""
+    land = Dimension(
+        "land", "Region", [("DG", "Deutschland"), ("01", "Schleswig-Holstein"), ("02", "Hamburg")], "geo", "DG"
+    )
+    flat, nonce = await card_for(office, [land, DIMS[1], time_dim()])
+    assert "Region: total" in flat and '"land": ["DG"]' in flat
+    assert "y_0 == 'latest' ? 1 : y_0 == 'last_5' ? 5 :" in flat  # one row per period, not 3
+    async with ui_client() as c:  # the confirmed call carries the total
+        r = await c.call_tool(
+            "ask_user",
+            {"questions": [{"id": "d", "kind": "data", "datasets": [{"country": "xx", "dataset_id": "ds1"}]}]},
+            raise_on_error=False,
+        )
+        item = {"country": "xx", "dataset_id": "ds1", "filters": {"land": ["DG"], "unit": ["PC"]}, "years": "latest"}
+        out = text(await c.call_tool("record_answer", {"kind": "data", "items": [item], "nonce": nonce_of(r)}))
+    assert '"land": ["DG"]' in out
+
+
+async def test_you_will_get_px_variable_the_office_eliminates(office):
+    sex = Dimension("sex", "Sex", [("1", "Men"), ("2", "Women")], "other", None, eliminable=True)
+    flat, _ = await card_for(office, [sex, DIMS[1], time_dim()])
+    assert "Sex: total (eliminated by the office)" in flat and '"sex"' not in flat.split('"filters"')[1].split("}")[0]
+
+
+async def test_you_will_get_px_variable_that_must_be_chosen(office):
+    area = Dimension("area", "Area", [("N", "North"), ("S", "South"), ("E", "East")], "other", None)
+    flat, _ = await card_for(office, [area, DIMS[1], time_dim()])
+    assert '"area": ["{{ s_0_0 }}"]' in flat and '"s_0_0": "N"' in flat  # a required choice, first value preselected
+    assert "Area: all" not in flat
 
 
 def test_non_ascii_and_edited_tokens_are_refused():
     assert confirm.check("abc.é", "a:b") is None
     assert confirm.check("é.é", "a:b") is None
-    assert confirm.unseal("x.é") is None
-    state = confirm.seal({"idxs": [0]})
-    assert confirm.unseal(state) == {"idxs": [0]}
-    assert confirm.unseal("A" + state) is None
+    assert confirm.unseal("x.é", "round2") is None
+    state = confirm.seal({"idxs": [0]}, "round2")
+    assert confirm.unseal(state, "round2") == {"idxs": [0]}
+    assert confirm.unseal("A" + state, "round2") is None
+    assert confirm.unseal(state, "pick") is None  # another step's state
 
 
 async def test_canonical_folds_dataset_id_and_empty_filters(office):
@@ -426,3 +462,14 @@ async def test_find_data_pick_round_2_in_the_new_protocol(smap, office):  # noqa
     confirmed = DataQuery("eu", ds, {"unit": ["PC"], "sex": ["T"], "geo": ["AT"]}, last_n=1)
     assert (await confirm.verify(tok, confirmed)).channel == "pop-up"
     assert out.startswith("The user chose rank 1 of ") and "Next call: " in out
+
+
+async def test_popup_pins_totals_and_big_required_dimensions(office):
+    big = Dimension("big", "Big", [(f"c{i}", f"C{i}") for i in range(12)], "other", None)
+    land = Dimension("land", "Region", [("DG", "Deutschland")] + [(f"{i:02}", "x") for i in range(12)], "geo", "DG")
+    office.dims = [big, land, time_dim()]
+    h = answer_by_message([])
+    async with Client(server.mcp, elicitation_handler=h, mode="legacy") as c:
+        out = text(await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False))
+    line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
+    assert '"big": ["c0"]' in line and '"land": ["DG"]' in line
