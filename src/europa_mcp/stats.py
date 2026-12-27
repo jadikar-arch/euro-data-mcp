@@ -124,8 +124,7 @@ def register(mcp: FastMCP) -> None:
             limit,
             agency,
         )
-        t = await c.data(q)
-        return t if isinstance(t, str) else render(t, q, DEFAULT_CHOICE)  # str: connector not yet converted
+        return render(await c.data(q), q, DEFAULT_CHOICE)
 
     docs = {
         stats_search: "Find statistics tables of a country's office by topic; leave places and years out (they are "

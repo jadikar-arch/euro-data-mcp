@@ -228,10 +228,7 @@ async def test_codes_by_title_alias_and_time_status(fake):
 async def test_cbs_data_uses_the_shared_format(fake):
     out = await data("37230ned", ["M000098", "M000099"], {"RegioS": ["GM0363"]}, last_n=1)
     lines = out.splitlines()
-    assert (
-        lines[0]
-        == "37230ned: Bevolkingsontwikkeling; regio per maand · CBS (Statistics Netherlands) · updated 2026-11-13"
-    )
+    assert lines[0] == "37230ned: Bevolkingsontwikkeling; regio per maand · CBS · updated 2026-11-13"
     assert lines[1].startswith("definition: Aantal inwoners per regio.")
     assert lines[2] == (
         "unit: aantal · scale: not stated by the office · price basis: not stated by the office · frequency: annual"

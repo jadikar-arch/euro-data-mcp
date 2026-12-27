@@ -212,12 +212,35 @@ def total_label(code: str, label: str) -> str:
     return label
 
 
-def order_rows(rows: list[dict], dims: list[str], limit: int) -> tuple[list[dict], int]:
-    """Keep the newest `limit` rows (by period), then list them by the other dimensions and period ascending."""
+def order_rows(rows: list[dict], dims: list[str], limit: int, alpha: bool = True) -> tuple[list[dict], int]:
+    """Keep the newest `limit` rows (by period), then list them by the other dimensions (by code, or in the order
+    they first appear when `alpha` is False) and period ascending."""
     total = len(rows)
     newest = sorted(rows, key=lambda r: str(r["codes"].get("period", "")), reverse=True)[: max(0, limit)]
-    order = sorted(newest, key=lambda r: tuple(str(r["codes"].get(d, "")) for d in dims))
-    return order, total
+    if alpha:
+        return sorted(newest, key=lambda r: tuple(str(r["codes"].get(d, "")) for d in dims)), total
+    first: dict[tuple[str, str], int] = {}
+    for r in rows:
+        for d in dims:
+            first.setdefault((d, str(r["codes"].get(d, ""))), len(first))
+    key = lambda r: tuple(  # noqa: E731
+        (
+            first[(d, str(r["codes"].get(d, "")))] if d != "period" else 0,
+            str(r["codes"].get(d, "")) if d == "period" else "",
+        )
+        for d in dims
+    )
+    return sorted(newest, key=key), total
+
+
+def scale_of(unit: str) -> str:
+    """'thousands' or 'millions' when a unit says so ('x 1 000', '1000 persons', 'in millions'), else ''."""
+    u = fold(unit)
+    if re.search(r"x\s*1\s?(000\s?000|mln|mil)|million|mio\b", u):
+        return "millions"
+    if re.search(r"x\s*1\s?000\b|\b1\s?000\b|thousand|tausend|tsd\b", u):
+        return "thousands"
+    return ""
 
 
 # ---- rendering ----------------------------------------------------------------------------------------------

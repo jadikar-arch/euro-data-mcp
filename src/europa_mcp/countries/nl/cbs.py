@@ -570,18 +570,10 @@ async def run_data(
     unit = (
         used_units[0] if len(used_units) == 1 else "varies by measure; see column Measures_label" if used_units else ""
     )
-    scale = ""
-    if len(used_units) == 1:
-        scale = (
-            "millions"
-            if re.search(r"x\s*1\s?(000\s?000|mln|mil)", unit)
-            else "thousands"
-            if re.search(r"x\s*1\s?000\b", unit)
-            else ""
-        )
+    scale = table.scale_of(unit) if len(used_units) == 1 else ""
     return DataTable(
-        office="CBS (Statistics Netherlands)",
-        owner="Centraal Bureau voor de Statistiek (CBS)",
+        office="CBS",
+        owner="Centraal Bureau voor de Statistiek, Statistics Netherlands",
         dataset_id=ds["id"],
         title=ds["title"],
         updated=(ds.get("modified") or "")[:10],

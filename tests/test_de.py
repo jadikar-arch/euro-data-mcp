@@ -264,7 +264,8 @@ async def test_destatis_dimensions_kinds(fake):
 
 async def test_destatis_since_until(fake):
     out = await data(dataset_id="12411-0010", filters={"label1": ["Bayern"]}, since="2024", until="2024")
-    assert "period=Stichtag 31.12.2024" in out and "13248928" in out and "13245503" not in out and "13176426" not in out
+    assert "\n2024-12-31|13248928|" in out and "13245503" not in out and "13176426" not in out
+    assert "since/until compare by year when a period is of another kind than the bound" in out
     out = await data(dataset_id="12411-0010", filters={"label1": ["Bayern"]}, since="2025")
     assert "13245503" in out and "13248928" not in out
     out = await data(dataset_id="12411-0010", last_n=1, since="2024")
@@ -272,34 +273,50 @@ async def test_destatis_since_until(fake):
     assert (await data(dataset_id="12411-0010", since="2030")).startswith("Error: No periods")
 
 
-async def test_table_time_in_columns_and_last_n(fake):
+async def test_destatis_data_uses_the_shared_format(fake):
     out = await data(dataset_id="12411-0010", filters={"label1": ["berlin"]}, last_n=2)
-    assert out.splitlines()[:3] == [
-        "12411-0010: Bevölkerung: Bundesländer, Stichtag",
-        "about: Fortschreibung des Bevölkerungsstandes; Bevölkerungsstand (Anzahl)",
-        "as of: 16.06.2026",
+    lines = out.splitlines()
+    assert lines[0] == "12411-0010: Bevölkerung: Bundesländer, Stichtag · Destatis · updated 2026-06-16"
+    assert lines[1] == "definition: Fortschreibung des Bevölkerungsstandes; Bevölkerungsstand (Anzahl)"
+    assert lines[2] == (
+        "unit: Anzahl · scale: not stated by the office · price basis: not stated by the office · frequency: annual"
+    )
+    assert lines[3:8] == [
+        "fixed: label1=Berlin",
+        "keys: period   (one row per key; join other datasets on these)",
+        "period|value|flag",
+        "2024-12-31|3685265|",
+        "2025-12-31|3700577|",
     ]
-    assert "fixed: label1=Berlin\nperiod|value\nStichtag 31.12.2025|3700577\nStichtag 31.12.2024|3685265\n" in out
-    assert "notes: Berlin: bis 1989" in out
+    assert "rows: 2 of 2" in lines and "notes: Berlin: bis 1989 nur Berlin-West. Ab 2022: Zensus 2022." in lines
+    assert "        · https://www-genesis.destatis.de/genesis/online?operation=table&code=12411-0010" in lines
+    assert lines[-1] == 'query: stats_data("de", "12411-0010", {"label1": ["Berlin"]}, last_n=2)'
+    states = await data(dataset_id="12411-0010")
+    assert "label1|label1_label|geo_level|period|value|flag" in states
+    assert "Bayern|Bayern|region|2025-12-31|13245503|" in states
+    assert "period: latest only (default); use last_n, since/until for more" in states
 
 
 async def test_table_time_in_rows_skips_unpublished_and_base_year(fake):
     out = await data(dataset_id="61111-0002", last_n=1)
-    assert "fixed: label1=2026; label2=September" in out  # Oktober is '...' (not yet published)
-    assert "Verbraucherpreisindex 2020=100|126.6" in out  # German decimal converted
-    assert "Veränderung zum Vorjahresmonat in (%)|+3.3" in out
+    assert "price basis: index base 2020=100 · frequency: monthly" in out
+    assert "Verbraucherpreisindex 2020=100|Verbraucherpreisindex 2020=100|2026-09|126.6|" in out  # Oktober is '...'
+    assert "Veränderung zum Vorjahresmonat in (%)|Veränderung zum Vorjahresmonat in (%)|2026-09|3.3|" in out
     out = await data(
         dataset_id="61111-0002", since="2026", until="2026", filters={"column": ["Verbraucherpreisindex 2020=100"]}
     )
-    assert "August" in out and "September" in out
+    assert "\n2026-08|125.8|" in out and "\n2026-09|126.6|" in out
 
 
 async def test_table_symbols_truncation_and_errors(fake):
     out = await data(dataset_id="12411-0010", filters={"label1": ["Bremen"]})
-    assert "# symbols: . = secret; / = too uncertain; x = not applicable" in out
+    assert "period: latest only (default)" in out and "2025-12-31||/" in out and "flags: / = too uncertain" in out
+    out = await data(dataset_id="12411-0010", filters={"label1": ["Bremen"], "period": ["*"]})
+    assert "2023-12-31||." in out and "2024-12-31||x" in out
+    assert "flags: . = secret; / = too uncertain; x = not applicable" in out
     out = await data(dataset_id="12411-0010_00", limit=2)
-    assert "# truncated: 2 of 9 values; add filters or last_n=" in out
-    assert "# first-column labels: Bayern, Berlin, Bremen" in out
+    assert "rows: 2 of 3" in out and "# cut at limit=2; raise limit or narrow filters" in out
+    assert "first-column labels: Bayern, Berlin, Bremen" in out
     assert (await data(dataset_id="99999-9999")).startswith("Error: Unknown Destatis table")
     assert (await data(dataset_id="population")).startswith("Error: 'population' is not a GENESIS")
 
