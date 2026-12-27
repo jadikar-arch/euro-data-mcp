@@ -39,7 +39,7 @@ These answers are used by government staff. A wrong or invented number is worse 
    `<db>/<folders>/<TABLE>.px`; the last part alone (`MAN02005.px`) works when unique.
 3. `stats_codes("is", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality.
 4. `stats_data("is", dataset_id, filters={dimension: [codes]}, last_n=N)`: newest period by default; `'*'` selects all
-   values; optional variables left out are totals. The answer ends with a `source:` line.
+   values; optional variables left out are totals. The answer carries the citation block: show the citation block unchanged.
 
 ```
 stats_codes("is", "MAN02005.px", "Sveitarfélag", "Reykjav")        -> 0000 Reykjavikurborg

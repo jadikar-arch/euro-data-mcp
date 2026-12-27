@@ -43,7 +43,7 @@ These answers are used by government staff. A wrong or invented number is worse 
 3. `stats_codes("cy", dataset_id, dimension, query)`: look up a code by label. Variable names are copied from describe and may
    contain commas or slashes (`DISTRICT, MUNICIPALITY/COMMUNITY`).
 4. `stats_data("cy", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
-   values; variables left out and marked optional are totals. The answer ends with a `source:` line.
+   values; variables left out and marked optional are totals. The answer carries the citation block: show the citation block unchanged.
 
 ```
 stats_data("cy", "1820010E.px", {"PERIOD": ["1"], "POPULATION/PERCENTAGE CHANGE": ["0"]}, last_n=3)   -> population, end of year (000's): 2025 996.6

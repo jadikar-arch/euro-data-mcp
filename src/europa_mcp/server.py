@@ -58,10 +58,15 @@ for _c in COUNTRIES:
 
 INSTRUCTIONS = (
     "Open data from European countries and EU institutions.\n"
-    "1. Every data request starts with find_data(topic) (unless the user named a dataset): it ranks datasets "
-    "across all sources. When it says to ask first, call ask_user with its suggested questions. Then the "
-    "user confirms the dataset (and period/filters) in a card or pop-up, or in chat; stats_data and the other "
-    "data tools return numbers only with that confirmation. Never pick a dataset for the user.\n"
+    "1. Every data request starts with find_data(topic); when it says to ask first, call ask_user with its "
+    "suggested questions. Every request then goes through the user's confirmation; a dataset the user names "
+    'goes straight to it (ask_user kind="data" with that dataset): round 2 is never skipped. Pass '
+    "confirmation=<token> unchanged on exactly the confirmed call (stats_data, agri_data, dataeu_preview, "
+    "govdata_preview, ep_votes, ep_meps, ep_query); other years, filters or datasets need a new confirmation. "
+    'On "Dataset not confirmed by the user." call ask_user with that dataset and let the user choose; never '
+    "retry blindly or invent a token. In an app with no card or pop-up the numbers come back labelled "
+    '"dataset choice: not confirmed by the user in the app": pass that label on. ask_user: max 3 questions, '
+    "at most two rounds; never call find_data again to get around a decline.\n"
     "2. Before using a country's tools the first time, read its guide: country_guide(code) "
     "(also served as resource skill://<code>/SKILL.md). Join rules: skill://overview/SKILL.md.\n"
     "3. Every data answer carries the citation block of the tool result: show the citation block unchanged.\n"
@@ -71,7 +76,7 @@ INSTRUCTIONS = (
     "5. When the user asks what is covered, or names a country, call country_guide() without an argument: "
     "it lists every country, its sources and what else is available through Eurostat.\n"
     "6. Official use, no exceptions: every number comes from a tool result in this conversation, never from "
-    "memory, estimates or internet search. If the question is unclear (country, period, region, unit, "
+    "memory, estimates or internet search, and are never combined with sources outside this server. If the question is unclear (country, period, region, unit, "
     "definition), ask short questions first. Plot series and comparisons inline from the fetched numbers "
     'only. If nothing is found say "I cannot find data for this."; if only part is found say exactly what '
     'is covered; if unsure say "I don\'t know." Never fill a gap with a guess.\n'

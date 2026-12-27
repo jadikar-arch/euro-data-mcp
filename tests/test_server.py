@@ -119,7 +119,7 @@ async def test_every_country_skill_has_the_standard_profile_and_names_real_tools
         registered = {t.name for t in await client.list_tools()}
     for c in COUNTRIES:
         text = (server.SKILLS_DIR / c.CODE / "SKILL.md").read_text("utf-8")
-        assert text.startswith(f"---\nname: {c.CODE}\n"), c.CODE
+        assert text.startswith(f"---\nname: {c.CODE}\n") or text.startswith(f'---\nname: "{c.CODE}"\n'), c.CODE
         profile = text.split("## Profile", 1)[1].split("\n## ", 1)[0]
         assert [m for m in PROFILE_ROWS if f"| {m} |" not in profile] == [], c.CODE
         assert f"(`{c.CODE}`)" in profile, c.CODE
@@ -185,6 +185,10 @@ def test_answering_rules_are_in_the_instructions_every_skill_and_the_template():
     assert not [n for n, t in texts.items() if n != "overview" and "join checklist" in t.lower()]
     for phrase in ("How this was done", "show the citation block unchanged", "ask_user", "confirmation"):
         assert phrase in server.INSTRUCTIONS, phrase
+    assert "confirmation=" in server.INSTRUCTIONS and "unless the user named" not in server.INSTRUCTIONS
+    for t in [*texts.values(), server.INSTRUCTIONS]:
+        for old in ("show them the list", "wait for their pick", "ends with a `source:` line", "source: <url>"):
+            assert old not in t, old
     assert "wait for their choice" not in server.INSTRUCTIONS and "'source:' line" not in server.INSTRUCTIONS
 
 

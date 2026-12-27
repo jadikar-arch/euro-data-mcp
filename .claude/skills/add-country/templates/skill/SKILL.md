@@ -13,7 +13,7 @@ description: <Country> official data from <sources> - <main topics>. Read before
 | Languages | <language of titles, labels and codes; are English query words translated?> |
 | APIs | <API name and base URL for each source> |
 | Access | <keyless or key; rate limits; page and size limits> |
-| Licence | <licence and attribution line, as printed in the `source:` line> |
+| Licence | <licence and attribution line, as printed in the citation block> |
 | Data types | <tables / time series / files / maps / parliament; how many; period range> |
 | Geographic detail | <country, region, municipality, neighbourhood levels> |
 | Tools | <`stats_search`, `stats_describe`, `stats_codes`, `stats_data` with country `<cc>`; other tools by name> |

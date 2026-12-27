@@ -1,5 +1,5 @@
 ---
-name: no
+name: "no"
 description: Norway official statistics from Statistics Norway (SSB) Statbank - population, labour market, prices, GDP, wages, housing, births and deaths, migration, energy, crime, with regional detail down to county, municipality and city district. Read before using the ssb_* tools.
 ---
 
@@ -44,7 +44,7 @@ European countries use Eurostat (`country_guide("eu")`).
 3. `stats_codes("no", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code or its name from describe.
 4. `stats_data("no", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
-   values of a variable; variables left out and marked optional are totals. The answer ends with a `source:` line.
+   values of a variable; variables left out and marked optional are totals. The answer carries the citation block: show the citation block unchanged.
 
 ```
 stats_codes("no", "07459", "Region", "Bergen")                                  -> 4601 Bergen

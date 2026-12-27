@@ -44,7 +44,7 @@ countries use Eurostat (`country_guide("eu")`).
 3. `stats_codes("se", dataset_id, dimension, query)`: look up a code by label, e.g. a municipality. The variable can be
    its code or its name from describe.
 4. `stats_data("se", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
-   values of a variable; variables left out and marked optional are totals. The answer ends with a `source:` line.
+   values of a variable; variables left out and marked optional are totals. The answer carries the citation block: show the citation block unchanged.
 
 ```
 stats_codes("se", "BefolkningNy", "region", "Stockholm")                            -> 0180 Stockholm, 01 Stockholm county

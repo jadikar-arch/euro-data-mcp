@@ -45,7 +45,7 @@ neighbourhood) or Dutch-specific topics. For comparisons between EU countries us
    with code counts and the latest period.
 3. `stats_codes("nl", dataset_id, dimension, query)`: look up codes, e.g. `"Amsterdam"` -> `GM0363`.
    Use `dimension="Measures"` to search measures.
-4. `stats_data("nl", dataset_id, filters, last_n=1)` (measure codes go in `filters["Measures"]`; `since`/`until` filter periods, e.g. `since="2020"`): values, ending with a `source:` line.
+4. `stats_data("nl", dataset_id, filters, last_n=1)` (measure codes go in `filters["Measures"]`; `since`/`until` filter periods, e.g. `since="2020"`): values, with the citation block (show it unchanged).
    Filter every large dimension.
 
 `cbs_releases(days)` lists tables getting new data soon.

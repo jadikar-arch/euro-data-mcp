@@ -43,14 +43,13 @@ These answers are used by government staff. A wrong or invented number is worse 
 `fixed:` line (unit, age, sex, geo). National figures when regions were asked, an index when a
 level was asked, or a period years old: try the next candidate, or say what the data covers.
 
-**Cite every figure.** Data answers end with `source: <url> · licence: <licence>`. Give the user
-that link and licence with the numbers (and the dataset id), so they can check and reuse them.
+**Cite every figure.** Data answers carry the citation block (source, licence, dataset choice, query): show the citation block
+unchanged, with the dataset id, so the user can check and reuse the numbers.
 
 ## Eurostat and DGs
 
 1. `find_data(topic)` returns a ranked list (rank, match %, title, period, breakdowns) and lets the
-   **user** choose: a picker in apps that support it, otherwise show them the list and wait for
-   their pick before fetching. `stats_search("eu", query, agency="eurostat")` uses the same ranking. Ids such as
+   **user** choose: a picker in apps that support it, otherwise `ask_user` shows the choices. Numbers come only after the user's confirmation. `stats_search("eu", query, agency="eurostat")` uses the same ranking. Ids such as
    `prc_hpi_q`; `tps…`/`tec…`/`tes…`/`sdg_…` ids are Eurostat's curated "main tables" (few
    breakdowns, quick answers); `…_r_…`/`tgs…` ids have regions. Several rows can be right: pick by
    title, period and breakdowns, not just the first row.

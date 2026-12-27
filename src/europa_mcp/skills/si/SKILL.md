@@ -45,7 +45,7 @@ EU countries use Eurostat (`country_guide("eu")`).
    its code (`OBČINE`) or its English name (`MUNICIPALITIES`).
 4. `stats_data("si", dataset_id, filters={dimension: [codes]}, last_n=N)`: the newest period by default; `'*'` selects all
    values of a variable. Most SiStat variables are **required**, including region, age and sex: pick their
-   TOTAL code (`0`, `999`, `TOT`) when the user wants the total. The answer ends with a `source:` line.
+   TOTAL code (`0`, `999`, `TOT`) when the user wants the total. The answer carries the citation block: show the citation block unchanged.
 
 ```
 stats_codes("si", "05C4003S", "MUNICIPALITIES", "Ljubljana")                         -> 061 Ljubljana

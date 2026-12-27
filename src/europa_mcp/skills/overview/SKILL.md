@@ -1,6 +1,6 @@
 ---
 name: overview
-description: Start here for official European open data - which countries and sources the europa server covers, how to pick one, and the workflow every data question follows (find_data, country guide, tools, source line). Read first, then the guide of the country you use.
+description: Start here for official European open data - which countries and sources the europa server covers, how to pick one, and the workflow every data question follows (find_data, country guide, tools, citation block). Read first, then the guide of the country you use.
 ---
 
 # Overview: how to answer a data question
@@ -39,8 +39,8 @@ tool `country_guide("<code>")` for clients that cannot read resources.
    match: offer the user the countries (or an EU-wide comparison) and ask. Comparing countries:
    Eurostat. One country with regional detail or national definitions: its national source.
 2. `find_data(topic)`: ranked datasets across all sources with the exact next call. Put only the
-   topic in the query (any language); places and years are filters applied later. The user picks
-   from the list; show it and wait if your client cannot ask them.
+   topic in the query (any language); places and years are filters applied later. The user confirms the
+   dataset (card, pop-up or chat via `ask_user`); pass `confirmation=<token>` to the data call.
 3. Read the country guide once before its first tool call: languages, codes, pitfalls.
 4. Describe, look up codes, fetch: `stats_describe`, `stats_codes`, `stats_data` (with `country`).
 5. **Check before answering.** Dataset title and the `fixed:` line (unit, period, region, sex,
