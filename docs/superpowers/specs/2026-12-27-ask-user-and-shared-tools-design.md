@@ -254,6 +254,19 @@ rows: 3 of 3
 - The same applies, as far as the source allows, to `agri_data`, `dataeu_preview`, `govdata_preview` and the
   EP tools (unit, period form, empty for missing, row count).
 
+### Interactive views (added 2026-12-27)
+
+- In apps that show MCP Apps, `stats_data` returns, next to the text the model reads, an interactive view
+  built by the server from the rows it fetched (Prefab): a sortable, searchable table (`DataTable`), a chart
+  chosen by a fixed rule (time varies and ≤ 12 series → `LineChart`; one period across countries or groups →
+  `BarChart`, aggregates shown apart; otherwise table only), flags marked on the points, the unit on the axis,
+  and the citation block underneath. Optional `view: "auto" | "table" | "line" | "bar"` on `stats_data`.
+- The view and the text come from the same rows, so the numbers are identical. Apps without MCP Apps get
+  the text only.
+- **Generative UI is not used for numbers**: there the model writes the chart code and passes the data itself,
+  which breaks "no wrong numbers"; it also loads a Pyodide sandbox from a CDN. Charts of the model's own
+  combined analysis are drawn by the model as today, from fetched numbers, labelled as its calculation.
+
 ### Method summary (model side)
 
 - Server instructions, the answering rules in every guide, and the overview skill require: every answer that

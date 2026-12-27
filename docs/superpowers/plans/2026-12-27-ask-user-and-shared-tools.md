@@ -392,3 +392,22 @@ dependency), weekly-update and add-country skills (new connector registration an
 - [ ] **Step 3:** `.venv/bin/python .claude/skills/test-tools/scripts/smoke.py` → report n/N; failures only upstream.
 - [ ] **Step 4:** eval dev ≥ 0.95, holdout ≥ 32/45, ask set 100%.
 - [ ] **Step 5:** Commit `docs and live tests for the shared tools`; push the branch.
+
+### Task 15: Interactive views for `stats_data`
+
+**Files:** Create `src/europa_mcp/views.py`; modify `stats.py` (`stats_data(..., view="auto")`, registered with
+`app=PrefabAppConfig()`; returns `ToolResult(content=<rendered text>, structured_content=PrefabApp)` when
+`ctx.client_supports_extension(UI_EXTENSION_ID)`, else the text); `tests/test_views.py`.
+
+```python
+def chart_kind(t: DataTable, view: str) -> Literal["line", "bar", "table"]
+def build_view(t: DataTable, text_citation: str, kind: str) -> PrefabApp   # DataTable + chart + flags + citation
+```
+Rule: `auto` → `line` when `period` varies and series (combinations of other varying dims) ≤ 12; `bar` when
+one period and one varying non-time dim (aggregates in a separate group); else `table`. Asked `line`/`bar` that
+does not fit → table plus a note. Values plotted are exactly `t.rows` values (None = gap, never 0).
+
+- [ ] **Step 1: Failing tests:** `test_time_series_gives_a_line_chart`, `test_one_period_across_countries_gives_bars_with_aggregates_apart`,
+  `test_too_many_series_falls_back_to_table`, `test_view_numbers_equal_the_text_numbers` (every value in the
+  Prefab JSON appears in the text table and vice versa), `test_plain_client_gets_text_only`.
+- [ ] **Step 2–4:** FAIL → implement → pass. **Step 5:** Commit `views: interactive table and chart for stats_data`.
