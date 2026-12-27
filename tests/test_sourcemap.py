@@ -672,7 +672,7 @@ async def test_country_suppresses_asking(monkeypatch):
     monkeypatch.setattr(server, "SOURCE_MAP", px_map())
     assert "# ask first:" in await call(query="Arbeitslosenquote")
     out = await call(query="Arbeitslosenquote", country="at")
-    assert "# ask first:" not in out
+    assert "# ask first:" not in out and "# No country named" not in out
 
 
 def test_comparison_note_when_eu_and_national_rows_mix(monkeypatch):
@@ -693,3 +693,21 @@ async def test_pick_is_the_old_ask_user(smap):
         props = next(t for t in await c.list_tools() if t.name == "find_data").input_schema["properties"]
     assert "".join(getattr(b, "text", "") for b in r.content).startswith("Ranked matches")
     assert "pick" in props and "country" in props and "ask_user" not in props
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["CPI", "export", "imports exports", "election results val", "energy", "inflación", "PIB", "taux de chômage"],
+)
+def test_english_and_foreign_words_do_not_start_a_language_ask(monkeypatch, query):
+    assert server.language_group(query) is None
+    assert server.ask_first(query, None, ask_rows(monkeypatch)) == []
+
+
+@pytest.mark.parametrize(
+    ("query", "lang"),
+    [("Arbeitslosenquote", "de"), ("arbetslöshet", "sv"), ("populația", "ro"), ("populatia", "ro")],
+)
+def test_real_local_words_still_ask(monkeypatch, query, lang):
+    out = server.ask_first(query, None, ask_rows(monkeypatch))
+    assert out and out[1].endswith(f'language="{lang}")')

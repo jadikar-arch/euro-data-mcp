@@ -277,11 +277,40 @@ def country_choice_note(query: str, rows: list[dict[str, Any]]) -> list[str]:
     ]
 
 
+# Words that look like a local word but are English or international (cpi, export, energi, val ...): never a
+# sign that a question is written in a country's language.
+ENGLISH_LIKE = frozenset(
+    "cpi gdp pib hicp ppi gni export exports import imports energy energi energia val regio region bruto brutto "
+    "handel trafik traffic turism tourism turismo inflation inflacion index indeks euro bank sport media".split()
+)
+
+
+def language_signals(query: str) -> set[str]:
+    """Package codes whose own language the question is written in. A word counts only when it is not English or
+    international (ENGLISH_LIKE), no other language group's list has it, and an accented word matches only
+    with its accents ('inflación' is Spanish, not Albanian 'inflacion')."""
+    raw = language_words(folded=False)
+    group = lambda code: SHARED_LANGUAGE.get(code, code)  # noqa: E731 - de and ch share one language
+    owners: dict[str, set[Any]] = {}
+    for code, ws in language_words().items():
+        for w in ws:
+            owners.setdefault(w, set()).add(group(code))
+    tokens = re.findall(r"\w+", query.lower())
+    hit = set()
+    for code, ws in raw.items():
+        for w in ws:
+            f = fold(w)
+            if f in ENGLISH_LIKE or len(owners[f]) > 1:
+                continue
+            if any(t == w or (t == fold(t) and fold(t) == f) for t in tokens):
+                hit.add(code)
+    return hit
+
+
 def language_group(query: str) -> str | None:
     """The package code of a language several countries share ('de', 'se', ...) when the question is written
     in it and in no other covered language; None otherwise."""
-    words = set(re.findall(r"\w+", fold(query)))
-    hit = [code for code, w in language_words().items() if words & w]
+    hit = sorted(language_signals(query))
     return hit[0] if hit and all(code in SHARED_LANGUAGE for code in hit) else None
 
 
@@ -361,7 +390,7 @@ def pointed_at(query: str) -> tuple[set[str], set[str]]:
     return named, written
 
 
-def language_words() -> dict[str, set[str]]:
+def language_words(folded: bool = True) -> dict[str, set[str]]:
     """Country code → the local words that show a question is written in its language: the local side of its
     SYNONYMS, without English words, or its own LANGUAGE_WORDS when it borrows another country's list (Switzerland
     uses the German one: plain German points at Destatis only). A word two languages share ('inflacija' in
@@ -372,8 +401,9 @@ def language_words() -> dict[str, set[str]]:
             continue
         synonyms = getattr(c, "SYNONYMS", {})
         own = getattr(c, "LANGUAGE_WORDS", None)
-        local = {fold(w) for w in own} if own is not None else {fold(w) for ws in synonyms.values() for w in ws}
-        words[c.CODE] = local - {fold(k) for k in synonyms}
+        norm = fold if folded else str.lower
+        local = {norm(w) for w in own} if own is not None else {norm(w) for ws in synonyms.values() for w in ws}
+        words[c.CODE] = local - {norm(k) for k in synonyms}
     return words
 
 
@@ -562,7 +592,7 @@ async def find_data(
     notes = [
         *coverage_notes(scoped),
         *comparison_note(scoped, rows),
-        *([] if asking else country_choice_note(query, rows)),
+        *([] if asking or country else country_choice_note(query, rows)),
         *building_note(still_building),
         *snapshot_note(rows),
     ]
