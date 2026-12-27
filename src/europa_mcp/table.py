@@ -54,7 +54,7 @@ def today() -> date:
 # 2024JJ00 (year), 2024KW01 (quarter), 2024MM03 (month), 2024 / 2024Q1 / 2024K1 / 2024M03 / 2024-03 / 2024-Q1,
 # 2024W05 / 2024-W05 (week), 2024S1 / 2024-S1 (half year), 2024-03-15 (day).
 _PERIOD = re.compile(
-    r"(\d{4})(?:-?(?:(JJ)\d*|(?:KW|Q|K)(\d{1,2})|W(\d{1,2})|S([12])|(?:MM|M|-)?(\d{1,2})(?:-(\d{2}))?))?"
+    r"(\d{4})(?:-?(?:(JJ)\d*|(?:KW|Q|K)(\d{1,2})|W(\d{1,2})|[SH]([12])|(?:MM|M|-)?(\d{1,2})(?:-(\d{2}))?))?"
 )
 
 
@@ -96,7 +96,8 @@ def _kind(p: str) -> str:
 
 def frequency_of(period: str) -> str:
     """'annual', 'quarterly', 'monthly'… from one normalised period; '' when unknown."""
-    return _KINDS.get(_kind(period), "") if re.match(r"\d{4}", period) else ""
+    ok = re.fullmatch(r"\d{4}(?:-Q[1-4]|-S[12]|-W\d\d|-\d\d(?:-\d\d)?)?", period)
+    return _KINDS[_kind(period)] if ok else ""
 
 
 def one_frequency(periods: list[str]) -> tuple[list[str], str]:
@@ -180,6 +181,8 @@ def geo_level(code: str, label: str = "", regions_present: bool = False) -> GeoL
         return "aggregate"
     named_total = fold(label) in _AGG_FOLDED or str(label).strip().lower() in _AGG_FOLDED
     if named_total:
+        return "aggregate" if regions_present else "country"
+    if re.fullmatch(r"0+", c):  # an all-zero code is the national total ('00' in Sweden, Norway)
         return "aggregate" if regions_present else "country"
     if re.fullmatch(r"(WK|BU)\d+", c):  # Dutch district and neighbourhood
         return "other"

@@ -56,7 +56,7 @@ async def test_a_filter_given_as_a_label_or_other_case_resolves(fake):  # noqa: 
     by_label = await call(
         mcp, "stats_data", country="tst", dataset_id="POP001.px", filters={"region": ["whole COUNTRY"]}
     )
-    assert by_code == by_label and "Error" not in by_code
+    assert by_code.splitlines()[:-1] == by_label.splitlines()[:-1] and "Error" not in by_code  # only query: differs
     bad = await call(mcp, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["atlantis"]})
     assert bad.startswith("Error: Unknown value 'atlantis'") and "stats_codes" in bad
 
@@ -67,11 +67,11 @@ async def test_since_and_until_select_the_periods_in_range(fake):  # noqa: F811
     out = await call(
         mcp, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"]}, since="2024", until="2025"
     )
-    assert "2024" in out and "2025" in out and "2023" not in out
+    assert "|2024|" in out and "|2025|" in out and "|2023|" not in out
     one = await call(mcp, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["A"]}, since="2026M09")
-    assert "2026M09" in one and "2026M08" not in one
+    assert "\n2026-09|" in one and "2026-08|" not in one
     whole_year = await call(mcp, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["A"]}, until="2026")
-    assert "2026M08" in whole_year and "2026M09" in whole_year
+    assert "\n2026-08|" in whole_year and "\n2026-09|" in whole_year
 
 
 async def test_since_with_last_n_is_refused(fake):  # noqa: F811

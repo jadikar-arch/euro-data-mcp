@@ -456,13 +456,18 @@ async def test_codes_ignores_hierarchy_dots_orders_exact_first_and_lists_time_ne
 # ---- data -------------------------------------------------------------------------------
 
 
-async def test_data_defaults_to_the_latest_period_and_all_measures_and_cites_the_source(tools, fake):
+async def test_pxweb_data_uses_the_shared_format(tools, fake):
     out = await call(tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["Capital"]})
     lines = out.splitlines()
-    assert lines[0] == "POP001.px: Population by region and sex"
-    assert "fixed: region=..Capital; year=2025" in lines  # the latest period; hierarchy dots kept in the label
-    assert lines[-1] == "source: https://px.example/pxweb/POP/POP001.px · licence: CC0 1.0, Statistics Testland"
-    assert "# omitted variables use the server default (normally the total): sex" in lines
+    assert lines[0] == "POP001.px: Population by region and sex · TST · updated 2026-01-02"
+    assert "fixed: Region=01 (..Capital)" in lines  # hierarchy dots kept in the label
+    assert "ContentsCode|ContentsCode_label|period|value|flag" in lines
+    assert "P1|Population|2025|1026|" in lines and "P2|Population change|2025|7|" in lines  # the latest period
+    assert "period: latest only (default); use last_n, since/until for more" in lines
+    assert "        · https://px.example/pxweb/POP/POP001.px" in lines
+    assert "        · licence: CC0 1.0, Statistics Testland" in lines
+    assert lines[-1] == 'query: stats_data("tst", "POP001.px", {"Region": ["01"]})'
+    assert "omitted variables use the server default (normally the total): sex" in lines
     sent = {q["code"]: q["selection"] for q in fake.posts[-1]["query"]}
     assert sent["Year"] == {"filter": "top", "values": ["1"]} and sent["ContentsCode"]["values"] == ["P1", "P2"]
     assert "Sex" not in sent and fake.posts[-1]["response"] == {"format": "json"}
@@ -470,14 +475,15 @@ async def test_data_defaults_to_the_latest_period_and_all_measures_and_cites_the
 
 async def test_data_labels_measures_by_position_when_the_server_names_columns_after_the_table(tools):
     out = await call(tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"]}, last_n=2)
-    assert "measure" in out and "Population|" in out and "Population change|" in out
+    assert "P1|Population|2025|1025|" in out and "P2|Population change|2025|7|" in out
 
 
 async def test_data_omits_missing_symbols_and_counts_them(tools):
     out = await call(
         tools, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"], "Year": ["2023"]}
     )
-    assert "# omitted empty cells: {'-': 1}" in out and "Population change" not in out.split("# omitted")[0]
+    assert "P1|Population|2023|1023|" in out and "P2|Population change|2023||-" in out  # empty, never 0
+    assert "flags: - = " in out
 
 
 async def test_data_requires_a_choice_for_variables_that_cannot_be_omitted(tools):
@@ -487,13 +493,13 @@ async def test_data_requires_a_choice_for_variables_that_cannot_be_omitted(tools
         'Look codes up with stats_codes("tst", dataset_id, "dimension"); \'*\' means all values.'
     )
     ok = await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["Total"]}, last_n=1)
-    assert "2026M09" in ok and "5.4" in ok and "# omitted variables" not in ok
+    assert "2026-09|5.4|" in ok and "omitted variables" not in ok
 
 
 async def test_data_wildcard_star_selects_all_values_and_non_numeric_gaps_are_not_shown_as_numbers(tools):
     out = await call(tools, "stats_data", country="tst", dataset_id="UN01", filters={"Group": ["*"]}, last_n=1)
-    assert "Total" in out and "Men" not in out  # '..' = not available, so men and women have no value
-    assert "# omitted empty cells: {'..': 2}" in out
+    assert "A|Total (total)|2026-09|5.4|" in out  # the total is marked
+    assert "B|Men|2026-09||.." in out and "C|Women|2026-09||.." in out  # '..' = not available: empty, not 0
 
 
 async def test_data_refuses_unknown_ambiguous_and_over_broad_requests_before_asking_the_server(tools, fake):
@@ -719,7 +725,9 @@ async def test_a_table_caveat_is_printed_with_describe_and_data(fake):
     register_px(mcp, noted)
     assert "note: values are rounded" in await call(mcp, "stats_describe", country="tst", dataset_id="POP001.px")
     out = await call(mcp, "stats_data", country="tst", dataset_id="POP001.px", filters={"Region": ["00"]})
-    assert out.splitlines()[-2] == "# note: values are rounded" and out.splitlines()[-1].startswith("source: ")
+    assert "note: values are rounded" in out.splitlines() and out.index("note: values are rounded") < out.index(
+        "source: "
+    )
     assert "note:" not in await call(mcp, "stats_describe", country="tst", dataset_id="UN01")
 
 
@@ -928,8 +936,8 @@ async def test_an_inferred_month_variable_asks_for_the_newest_months_and_nil_is_
     pxweb.META.clear()
     month = next(q for q in sent["query"] if q["code"] == "Monat")
     assert month["selection"] == {"filter": "item", "values": ["2025M11", "2025M12"]}
-    assert out.index("2025M12") < out.index("2025M11")  # newest first
-    assert "West|2025M12|-" in out and "# omitted empty cells: {'..': 1}" in out
+    assert "1|East|region|2025-11|5|" in out and "2|West|region|2025-12|0|-" in out  # nil is a value, with its symbol
+    assert "2|West|region|2025-11||.." in out  # a gap is empty with its symbol, never 0
     assert "- = nil" in out and ".. = not available" in out
 
 
@@ -980,12 +988,9 @@ async def test_quality_flags_are_printed_apart_and_every_symbol_is_explained():
         out = await call(mcp, "stats_data", country="sym", dataset_id="U1", filters={"R": ["*"]})
     pxweb.CATALOG.clear()
     pxweb.META.clear()
-    assert "East|22 (M)" in out and "West|4.6 (M)" in out and "22 M" not in out
-    assert "# omitted empty cells: {'N': 1, 'z': 1}" in out
-    assert (
-        "# symbols (Statistics Testland): M = less reliable estimate, use with caution; N = too unreliable; z = confidential"
-        in out
-    )
+    assert "1|East|region|2026-Q2|22|M" in out and "2|West|region|2026-Q2|4.6|M" in out and "22 M" not in out
+    assert "3|North|region|2026-Q2||N" in out and "4|South|region|2026-Q2||z" in out
+    assert "flags: M = less reliable estimate, use with caution; N = too unreliable; z = confidential" in out
     assert pxweb.FLAGGED.match("12.2 M") and not pxweb.FLAGGED.match("2026M10") and not pxweb.FLAGGED.match("M 12")
 
 
@@ -1054,7 +1059,14 @@ async def test_switzerland_walks_one_database_per_cube_and_finds_the_unflagged_y
     assert "Jahr" in described and "2023" in described and "2025" in described
     year = next(q for q in sent["query"] if q["code"] == "Jahr")
     assert year["selection"] == {"filter": "item", "values": ["2024", "2025"]}
-    assert "1641113" in out and "|(1620020)" in out and "( )" not in out.split("# symbols")[0]
-    assert "# omitted empty cells: {'X': 1}" in out
+    assert "1|Zürich|region|2025|1641113|" in out and "1|Zürich|region|2024|1620020|( )" in out
+    assert "0|Schweiz|aggregate|2025||X" in out
     assert "( ) = statistically uncertain value" in out and "X = not given for data protection reasons" in out
     assert ch_page(f"{db}/{cube}") == f"https://www.pxweb.bfs.admin.ch/pxweb/de/{db}/{db}/{cube}"
+
+
+def test_a_dimension_is_a_geography_by_its_name_as_a_whole_word_not_a_substring():
+    var = {"time": False, "contents": False}
+    assert pxweb.dimension_kind({**var, "code": "Reg", "text": "Region of residence"}) == "geo"
+    assert pxweb.dimension_kind({**var, "code": "F", "text": "Area of study"}) == "other"
+    assert pxweb.dimension_kind({**var, "code": "G", "text": "Geographical origin of sales"}) == "other"

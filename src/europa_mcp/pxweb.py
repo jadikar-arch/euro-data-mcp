@@ -33,12 +33,20 @@ from .common import (
     as_list,
     cache_dir,
     cell,
-    compact_table,
     fold,
-    source_line,
 )
 from .sourcemap import HEADLINE_END, HEADLINE_MARK, Entry
 from .stats import DataQuery, Dimension
+from .table import (
+    LATEST_NOTE,
+    DataTable,
+    frequency_of,
+    geo_levels,
+    normalize_period,
+    order_rows,
+    plain_number,
+    total_label,
+)
 from .web import Memo, fetch_json
 
 log = logging.getLogger("europa_mcp")
@@ -52,6 +60,7 @@ MAX_CELLS = 20_000  # refuse queries above this many values before asking the se
 WALK_CONCURRENCY = 4
 MAX_DEFAULT_MEASURES = 6  # a table with more measures than this needs a choice, not a dump of all of them
 MISSING = {"", ".", "..", "...", "-", "--", ":", "x", "xx", "z", "n"}  # PxWeb symbols for 'no value' (lower case)
+UNIT_IN_LABEL = re.compile(r"\(([^()]{1,30})\)\s*$")  # 'Employed persons (thousands)' → thousands
 PERIOD_CODE = re.compile(r"^\d{4}(?:[A-Z]\d{1,2})?$")  # '2025', '2026M10', '2026Q3', '2026H2'
 # a value with a quality flag: '22 M' (Slovenia) or '7310( )' (Switzerland: a statistically uncertain value)
 FLAGGED = re.compile(r"^(-?\d[\d.,]*)(?:\s+([A-Za-z]{1,2})|\s*(\(\s*\)))$")
@@ -771,7 +780,7 @@ async def px_data(
     since: str | None = None,
     until: str | None = None,
     limit: int = 500,
-) -> str:
+) -> DataTable:
     limit = max(1, min(limit, 5000))
     t = await resolve(src, table_id)
     m = await table_meta(src, t["id"])
@@ -848,55 +857,124 @@ async def px_data(
     show_measure = contents_var is not None or len(measures) > 1
     time_code = time_var["code"] if time_var else None
     time_at = next((i for i, c in enumerate(dims) if c.get("type") == "t" or c.get("code") == time_code), None)
+    measure_dim = contents_var["code"] if contents_var else "measure"
+    sent_codes = (
+        next(q for q in query if q["code"] == contents_var["code"])["selection"]["values"] if contents_var else []
+    )
+    measure_codes = [c.get("code") or "" for c in measures]
+    if (
+        contents_var
+        and not all(c in by_var[contents_var["code"]] for c in measure_codes)
+        and len(sent_codes) == len(measures)
+    ):
+        measure_codes = list(sent_codes)  # servers that name the column after the table, not the measure
+    var_of = {v["code"]: v for v in vars_}
+    dim_ids = [c.get("code") or c.get("text") or "" for c in dims]
+    geo_dims = [d for d in dim_ids if d in var_of and dimension_kind(var_of[d]) == "geo"]
+    levels_of: dict[str, dict[str, str]] = {}
+    for g in geo_dims:
+        pairs = [(c, by_var[g].get(c, c)) for c in {rec["key"][dim_ids.index(g)] for rec in rows}]
+        found = geo_levels(pairs)
+        if any(v != "other" for v in found.values()):  # the kind AND the code patterns agree: a geography
+            levels_of[g] = found
 
-    table, empty, flags = [], {}, set()
-    for rec in sorted(rows, key=lambda r: period_key(r["key"][time_at]) if time_at is not None else (), reverse=True):
-        head = [by_var.get(c.get("code"), {}).get(k, k) for c, k in zip(dims, rec["key"], strict=False)]
-        for label, v in zip(labels, rec["values"], strict=False):
+    legend: dict[str, str] = {}
+    out_rows = []
+    for rec in rows:
+        codes = dict(zip(dim_ids, rec["key"], strict=False))
+        names = {d: by_var.get(d, {}).get(k, k) for d, k in codes.items()}
+        for d in codes:
+            if d not in levels_of and d != time_code and d in var_of:
+                total = var_of[d]["total"] == codes[d]
+                names[d] = total_label("T" if total else codes[d], names[d])
+        if time_at is not None:
+            period = normalize_period(codes.pop(dim_ids[time_at]))
+            names.pop(dim_ids[time_at])
+            codes["period"] = period
+        for i, v in enumerate(rec["values"][: len(measures)]):
             text = "" if v is None else str(v).strip()
-            if text in src.kept:  # a symbol that is a value ('-' = nil): shown, explained below the table
-                flags.add(text)
+            flag = ""
+            if text in src.kept:  # a symbol that is a value ('-' = nil): a value, explained below the table
+                value, flag = 0.0, text
             elif text.lower() in MISSING or text in src.symbols:
-                empty[text or "empty"] = empty.get(text or "empty", 0) + 1
-                continue
-            if (flagged := FLAGGED.match(text)) and (flag := flagged.group(2) or "( )") in src.symbols:
-                # '22 M' would read as 22 million: print the flag apart and explain it below the table;
-                # a bracket flag is printed the way the office prints it, '(7310)'
-                number = flagged.group(1)
-                text = f"({number})" if flag == "( )" else f"{number} ({flag})"
-                flags.add(flag)
-            table.append([*head, *([label] if show_measure else []), text])
-    names_ = [c.get("text") or c.get("code") for c in dims]
-    out = [heading(t, m["title"])]
-    if t["updated"]:
-        out.append(f"updated: {t['updated']}")
-    if not table:
-        out.append("No values for these filters." + (f" Empty cells: {empty}" if empty else ""))
-        if meanings := [f"{k} = {src.symbols[k]}" for k in empty if k in src.symbols]:
-            out.append(f"# symbols ({src.agency}): " + "; ".join(meanings))
-        return "\n".join(out)
-    shown = table[:limit]
-    out += compact_table([*names_, *(["measure"] if show_measure else []), "value"], shown)
-    if len(table) > limit:
-        out.append(f"# truncated: {limit} of {len(table)} values; narrow filters or raise limit")
-    if empty:
-        out.append(f"# omitted empty cells: {empty}")
-    if meanings := [f"{k} = {src.symbols[k]}" for k in [*sorted(flags), *empty] if k in src.symbols]:
-        out.append(f"# symbols ({src.agency}): " + "; ".join(dict.fromkeys(meanings)))
+                value, flag = None, text or "empty"
+            elif (flagged := FLAGGED.match(text)) and (sym := flagged.group(2) or "( )") in src.symbols:
+                value, _ = plain_number(flagged.group(1))
+                flag = sym
+            else:
+                value, flag = plain_number(text)
+            if flag:
+                legend[flag] = src.symbols.get(flag) or "no value given by the office"
+            r_codes, r_labels = dict(codes), dict(names)
+            if show_measure:
+                m_code = measure_codes[i] if i < len(measure_codes) else str(i)
+                r_codes[measure_dim] = m_code
+                r_labels[measure_dim] = labels[i] if i < len(labels) else m_code
+            row = {"codes": r_codes, "labels": r_labels, "value": value, "flag": flag}
+            if levels_of:
+                row["levels"] = {g: levels_of[g].get(rec["key"][dim_ids.index(g)], "other") for g in levels_of}
+            out_rows.append(row)
+    if not out_rows:
+        raise UserError("No values for these filters.")
+    all_dims = [d for d in dim_ids if d != (dim_ids[time_at] if time_at is not None else None)]
+    if show_measure:
+        all_dims.append(measure_dim)
+    if time_at is not None:
+        all_dims.append("period")
+    fixed, varying = [], []
+    for d in all_dims:
+        if d != "period" and len({r["codes"][d] for r in out_rows}) == 1:
+            fixed.append((d, out_rows[0]["codes"][d], out_rows[0]["labels"][d]))
+        else:
+            varying.append(d)
+    out_rows, total_rows = order_rows(out_rows, varying, limit)
+    default_period = time_var is not None and last_n is None and not (since or until) and time_var["code"] not in chosen
+    notes = [LATEST_NOTE] if default_period else []
     if omitted:
-        out.append(
-            "# omitted variables use the server default (normally the total): " + ", ".join(v["text"] for v in omitted)
+        notes.append(
+            "omitted variables use the server default (normally the total): " + ", ".join(v["text"] for v in omitted)
         )
     if caveat := src.note(t["id"]):
-        out.append(f"# note: {caveat}")
-    out.append(source_line(src.page(t["id"]), src.licence))
-    return "\n".join(out)
+        notes.append(f"note: {caveat}")
+    unit = ""
+    if contents_var:
+        found = {um.group(1) for c in {r["labels"][measure_dim] for r in out_rows} if (um := UNIT_IN_LABEL.search(c))}
+        unit = next(iter(found)) if len(found) == 1 else ""
+    freq = next((frequency_of(r["codes"]["period"]) for r in out_rows if "period" in r["codes"]), "")
+    title = m["title"].removeprefix(f"{t['short']}:").strip()
+    return DataTable(
+        office=src.name,
+        owner=src.country,
+        dataset_id=t["short"],
+        title=title,
+        updated=t["updated"] or "",
+        unit=unit,
+        frequency=freq,
+        fixed=fixed,
+        dims=varying,
+        rows=out_rows,
+        total_rows=total_rows,
+        flag_legend=legend,
+        page_url=src.page(t["id"]),
+        licence=src.licence,
+        notes=notes,
+    )
 
 
 # ---- connector for the shared stats_* tools ---------------------------------------------
 
 GEO_CODES = {"region", "alue", "maakond", "reģions", "kanton", "kommun", "kommune", "fylke", "lan", "län"}
-GEO_WORDS = ("region", "area", "municipal", "county", "geo", "canton")
+GEO_WORDS = {
+    "region",
+    "regions",
+    "municipality",
+    "municipalities",
+    "county",
+    "counties",
+    "canton",
+    "geography",
+    "province",
+}
 
 
 def dimension_kind(v: dict[str, Any]) -> str:
@@ -904,7 +982,7 @@ def dimension_kind(v: dict[str, Any]) -> str:
         return "time"
     if v["contents"]:
         return "measure"
-    if fold(v["code"]) in GEO_CODES or any(w in fold(v["text"]) for w in GEO_WORDS):
+    if fold(v["code"]) in GEO_CODES or GEO_WORDS & set(re.findall(r"[a-z]+", fold(v["text"]))):
         return "geo"
     return "other"
 
@@ -940,5 +1018,5 @@ class PxConnector:
         ]
         return m["title"], dims
 
-    async def data(self, q: DataQuery) -> str:  # a DataTable from Task 7 on
+    async def data(self, q: DataQuery) -> DataTable:
         return await px_data(self.src, q.dataset_id, q.filters, q.last_n, q.since, q.until, q.limit)
