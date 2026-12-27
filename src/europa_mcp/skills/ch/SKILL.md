@@ -31,7 +31,7 @@ These answers are used by government staff. A wrong or invented number is worse 
 - **Say what you could not do.** Nothing found: say "I cannot find data for this." Only part found (another period, region or definition): say exactly what the data covers. Not sure of the answer: say "I don't know." Never fill a gap with a guess.
 
 **Use for** Swiss figures, especially by canton or commune. Translate the German labels for the user and keep the
-codes. For inflation, unemployment and GDP use Eurostat (`eurostat_data("une_rt_m", {"geo": ["CH"], …})`).
+codes. For inflation, unemployment and GDP use Eurostat (`stats_data("eu", "une_rt_m", {"geo": ["CH"], …})`).
 
 ## Workflow (3-4 calls)
 

@@ -1,6 +1,6 @@
 ---
 name: eu
-description: EU-level official data - Eurostat statistics (all EU/EEA countries), Commission DG data (labour market policy, postal, taxation), EU agri-food market prices, European Parliament (MEPs, votes, adopted texts) and the data.europa.eu open data catalogue. Read before using eurostat_*, agri_*, ep_* or dataeu_* tools.
+description: EU-level official data - Eurostat statistics (all EU/EEA countries), Commission DG data (labour market policy, postal, taxation), EU agri-food market prices, European Parliament (MEPs, votes, adopted texts) and the data.europa.eu open data catalogue. Read before using stats_*("eu", …), agri_*, ep_* or dataeu_* tools.
 ---
 
 # EU level
@@ -16,7 +16,7 @@ description: EU-level official data - Eurostat statistics (all EU/EEA countries)
 | Licence | Commission reuse policy, CC BY 4.0 (© European Union); Parliament: reuse with attribution |
 | Data types | Statistics tables with time series (Eurostat, DGs), weekly/monthly market prices (agri-food), parliamentary records (MEPs, votes, texts), a metadata catalogue of 1.9M datasets with download links |
 | Geographic detail | Country and EU aggregates; NUTS regions in `…_r_…` datasets. No municipalities |
-| Tools | `eurostat_search/describe/codes/data`, `agri_endpoints/data`, `ep_meps/votes/query`, `dataeu_search/dataset/preview/facets/sparql/quality/use_cases` |
+| Tools | `stats_search/describe/codes/data` with country `eu`, `agri_endpoints/data`, `ep_meps/votes/query`, `dataeu_search/dataset/preview/facets/sparql/quality/use_cases` |
 | Use instead | A national source (`country_guide()` lists them) when the user wants regional detail or national definitions |
 
 ## Answering rules (official use)
@@ -32,8 +32,8 @@ These answers are used by government staff. A wrong or invented number is worse 
 
 | Need | Source | Tools |
 |---|---|---|
-| Compare countries; EU aggregates (EU27_2020, euro area) | Eurostat | `eurostat_*` |
-| Labour market policy spending (DG EMPL), postal services (DG GROW), tax revenue and rates, VAT gap (DG TAXUD) | Commission DGs | `eurostat_*` with `agency=empl/grow/taxud` |
+| Compare countries; EU aggregates (EU27_2020, euro area) | Eurostat | `stats_*("eu", …)` |
+| Labour market policy spending (DG EMPL), postal services (DG GROW), tax revenue and rates, VAT gap (DG TAXUD) | Commission DGs | `stats_*("eu", …, agency="empl"/"grow"/"taxud")` |
 | Weekly/monthly farm-gate and market prices, production, agri trade, CAP indicators | DG AGRI agri-food | `agri_*` |
 | MEPs, plenary votes, adopted texts, procedures, speeches, questions | European Parliament | `ep_*` |
 | Find any dataset (incl. national/regional portals), download links, metadata quality | data.europa.eu | `dataeu_*` |
@@ -49,13 +49,13 @@ that link and licence with the numbers (and the dataset id), so they can check a
 
 1. `find_data(topic)` returns a ranked list (rank, match %, title, period, breakdowns) and lets the
    **user** choose: a picker in apps that support it, otherwise show them the list and wait for
-   their pick before fetching. `eurostat_search(query, agency="eurostat")` uses the same ranking. Ids such as
+   their pick before fetching. `stats_search("eu", query, agency="eurostat")` uses the same ranking. Ids such as
    `prc_hpi_q`; `tps…`/`tec…`/`tes…`/`sdg_…` ids are Eurostat's curated "main tables" (few
    breakdowns, quick answers); `…_r_…`/`tgs…` ids have regions. Several rows can be right: pick by
    title, period and breakdowns, not just the first row.
-2. `eurostat_describe(id)`: dimensions with their codes and the period range.
-3. `eurostat_codes(id, dimension, query)`: e.g. `geo` "Netherlands" → `NL`.
-4. `eurostat_data(id, filters={dim: [codes]}, last_n=N | since/until)`: newest first.
+2. `stats_describe("eu", id)`: dimensions with their codes and the period range.
+3. `stats_codes("eu", id, dimension, query)`: e.g. `geo` "Netherlands" → `NL`.
+4. `stats_data("eu", id, filters={dim: [codes]}, last_n=N | since/until)`: newest first.
 
 - **geo:** ISO2 codes except `EL` = Greece and `UK`; aggregates `EU27_2020`, `EA20`. Regional
   datasets use NUTS codes (`NL32` = Noord-Holland).

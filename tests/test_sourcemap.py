@@ -83,7 +83,7 @@ def test_toc_entries_keep_theme_path_and_dedupe():
     assert (hpi["period"], hpi["updated"], hpi["call"]) == (
         "2005-Q1–2026-Q2",
         "2026-10-01",
-        'eurostat_describe("prc_hpi_q")',
+        'stats_describe("eu", "prc_hpi_q")',
     )
 
 
@@ -146,7 +146,7 @@ async def test_find_data_returns_a_ranked_list_for_the_user_to_choose_from(smap)
     assert lines[0].startswith("Ranked matches for 'house prices' (best first")
     assert lines[1] == "rank|match|source|id|title|period|breakdowns|next call"
     assert lines[2] == (
-        '1|100%|Eurostat|prc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2||eurostat_describe("prc_hpi_q")'
+        '1|100%|Eurostat|prc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2||stats_describe("eu", "prc_hpi_q")'
     )
     assert any(ln.split("|")[2:4] == ["Destatis", "61262-0001"] for ln in lines[3:])
     assert lines[-4].startswith("# sources: Eurostat = EU/EEA country comparisons")
@@ -297,9 +297,9 @@ def test_breakdowns_route_by_region_questions(tmp_path):
     assert m.search("population by region")[0]["id"] == "demo_r_pjanaggr3"
 
 
-async def test_eurostat_search_uses_the_map_ranking(smap):
+async def test_stats_search_eu_uses_the_map_ranking(smap):
     async with Client(server.mcp) as c:
-        r = await c.call_tool("eurostat_search", {"query": "house prices"}, raise_on_error=False)
+        r = await c.call_tool("stats_search", {"country": "eu", "query": "house prices"}, raise_on_error=False)
     out = "".join(getattr(b, "text", "") for b in r.content)
     assert out.splitlines()[1].startswith("prc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2|")
 
@@ -481,7 +481,7 @@ def px_map() -> SourceMap:
     """One table about 'unemployment' in Eurostat, Destatis (Germany) and SCB (Sweden)."""
     m = SourceMap(":memory:", synonyms=server.all_synonyms())
     for builder, source, ident, call in (
-        ("Eurostat", "Eurostat", "une_rt_m", 'eurostat_describe("une_rt_m")'),
+        ("Eurostat", "Eurostat", "une_rt_m", 'stats_describe("eu", "une_rt_m")'),
         ("Destatis", "Destatis", "13211-0002", 'govdata_table("13211-0002")'),
         ("SCB", "SCB", "AKURLBefM", 'scb_describe("AKURLBefM")'),
     ):

@@ -13,9 +13,9 @@ from urllib.parse import quote as urlquote
 
 from fastmcp import FastMCP
 
+from ... import stats
 from ...common import (
     EC_LICENCE,
-    READ_ONLY,
     NotFound,
     UserError,
     as_list,
@@ -24,9 +24,9 @@ from ...common import (
     compact_table,
     fmt_value,
     fold,
-    safe,
     source_line,
 )
+from ...stats import DataQuery, Dimension
 from ...web import Memo, fetch, fetch_json
 
 AGENCIES: dict[str, tuple[str, str]] = {
@@ -237,7 +237,7 @@ async def structure(dataset_id: str, agency_name: str | None) -> Structure:
     key, base, ag = resolve_agency(agency_name)
     ds = (dataset_id or "").strip().upper()
     if not ds:
-        raise UserError("dataset_id is required. Use eurostat_search to find one.")
+        raise UserError('dataset_id is required. Use stats_search("eu", query) to find one.')
 
     async def load():
         try:
@@ -246,7 +246,9 @@ async def structure(dataset_id: str, agency_name: str | None) -> Structure:
                 {"references": "descendants", "detail": "referencepartial"},
             )
         except NotFound:
-            raise UserError(f"Unknown dataset '{dataset_id}' at {key}. Use eurostat_search(query, agency).") from None
+            raise UserError(
+                f"Unknown dataset '{dataset_id}' at {key}. Use stats_search('eu', query, agency)."
+            ) from None
         return parse_structure(resp.content, key)
 
     return await STRUCTURES.get((key, ds), load)
@@ -321,10 +323,8 @@ def check_time(last_n: int | None, since: str | None, until: str | None, limit: 
 # ---- tools ------------------------------------------------------------------------
 
 
-@safe
-async def eurostat_search(query: str, agency: str = "eurostat", limit: int = 10) -> str:
-    """Find Eurostat datasets by topic (same ranking as find_data), e.g. 'house prices', 'unemployment by region'.
-    agency: eurostat (default, ~8k datasets) | empl (labour market policy) | grow (postal) | taxud (tax)."""
+async def eurostat_search(query: str, agency: str | None, limit: int) -> str:
+    """Datasets by topic, ranked like find_data; agency: eurostat (default) | empl | grow | taxud."""
     key, *_ = resolve_agency(agency)
     limit = max(1, min(limit, 50))
     hits = await map_search(key, query) if query.strip() else []
@@ -339,10 +339,8 @@ async def eurostat_search(query: str, agency: str = "eurostat", limit: int = 10)
     return "\n".join(lines)
 
 
-@safe
-async def eurostat_describe(dataset_id: str, agency: str = "eurostat") -> str:
-    """Show a dataset's dimensions and codes before fetching data with eurostat_data.
-    Small code lists are shown in full; look up others with eurostat_codes."""
+async def eurostat_describe(dataset_id: str, agency: str | None) -> str:
+    """A dataset's dimensions and codes; small code lists in full, others via stats_codes."""
     st = await structure(dataset_id, agency)
     out = [f"{st.id}: {st.title} ({st.agency})"]
     meta = []
@@ -362,18 +360,15 @@ async def eurostat_describe(dataset_id: str, agency: str = "eurostat") -> str:
             labels = [t if labels.count(s) > 1 else s for s, (_, t) in zip(labels, items, strict=False)]
         shown = ", ".join(f"{c}={t}" for (c, _), t in zip(items, labels, strict=False))
         if len(items) > INLINE_CODES:
-            shown = ", ".join(c for c, _ in items[:INLINE_CODES]) + ", … (eurostat_codes)"
+            shown = ", ".join(c for c, _ in items[:INLINE_CODES]) + ", … (stats_codes)"
         out.append(f"{d.id}|{cell(d.title)}|{len(items)}|{cell(shown)}")
     if st.time_id:
         out.append("time: filter with since/until/last_n (e.g. last_n=5; periods like 2024, 2024-Q1, 2024-03)")
     return "\n".join(out)
 
 
-@safe
-async def eurostat_codes(
-    dataset_id: str, dimension: str, query: str | None = None, agency: str = "eurostat", limit: int = 50
-) -> str:
-    """Look up codes of a dataset dimension by label, e.g. geo 'Netherlands' → NL."""
+async def eurostat_codes(dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
+    """Codes of a dataset dimension by label, e.g. geo 'Netherlands' → NL."""
     st = await structure(dataset_id, agency)
     d = st.dim(dimension)
     items = list(d.codes.items())
@@ -391,18 +386,16 @@ async def eurostat_codes(
     return "\n".join(lines)
 
 
-@safe
 async def eurostat_data(
     dataset_id: str,
-    filters: dict[str, list[str]] | None = None,
-    agency: str = "eurostat",
-    last_n: int | None = None,
-    since: str | None = None,
-    until: str | None = None,
-    limit: int = 500,
+    filters: dict[str, list[str]] | None,
+    agency: str | None,
+    last_n: int | None,
+    since: str | None,
+    until: str | None,
+    limit: int,
 ) -> str:
-    """Fetch values. filters = {dimension: [codes]}, e.g. {'geo': ['NL','DE'], 'unit': ['I15_Q']}.
-    Time: last_n=5 (latest periods) or since/until ('2020', '2024-Q1'). Constant columns shown once."""
+    """Values as a compact table, newest period first; constant columns shown once."""
     check_time(last_n, since, until, limit)
     key, base, _ = resolve_agency(agency)
     st = await structure(dataset_id, key)
@@ -418,7 +411,9 @@ async def eurostat_data(
             code = by_lc.get(v.lower())
             if code is None:
                 sample = ", ".join(list(d.codes)[:8])
-                raise UserError(f"Unknown code '{v}' for {d.id}. Examples: {sample}. Use eurostat_codes.")
+                raise UserError(
+                    f"Unknown code '{v}' for {d.id}. Examples: {sample}. Use stats_codes('eu', dataset_id, dimension, query)."
+                )
             codes.append(code)
         if codes:
             chosen[d.id] = codes
@@ -439,7 +434,7 @@ async def eurostat_data(
         open_dims = [f"{d.id}({len(d.codes)})" for d in st.dims if d.id not in chosen and len(d.codes) > 1]
         return (
             f"Error: query too broad (~{int(est):,} values). Filter: {', '.join(open_dims)}"
-            " and/or set last_n. Find codes with eurostat_codes."
+            " and/or set last_n. Find codes with stats_codes('eu', …)."
         )
 
     js = await fetch_json(f"{base}/statistics/1.0/data/{urlquote(st.id, safe='')}", params)
@@ -474,6 +469,46 @@ async def eurostat_data(
     return "\n".join(out)
 
 
+MEASURE_IDS = ("unit", "na_item")
+
+
+def dimension_kind(d: Dim, time_id: str | None) -> str:
+    low = d.id.lower()
+    if d.id == time_id or low in ("time", "time_period"):
+        return "time"
+    if low == "geo":
+        return "geo"
+    if low in MEASURE_IDS or low.startswith("indic"):
+        return "measure"
+    return "other"
+
+
+class EurostatConnector:
+    """Eurostat and the DG EMPL / GROW / TAXUD APIs behind the shared `stats_*` tools (country "eu")."""
+
+    country = "eu"
+    office = "Eurostat and DG EMPL/GROW/TAXUD"
+    owner = "European Union"
+
+    async def search(self, query: str, include_discontinued: bool, limit: int, agency: str | None) -> str:
+        return await eurostat_search(query, agency, limit)
+
+    async def describe(self, dataset_id: str, agency: str | None) -> str:
+        return await eurostat_describe(dataset_id, agency)
+
+    async def codes(self, dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
+        return await eurostat_codes(dataset_id, dimension, query, limit, agency)
+
+    async def dimensions(self, dataset_id: str, agency: str | None) -> tuple[str, list[Dimension]]:
+        st = await structure(dataset_id, agency)
+        dims = [Dimension(d.id, d.title, list(d.codes.items()), dimension_kind(d, st.time_id), None) for d in st.dims]
+        if st.time_id and st.time_id not in {d.id for d in dims}:  # the SDMX time dimension is kept apart
+            dims.append(Dimension(st.time_id, "Time", [], "time", None))
+        return st.title, dims
+
+    async def data(self, q: DataQuery) -> str:  # a DataTable from Task 7 on
+        return await eurostat_data(q.dataset_id, q.filters, q.agency, q.last_n, q.since, q.until, q.limit)
+
+
 def register(mcp: FastMCP) -> None:
-    for fn in (eurostat_search, eurostat_describe, eurostat_codes, eurostat_data):
-        mcp.tool(annotations=READ_ONLY, output_schema=None)(fn)
+    stats.add(EurostatConnector())

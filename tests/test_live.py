@@ -32,9 +32,10 @@ async def test_eu_apis_end_to_end():
             assert len(out) < 8000, f"{name} response too large (~{len(out) // 4} tokens)"
             return out
 
-        assert "prc_hpi_q" in await text("eurostat_search", query="house price index")
+        assert "prc_hpi_q" in await text("stats_search", country="eu", query="house price index")
         out = await text(
-            "eurostat_data",
+            "stats_data",
+            country="eu",
             dataset_id="prc_hpi_q",
             last_n=1,
             filters={"geo": ["NL"], "purchase": ["TOTAL"], "unit": ["I15_Q"]},
@@ -42,7 +43,7 @@ async def test_eu_apis_end_to_end():
         assert 100 < float(data_lines(out)[-1].split("|")[-1]) < 500
         assert out.splitlines()[-1].startswith("source: https://ec.europa.eu/eurostat/databrowser/view/")
         for agency in ("empl", "grow", "taxud"):
-            assert "|" in await text("eurostat_search", query="", agency=agency, limit=1)
+            assert "|" in await text("stats_search", country="eu", query="", agency=agency, limit=1)
         assert "pigmeat/prices" in await text("agri_endpoints", query="pig")
         assert "|NL|" in await text("ep_meps", country="NL")
         assert "dataportaal" in await text("dataeu_search", query="cbs", country="nl", limit=3)

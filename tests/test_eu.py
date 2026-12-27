@@ -151,21 +151,21 @@ def fake_eurostat():
 
 
 async def test_eurostat_search_and_describe(fake_eurostat):
-    out = await call("eurostat_search", query="house price")
+    out = await call("stats_search", country="eu", query="house price")
     assert out == "id|title|period|updated\nprc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2|2026-10-01"
-    out = await call("eurostat_describe", dataset_id="prc_hpi_q")
+    out = await call("stats_describe", country="eu", dataset_id="prc_hpi_q")
     assert out.startswith("PRC_HPI_Q: House price index (eurostat)")
     assert "geo|Geopolitical entity|2|DE=Germany, NL=Netherlands" in out
 
 
 async def test_eurostat_codes(fake_eurostat):
-    assert await call("eurostat_codes", dataset_id="prc_hpi_q", dimension="geo", query="nether") == (
+    assert await call("stats_codes", country="eu", dataset_id="prc_hpi_q", dimension="geo", query="nether") == (
         "code|label\nNL|Netherlands"
     )
 
 
-async def test_eurostat_data_table_newest_first(fake_eurostat):
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["nl", "DE"]}, last_n=2)
+async def test_eurostat_through_stats_data_newest_first(fake_eurostat):
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["nl", "DE"]}, last_n=2)
     lines = out.splitlines()
     assert lines[1] == "fixed: Unit of measure=Index, 2015=100"
     assert lines[2] == "Geopolitical entity|Time|flag|value"
@@ -178,16 +178,37 @@ async def test_eurostat_data_table_newest_first(fake_eurostat):
     assert sent.get_list("geo") == ["NL", "DE"] and sent["lastTimePeriod"] == "2"
 
 
+async def test_dg_agency_through_stats_describe(monkeypatch):
+    seen = {}
+
+    async def fake_structure(dataset_id, agency):
+        seen["args"] = (dataset_id, agency)
+        return eurostat.Structure("empl", "LMP", "Labour market policy", [], None, None, "", "", "")
+
+    monkeypatch.setattr(eurostat, "structure", fake_structure)
+    out = await call("stats_describe", country="eu", dataset_id="LMP", agency="empl")
+    assert out.startswith("LMP: Labour market policy (empl)") and seen["args"] == ("LMP", "empl")
+    out = await call("stats_describe", country="fi", dataset_id="x", agency="empl")
+    assert out == "Error: agency only applies to country 'eu'."
+
+
+async def test_eurostat_dimensions_kinds(fake_eurostat):
+    title, dims = await eurostat.EurostatConnector().dimensions("prc_hpi_q", None)
+    assert title and {d.id: d.kind for d in dims}["geo"] == "geo"
+    assert {d.id: d.kind for d in dims}["unit"] == "measure"
+    assert [d.id for d in dims if d.kind == "time"] == ["TIME_PERIOD"]
+
+
 async def test_eurostat_data_errors(fake_eurostat, monkeypatch):
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["XX"]})
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["XX"]})
     assert out.startswith("Error: Unknown code 'XX' for geo. Examples: DE, NL")
     monkeypatch.setattr(eurostat, "MAX_CELLS", 10)
-    out = await call("eurostat_data", dataset_id="prc_hpi_q")
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q")
     assert out.startswith("Error: query too broad") and "geo(2)" in out
     assert not fake_eurostat.called
-    out = await call("eurostat_describe", dataset_id="nope")
-    assert out == "Error: Unknown dataset 'nope' at eurostat. Use eurostat_search(query, agency)."
-    assert (await call("eurostat_search", query="x", agency="dg foo")).startswith("Error: Unknown agency")
+    out = await call("stats_describe", country="eu", dataset_id="nope")
+    assert out == "Error: Unknown dataset 'nope' at eurostat. Use stats_search('eu', query, agency)."
+    assert (await call("stats_search", country="eu", query="x", agency="dg foo")).startswith("Error: Unknown agency")
 
 
 @pytest.mark.parametrize(
@@ -206,7 +227,7 @@ async def test_eurostat_data_checks_time_and_limit_locally(fake_eurostat, monkey
         raise AssertionError("invalid input must not reach the API")
 
     monkeypatch.setattr(eurostat, "structure", no_request)
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, **args)
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, **args)
     assert out.startswith(f"Error: {error}")
     assert not fake_eurostat.called
 
@@ -219,7 +240,7 @@ def test_eurostat_valid_periods_pass():
 
 async def test_eurostat_data_empty_says_what_the_dataset_covers(fake_eurostat):
     fake_eurostat.respond(200, json={**JSONSTAT, "value": {}, "status": {}})
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, since="2030")
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, since="2030")
     assert out.splitlines()[-1] == "No values for these filters and period; the dataset covers 2005-Q1–."
 
 
@@ -232,7 +253,7 @@ async def test_eurostat_describe_shows_whole_labels_that_clipping_would_merge(mo
         return st
 
     monkeypatch.setattr(eurostat, "structure", fake_structure)
-    out = await call("eurostat_describe", dataset_id="x")
+    out = await call("stats_describe", country="eu", dataset_id="x")
     assert f"B={long} in percentage of the EU27 average" in out
 
 

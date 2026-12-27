@@ -291,7 +291,7 @@ def coverage_notes(query: str) -> list[str]:
             have = ", ".join(f"{c.NAME} ({c.CODE})" for c in own.values())
             out.append(
                 f"# No national source for geo={geo} yet (national sources: {have}). Eurostat covers it: "
-                f"eurostat_data(<dataset>, filters={{'geo': ['{geo}']}}); country portals: dataeu_search(query, country='{geo}'). "
+                f"stats_data('eu', <dataset>, filters={{'geo': ['{geo}']}}); country portals: dataeu_search(query, country='{geo}'). "
                 "country_guide() lists coverage."
             )
     return out

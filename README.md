@@ -40,7 +40,7 @@ Example questions: *"Compare unemployment in Germany, France and the Netherlands
 Every number below was fetched through Europa's own MCP tools (no other data), then plotted with Plotly by
 [`docs/charts.py`](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/charts.py). The source line under each chart is the one the tool returned.
 
-**Eurostat, four countries in one call:** `eurostat_data("une_rt_m", {"geo": ["NO", "CH", "SI", "EU27_2020"], …})`
+**Eurostat, four countries in one call:** `stats_data("eu", "une_rt_m", {"geo": ["NO", "CH", "SI", "EU27_2020"], …})`
 
 ![Unemployment rate in Norway, Switzerland, Slovenia and the EU, last 36 months](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/unemployment.png)
 
