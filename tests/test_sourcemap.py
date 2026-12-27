@@ -585,3 +585,25 @@ async def test_map_loop_builds_sources_that_have_no_record_yet(tmp_path, monkeyp
     with pytest.raises(asyncio.CancelledError):
         await server._map_loop()
     assert built == ["a", "b"]
+
+
+def test_a_cache_from_before_the_stats_tools_is_dropped_and_a_current_one_kept(tmp_path):
+    path = tmp_path / "sourcemap.db"
+    old = SourceMap(path)
+    old.db.execute(
+        "INSERT INTO entries (source, id, title, path, keywords, period, updated, call, builder, detail) "
+        "VALUES ('Destatis', 'x', 'X', '', '', '', '', 'old_tool(\"x\")', 'Destatis', '')"
+    )
+    old.db.commit()
+    old.db.execute("PRAGMA user_version = 0")
+    old.db.close()
+    fresh = SourceMap(path)
+    assert fresh.count() == 0
+    assert fresh.db.execute("PRAGMA user_version").fetchone()[0] == sourcemap.CALLS_VERSION == 2
+    fresh.db.execute(
+        "INSERT INTO entries (source, id, title, path, keywords, period, updated, call, builder, detail) "
+        "VALUES ('Destatis', 'x', 'X', '', '', '', '', 'stats_describe(\"de\", \"x\")', 'Destatis', '')"
+    )
+    fresh.db.commit()
+    fresh.db.close()
+    assert SourceMap(path).count() == 1

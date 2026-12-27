@@ -327,7 +327,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
         "stats_data",
         "population by state",
         {"country": "de", "dataset_id": "12411-0010", "filters": {"label1": ["Bayern"]}, "last_n": 2},
-        [no_error, contains("fixed: label=Bayern", "Stichtag 31.12."), max_rows(8), cites_source],
+        [no_error, contains("fixed: label1=Bayern", "Stichtag 31.12."), max_rows(8), cites_source],
     ),
     (
         "stats_data",

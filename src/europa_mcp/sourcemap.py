@@ -167,6 +167,9 @@ def merge_synonyms(
     return syn
 
 
+CALLS_VERSION = 2  # bump when the `call` strings of cached rows change (2: stats_* tools)
+
+
 class SourceMap:
     def __init__(
         self,
@@ -184,6 +187,12 @@ class SourceMap:
             with self.db:  # add the column and forget the builds, so the next ensure() refills it
                 self.db.execute("ALTER TABLE entries ADD COLUMN detail TEXT DEFAULT ''")
                 self.db.execute("DELETE FROM map_meta")
+        if self.db.execute("PRAGMA user_version").fetchone()[0] < CALLS_VERSION:  # cached rows name removed tools
+            with self.db:
+                self.db.execute("DELETE FROM entries")
+                self.db.execute("DELETE FROM entries_fts")
+                self.db.execute("DELETE FROM map_meta")
+            self.db.execute(f"PRAGMA user_version = {CALLS_VERSION}")
         self._lock = asyncio.Lock()
         self.synonyms = synonyms or {}
         self.builders = builders or {}
