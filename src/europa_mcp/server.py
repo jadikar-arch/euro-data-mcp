@@ -28,6 +28,7 @@ from fastmcp.server.providers.skills import SkillsDirectoryProvider
 from . import stats
 from .common import READ_ONLY, UserError, cell, clip, countries_in, fold, safe, setting
 from .countries import COUNTRIES
+from .countries.de import genesis
 from .sourcemap import SourceMap, merge_synonyms
 
 log = logging.getLogger("europa_mcp")
@@ -198,13 +199,17 @@ def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit
     return picked
 
 
-def _destatis_rank() -> None:
-    from .countries.de import genesis
+async def destatis_rank(query: str, limit: int) -> list[dict[str, Any]] | None:
+    """Destatis map rows for stats_search('de'); None while the map has none (still building)."""
+    if "Destatis" in await map_ready():
+        return None
+    try:
+        return ranked_matches(query, ["Destatis"], limit, limit)
+    except UserError:  # no Destatis rows in the map
+        return None
 
-    genesis.RANK = ranked_matches  # genesis can't import server (circular)
 
-
-_destatis_rank()
+genesis.RANK = destatis_rank  # genesis can't import server (circular)
 
 
 def country_of(source: str) -> str:

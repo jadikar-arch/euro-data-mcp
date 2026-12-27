@@ -10,9 +10,9 @@ from __future__ import annotations
 import csv
 import io
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from fastmcp import FastMCP
 
@@ -39,8 +39,8 @@ LAENDER = {
     ).split()
 }
 TOTALS = {"deutschland", "insgesamt"}
-# Set by server.py (a circular import otherwise): (query, sources, per_source, limit) -> find_data map rows.
-RANK: Callable[[str, list[str] | None, int, int], list[dict[str, Any]]] | None = None
+# Set by server.py (a circular import otherwise): (query, limit) -> Destatis rows of the find_data map, or None.
+RANK: Callable[[str, int], Awaitable[list[dict[str, Any]] | None]] | None = None
 NOT_YET = "..."
 SYMBOLS = {"-": "- = nothing (0)", ".": ". = secret", "x": "x = not applicable", "/": "/ = too uncertain"}
 
@@ -173,7 +173,7 @@ class Layout:
             return key
         raise UserError(f"Unknown dimension '{name}'. Valid: {', '.join(self.ids())}")
 
-    def kind(self, dim: str) -> str:
+    def kind(self, dim: str) -> Literal["time", "geo", "measure", "other"]:
         if dim == self.col_id:
             return "time" if self.time_cols else "other"
         if int(dim.removeprefix("label")) - 1 in self.time_labels:
@@ -206,7 +206,9 @@ async def destatis_search(query: str, limit: int) -> str:
     if RANK is None:
         raise UserError("Destatis search is not available yet; try find_data.")
     limit = max(1, min(limit, 50))
-    rows = RANK(query, ["Destatis"], 50, 50)
+    rows = await RANK(query, 50)
+    if rows is None:
+        return f"The Destatis table list is still being built; try again in a few minutes, or use find_data('{query}')."
     if not rows:
         return f"No tables match '{query}'. Try other words (German terms work best), or find_data."
     lines = ["id|title|period|updated"]
@@ -237,6 +239,9 @@ async def destatis_describe(dataset_id: str) -> str:
         shown = vals[::-1] if d == lay.col_id and lay.time_cols else vals
         out.append(f"{d}|{lay.kind(d)}|{len(vals)} (e.g. {clip(', '.join(shown[:4]), 120)})")
     out.append(
+        f"# label1…label{lay.k} = the table's row-label columns in file order; period/column = the column headers"
+    )
+    out.append(
         f"# stats_codes('de', '{t.id}', <id>) lists values; stats_data filters take them as given (case-insensitive)"
     )
     out.append(source_line(TABLE_PAGE.format(t.id), DESTATIS_LICENCE))
@@ -266,10 +271,7 @@ async def destatis_dimensions(dataset_id: str) -> tuple[str, list[Dimension]]:
     lay = await layout(dataset_id)
     if not lay.t.rows:
         return lay.t.title, []
-    return lay.t.title, [
-        Dimension(d, d, [(v, v) for v in lay.values(d)], lay.kind(d), lay.total(d))
-        for d in lay.ids()  # type: ignore[arg-type]
-    ]
+    return lay.t.title, [Dimension(d, d, [(v, v) for v in lay.values(d)], lay.kind(d), lay.total(d)) for d in lay.ids()]
 
 
 async def destatis_data(q: DataQuery) -> str:
@@ -286,10 +288,16 @@ async def destatis_data(q: DataQuery) -> str:
         if "*" in vals:
             continue
         known = {fold(v): v for v in lay.values(dim)}
+        chosen: set[str] = set()
         for v in vals:
-            if fold(str(v)).strip() not in known:
+            key = fold(str(v)).strip()
+            if key not in known and dim == lay.col_id and lay.time_cols:  # a normalised period: '2024'
+                hits = [k for k, orig in known.items() if normalize_period(year_of(orig)) == normalize_period(str(v))]
+                key = hits[0] if len(hits) == 1 else key
+            if key not in known:
                 raise UserError(f'Unknown value \'{v}\' for {dim}. Use stats_codes("de", "{tid}", "{dim}").')
-        want[dim] = {fold(str(v)).strip() for v in vals}
+            chosen.add(key)
+        want[dim] = chosen
 
     def keep_label(labels: tuple[str, ...]) -> bool:
         return all(fold(labels[i]) in want[d] for d in want if d != lay.col_id for i in [int(d[5:]) - 1])

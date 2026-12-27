@@ -448,3 +448,14 @@ async def test_preview_of_a_large_csv_shows_its_last_rows_too(monkeypatch, range
         out = await preview.preview("counts", "https://x/counts.csv", "CSV", 2)
     assert out[1:4] == ["day|count", "2023-09-01|", "2023-09-02|"]
     assert out[5:] == ["# last rows of the file:", "2023-09-28|", "2026-11-03|12", "2026-11-04|7"]
+
+
+async def test_destatis_search_with_an_empty_map(tmp_path, fake, monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", SourceMap(tmp_path / "empty.db", synonyms=server.all_synonyms()))
+    out = await call("stats_search", country="de", query="Bevölkerung")
+    assert out.startswith("The Destatis table list is still being built")
+
+
+async def test_destatis_period_filter_by_normalised_period(fake):
+    out = await data(dataset_id="12411-0010", filters={"label1": ["Bayern"], "period": ["2024"]})
+    assert "13248928" in out and "13245503" not in out
