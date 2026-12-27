@@ -203,6 +203,8 @@ COUNTRY_NAMES: dict[str, str] = {
         name: code
         for code, names in {
             "AT": "austria austrian autriche osterreich oostenrijk",
+            "AL": "albania albanian shqiperia shqiperi albanie albanien",
+            "LI": "liechtenstein",
             "BE": "belgium belgian belgique belgie belgien",
             "BG": "bulgaria bulgarian",
             "HR": "croatia croatian hrvatska hrvatske hrvatskoj hrvatsku kroatien croatie croacia croazia kroatie zagreb "
@@ -215,7 +217,7 @@ COUNTRY_NAMES: dict[str, str] = {
             "FI": "finland finnish suomi suomessa suomen helsinki helsingissa helsingin espoo espoossa espoon tampere finlande finlandia finnland "
             "tampereella tampereen vantaa vantaalla vantaan oulu oulussa oulun turku turussa turun",
             "FR": "france french francia frankreich frankrijk",
-            "DE": "germany german deutschland deutschlands berlin hamburg munich munchen cologne koln frankfurt stuttgart dusseldorf allemagne germania alemania duitsland",
+            "DE": "germany german deutschland deutschlands bayern bavaria hessen sachsen thuringen niedersachsen brandenburg berlin hamburg munich munchen cologne koln frankfurt stuttgart dusseldorf allemagne germania alemania duitsland",
             "EL": "greece greek grece grecia griechenland griekenland",
             "HU": "hungary hungarian",
             "IE": "ireland irish irlande irlanda irland ierland",
@@ -255,3 +257,37 @@ def countries_in(query: str) -> list[str]:
 
     words = re.findall(r"\w+", fold(query))
     return list(dict.fromkeys(COUNTRY_NAMES[w] for w in words if w in COUNTRY_NAMES))
+
+
+# Languages several countries share, keyed by the country package whose word list detects them: a question
+# written in one of them, with no country named, is asked "which country?" first (find_data).
+SHARED_LANGUAGE: dict[str, tuple[str, ...]] = {
+    "de": ("DE", "AT", "CH", "LI"),
+    "ch": ("DE", "AT", "CH", "LI"),
+    "se": ("SE", "FI"),
+    "md": ("RO", "MD"),
+    "cy": ("GR", "CY"),
+    "xk": ("AL", "XK"),
+    "nl": ("NL", "BE"),
+}
+_DE_NAMES = {"DE": "Deutschland", "AT": "Österreich", "CH": "Schweiz", "LI": "Liechtenstein", "EU": "EU-Vergleich"}
+# package code → Eurostat geo → the country's name in that language (+ "EU"), for the suggested ask_user call
+LOCAL_COUNTRY_NAMES: dict[str, dict[str, str]] = {
+    "de": _DE_NAMES,
+    "ch": _DE_NAMES,
+    "se": {"SE": "Sverige", "FI": "Finland", "EU": "EU-jämförelse"},
+    "md": {"RO": "România", "MD": "Republica Moldova", "EU": "Comparație UE"},
+    "cy": {"GR": "Ελλάδα", "CY": "Κύπρος", "EU": "Σύγκριση ΕΕ"},
+    "xk": {"AL": "Shqipëria", "XK": "Kosova", "EU": "Krahasim BE"},
+    "nl": {"NL": "Nederland", "BE": "België", "EU": "EU-vergelijking"},
+}
+# package code → (ISO 639-1 language, country question, period question, period options)
+ASK_WORDS: dict[str, tuple[str, str, str, tuple[str, str, str]]] = {
+    "de": ("de", "Für welches Land?", "Welcher Zeitraum?", ("aktuell", "letzte 5 Jahre", "letzte 10 Jahre")),
+    "se": ("sv", "För vilket land?", "Vilken period?", ("senaste", "senaste 5 åren", "senaste 10 åren")),
+    "md": ("ro", "Pentru ce țară?", "Ce perioadă?", ("cea mai recentă", "ultimii 5 ani", "ultimii 10 ani")),
+    "cy": ("el", "Για ποια χώρα;", "Ποια περίοδος;", ("τελευταία", "τελευταία 5 έτη", "τελευταία 10 έτη")),
+    "xk": ("sq", "Për cilin vend?", "Cili periudhë?", ("më e fundit", "5 vitet e fundit", "10 vitet e fundit")),
+    "nl": ("nl", "Voor welk land?", "Welke periode?", ("laatste", "laatste 5 jaar", "laatste 10 jaar")),
+}
+ASK_WORDS["ch"] = ASK_WORDS["de"]

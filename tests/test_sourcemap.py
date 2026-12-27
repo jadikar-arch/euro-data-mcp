@@ -210,13 +210,13 @@ async def test_user_picks_a_dataset_in_the_app(smap):
     assert "|0%|" not in out  # a fresh ranking, not the saved state
 
 
-async def test_no_picker_when_the_app_cannot_show_one_or_ask_user_is_off(smap):
+async def test_no_picker_when_the_app_cannot_show_one_or_pick_is_off(smap):
     out = await call(query="prices")  # plain client: no elicitation capability
     assert out.startswith("Ranked matches") and server.ASK_USER_NOTE in out
     out, asked = await choose(smap, lambda schema: {"value": options(schema)[0]})
     assert asked  # sanity: this client can show a picker
     async with Client(server.mcp, elicitation_handler=lambda *a: None) as c:
-        r = await c.call_tool("find_data", {"query": "prices", "ask_user": False}, raise_on_error=False)
+        r = await c.call_tool("find_data", {"query": "prices", "pick": False}, raise_on_error=False)
     assert "".join(getattr(b, "text", "") for b in r.content).startswith("Ranked matches")
 
 
@@ -523,7 +523,7 @@ async def test_find_data_does_not_wait_for_a_source_that_is_still_being_built(mo
         return []
 
     m.builders["Slow"] = slow  # a builder that has not finished: its table list is still loading
-    out = await call(query="unemployment rate", ask_user=False)
+    out = await call(query="unemployment rate", pick=False)
     assert "Eurostat|une_rt_m" in out.replace("|100%|", "|")  # answered from the sources that are ready
     assert "# Still being built, so not searched yet: Slow" in out
 
@@ -607,3 +607,89 @@ def test_a_cache_from_before_the_stats_tools_is_dropped_and_a_current_one_kept(t
     fresh.db.commit()
     fresh.db.close()
     assert SourceMap(path).count() == 1
+
+
+# ---- ask first, country, comparison note ------------------------------------------------------------------------
+
+
+def ask_rows(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    return server.ranked_matches("unemployment rate", None, 4, 10)
+
+
+@pytest.mark.parametrize(
+    ("query", "asks", "countries"),
+    [
+        ("Arbeitslosenquote", True, ["DE", "AT", "CH", "LI"]),
+        ("Arbeitslosenquote Bayern", False, []),
+        ("työttömyysaste", False, []),
+        ("arbetslöshet", True, ["SE", "FI"]),
+        ("populația", True, ["RO", "MD"]),
+        ("inflacioni në Kosovë", False, []),
+        ("compare unemployment Norway Sweden", False, []),
+    ],
+)
+def test_ask_first_cases(monkeypatch, query, asks, countries):
+    out = server.ask_first(query, None, ask_rows(monkeypatch))
+    assert bool(out) is asks
+    if asks:
+        assert out[0].startswith("# ask first:") and out[1].startswith("# suggested: ask_user(questions=[")
+        assert all(server.LOCAL_COUNTRY_NAMES[server.language_group(query)][g] in out[1] for g in countries)
+
+
+def test_ask_first_neutral_question_asks_only_when_national_sources_of_several_countries_lead(monkeypatch):
+    rows = ask_rows(monkeypatch)
+    assert server.ask_first("unemployment rate", None, rows) == []  # the EU table leads
+    national = [r for r in rows if r["source"] != "Eurostat"]
+    assert server.ask_first("unemployment rate", None, national)[0].startswith("# ask first:")
+    assert server.ask_first("unemployment rate", None, national[:1]) == []
+
+
+def test_ask_first_german_suggestion_is_written_in_german(monkeypatch):
+    out = server.ask_first("Arbeitslosenquote", None, ask_rows(monkeypatch))
+    assert "Für welches Land?" in out[1] and "Österreich" in out[1] and "EU-Vergleich" in out[1]
+    assert "Welcher Zeitraum?" in out[1] and out[1].endswith('language="de")')
+
+
+def test_country_parameter_orders_like_a_named_country(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    got = server.ranked_matches("unemployment rate", None, 4, 10, country="de")
+    assert got[0]["source"] == "Destatis"
+    assert server.ranked_matches("unemployment rate", None, 4, 10, country="SE")[0]["source"] == "SCB"
+    assert len(got) == 3  # nothing filtered out
+
+
+async def test_country_parameter_validates_and_adds_coverage_note(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    assert (await call(query="unemployment rate", country="zz")).startswith("Error: Unknown country")
+    out = await call(query="unemployment rate", country="AT")
+    assert "# No national source for geo=AT" in out
+    out = await call(query="unemployment rate", country="eu", pick=False)
+    assert out.splitlines()[2].split("|")[2] == "Eurostat"
+
+
+async def test_country_suppresses_asking(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    assert "# ask first:" in await call(query="Arbeitslosenquote")
+    out = await call(query="Arbeitslosenquote", country="at")
+    assert "# ask first:" not in out
+
+
+def test_comparison_note_when_eu_and_national_rows_mix(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    rows = server.ranked_matches("unemployment rate Germany", None, 4, 10)
+    note = server.comparison_note("unemployment rate Germany", rows)
+    assert note == [
+        "# definitions may differ between Destatis and Eurostat for this topic; "
+        "compare the definition lines before combining."
+    ]
+    assert server.comparison_note("unemployment rate", rows) == []
+    assert server.comparison_note("unemployment rate Germany", [r for r in rows if r["source"] != "Eurostat"]) == []
+
+
+async def test_pick_is_the_old_ask_user(smap):
+    async with Client(server.mcp, elicitation_handler=lambda *a: None) as c:
+        r = await c.call_tool("find_data", {"query": "prices", "pick": False}, raise_on_error=False)
+        props = next(t for t in await c.list_tools() if t.name == "find_data").input_schema["properties"]
+    assert "".join(getattr(b, "text", "") for b in r.content).startswith("Ranked matches")
+    assert "pick" in props and "country" in props and "ask_user" not in props

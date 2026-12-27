@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`find_data` asks which country first.** New `country` argument (ISO2 or `eu`); `ask_user` is renamed `pick`. A question in a language several countries share (German, Swedish, Romanian, Greek, Albanian, Dutch) and naming no country gets an "ask first" block with a suggested `ask_user` call in that language; a note warns when EU and national definitions may differ.
 - **One set of statistics tools for every office.** `stats_search`, `stats_describe`, `stats_codes` and `stats_data`
   take the country as their first argument and replace the per-office tools (breaking rename):
 

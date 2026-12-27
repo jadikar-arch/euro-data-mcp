@@ -41,7 +41,7 @@ resources to the model.
 
 | Tool | Purpose |
 |---|---|
-| `find_data(query, sources=None, per_source=4, limit=10, ask_user=True)` | **Start here.** Ranks the best datasets/endpoints across all sources (rank, match %, source, id, title, period, breakdowns, next call) and **lets the user choose**: in apps that support MCP elicitation a picker opens with the ranked options; elsewhere the assistant shows the list and asks. |
+| `find_data(query, sources=None, per_source=4, limit=10, pick=True, country=None)` | **Start here.** Ranks the best datasets/endpoints across all sources (rank, match %, source, id, title, period, breakdowns, next call) and **lets the user choose**: in apps that support MCP elicitation a picker opens with the ranked options; elsewhere the assistant shows the list and asks. `country` (ISO2 or `eu`) orders that country first and stops the "ask first" block, which otherwise asks which country when the question is in a language several countries share. `pick=False` turns the picker off. |
 | `country_guide(country)` | The country's skill text: sources, workflow, codes, pitfalls. |
 | `stats_search(country, query, agency=None, limit=10)` | Find tables of any statistics office: `eu` Eurostat (English; `agency` only here: `eurostat`, `empl`, `grow` or `taxud`), `de` Destatis, `nl` CBS (Dutch keywords, English translated; catalogue cached) or one of the 13 PxWeb offices. |
 | `stats_describe(country, dataset_id, agency=None)` | Dimensions with the codes in use, period range, size (Eurostat: SDMX `referencepartial`; PxWeb: required or optional variables, measures; the id may be the last path segment). |

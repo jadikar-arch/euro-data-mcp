@@ -26,7 +26,20 @@ from fastmcp import Context, FastMCP
 from fastmcp.server.providers.skills import SkillsDirectoryProvider
 
 from . import stats
-from .common import READ_ONLY, UserError, cell, clip, countries_in, fold, safe, setting
+from .common import (
+    ASK_WORDS,
+    COUNTRY_NAMES,
+    LOCAL_COUNTRY_NAMES,
+    READ_ONLY,
+    SHARED_LANGUAGE,
+    UserError,
+    cell,
+    clip,
+    countries_in,
+    fold,
+    safe,
+    setting,
+)
 from .countries import COUNTRIES
 from .countries.de import genesis
 from .sourcemap import SourceMap, merge_synonyms
@@ -177,9 +190,30 @@ def snapshot_note(rows: list[dict[str, Any]]) -> list[str]:
     ]
 
 
-def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit: int) -> list[dict[str, Any]]:
+def country_geo(country: str) -> str:
+    """The Eurostat geo code of a `country` argument (ISO2 in any case, or 'eu'); UserError when unknown."""
+    code = country.strip().upper()
+    code = {"GR": "EL", "UK": "GB"}.get(code, code)
+    if code != "EU" and code not in set(COUNTRY_NAMES.values()):
+        raise UserError(
+            f"Unknown country '{country}'. Use an ISO2 code such as de, at, se, nl, ch, or 'eu' for EU-wide."
+        )
+    return code
+
+
+def as_named(query: str, geo: str | None) -> str:
+    """The question as if it named the country `geo` (a name the country tables know), for ordering and notes."""
+    word = next((w for w, g in COUNTRY_NAMES.items() if g == geo), "")
+    return f"{query} {word}".strip()
+
+
+def ranked_matches(
+    query: str, sources: list[str] | None, per_source: int, limit: int, country: str | None = None
+) -> list[dict[str, Any]]:
     """Best map entries, best first: only rows nearly as relevant as the top one, at most
-    `per_source` per source so one source can't crowd out the others."""
+    `per_source` per source so one source can't crowd out the others. `country` (ISO2 or 'eu') orders as if
+    the question named it."""
+    geo = country_geo(country) if country else None
     smap = get_map()
     names = sorted({r[0] for r in smap.db.execute("SELECT DISTINCT source FROM entries")})
     wanted = None
@@ -187,7 +221,10 @@ def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit
         wanted = [n for n in names if any(fold(n).startswith(fold(s).strip()) for s in sources)]
         if not wanted:
             raise UserError(f"Unknown sources {sources}. Valid: {', '.join(names)}")
-    ranked = scope_order(smap.search(query, wanted), query)
+    ranked = scope_order(smap.search(query, wanted), as_named(query, geo))
+    if geo == "EU":
+        eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
+        ranked = sorted(ranked, key=lambda r: r["source"] not in eu)
     best = max((r["coverage"] for r in ranked), default=0)
     picked, per = [], {}
     for r in ranked:
@@ -237,6 +274,68 @@ def country_choice_note(query: str, rows: list[dict[str, Any]]) -> list[str]:
     return [
         "# No country named. Matches exist for: " + "; ".join(parts) + ". Offer the user these options "
         "(a country, or an EU-wide comparison) and ask which they want before fetching data."
+    ]
+
+
+def language_group(query: str) -> str | None:
+    """The package code of a language several countries share ('de', 'se', ...) when the question is written
+    in it and in no other covered language; None otherwise."""
+    words = set(re.findall(r"\w+", fold(query)))
+    hit = [code for code, w in language_words().items() if words & w]
+    return hit[0] if hit and all(code in SHARED_LANGUAGE for code in hit) else None
+
+
+def suggested_ask(
+    names: dict[str, str], geos: tuple[str, ...], words: tuple[str, str, str, tuple[str, str, str]]
+) -> str:
+    lang, country_q, period_q, periods = words
+    questions = [
+        {"id": "country", "question": country_q, "options": [names[g] for g in (*geos, "EU")]},
+        {"id": "period", "question": period_q, "options": list(periods)},
+    ]
+    return f'# suggested: ask_user(questions={json.dumps(questions, ensure_ascii=False)}, language="{lang}")'
+
+
+ENGLISH_WORDS = ("en", "Which country?", "Which period?", ("latest", "last 5 years", "last 10 years"))
+
+
+def ask_first(query: str, country: str | None, rows: list[dict[str, Any]]) -> list[str]:
+    """The 'ask first' block, or [] when the country is known. Asks when no country is named or given and the
+    question is written in a language several countries share, or national sources of two or more countries lead
+    with no comparable EU table first (a comparison names two countries, so it never asks)."""
+    if country or countries_in(query):
+        return []
+    group = language_group(query)
+    if group:
+        geos = SHARED_LANGUAGE[group]
+        reason = f"# ask first: no country named, and this language is spoken in {', '.join(geos)}."
+        return [
+            f"{reason} Ask the user which country (or an EU comparison) and the period before fetching data; "
+            "the list below is for orientation.",
+            suggested_ask(LOCAL_COUNTRY_NAMES[group], geos, ASK_WORDS[group]),
+        ]
+    eu_first = bool(rows) and country_of(rows[0]["source"]) == "EU"
+    found = [c for c in dict.fromkeys(country_of(r["source"]) for r in rows) if c not in ("", "EU")]
+    if eu_first or len(found) < 2:
+        return []
+    names = {n: n for n in found} | {"EU": "EU comparison"}
+    return [
+        f"# ask first: no country named, and the best matches come from the national sources of {', '.join(found)} "
+        "with no comparable EU table first. Ask the user which country (or an EU comparison) before fetching data.",
+        suggested_ask(names, tuple(found), ENGLISH_WORDS),
+    ]
+
+
+def comparison_note(query: str, rows: list[dict[str, Any]]) -> list[str]:
+    """Definitions of an EU table and a national one can differ: say so when both are in the list."""
+    named, _ = pointed_at(query)
+    eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
+    national = next((r["source"] for r in rows if r["source"] in named), None)
+    if national is None or not any(r["source"] in eu for r in rows):
+        return []
+    return [
+        f"# definitions may differ between {national} and Eurostat for this topic; "
+        "compare the definition lines before combining."
     ]
 
 
@@ -445,20 +544,25 @@ async def find_data(
     sources: list[str] | None = None,
     per_source: int = 4,
     limit: int = 10,
-    ask_user: bool = True,
+    pick: bool = True,
+    country: str | None = None,
     ctx: Context | None = None,
 ) -> str:
-    """Start here: ranks the best datasets/endpoints for a topic (any language) across all sources, with the
-    next call. ask_user: let the user pick in the app when it supports it; else show the ranked list and ask.
-    query: the topic only (e.g. 'house prices', 'pork prices', 'MEP votes'); leave out places/years."""
-    reply = answered(ctx, query) if ask_user else None
+    """Start here: ranks the best datasets/endpoints for a topic (any language) across all sources, with the next
+    call. pick: let the user pick in the app, else show the list. country: ISO2 or 'eu' once the user said which.
+    query: the topic only (e.g. 'house prices', 'MEP votes'); leave out places/years."""
+    geo = country_geo(country) if country else None
+    scoped = as_named(query, geo)
+    reply = answered(ctx, query) if pick else None
     if reply is not None and reply != CLOSED:
         return reply
     still_building = await map_ready()
-    rows = ranked_matches(query, sources, max(1, min(per_source, 10)), max(1, min(limit, 20)))
+    rows = ranked_matches(query, sources, max(1, min(per_source, 10)), max(1, min(limit, 20)), country)
+    asking = ask_first(query, country, rows)
     notes = [
-        *coverage_notes(query),
-        *country_choice_note(query, rows),
+        *coverage_notes(scoped),
+        *comparison_note(scoped, rows),
+        *([] if asking else country_choice_note(query, rows)),
         *building_note(still_building),
         *snapshot_note(rows),
     ]
@@ -467,12 +571,13 @@ async def find_data(
         return "\n".join([f"No mapped source matches '{query}'.", *notes, fallback])
     if reply == CLOSED:
         return "\n".join([*match_table(query, rows), *notes, CLOSED_NOTE, fallback])
-    if ask_user and len(rows) > 1 and can_elicit(ctx):
+    if pick and not asking and len(rows) > 1 and can_elicit(ctx):
         if modern_protocol(ctx):
             return input_required(query, rows)
-        if (pick := await ask_user_to_choose(ctx, query, rows)) is not None:
-            return pick
-    return "\n".join([*match_table(query, rows), *notes, *([ASK_USER_NOTE] if len(rows) > 1 else []), fallback])
+        if (picked := await ask_user_to_choose(ctx, query, rows)) is not None:
+            return picked
+    note = [ASK_USER_NOTE] if len(rows) > 1 and not asking else []
+    return "\n".join([*asking, *match_table(query, rows), *notes, *note, fallback])
 
 
 def coverage_overview() -> str:

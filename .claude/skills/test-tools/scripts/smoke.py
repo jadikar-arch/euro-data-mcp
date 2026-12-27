@@ -494,7 +494,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
     (
         "find_data",
         "Swiss city population",
-        {"query": "population Geneva", "ask_user": False},
+        {"query": "population Geneva", "pick": False},
         [no_error, ranked, contains("|BFS|px-x-0102010000_101/", "# Switzerland: national source BFS")],
     ),
     (
@@ -506,13 +506,13 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
     (
         "find_data",
         "Slovenian city population",
-        {"query": "population Ljubljana", "ask_user": False},
+        {"query": "population Ljubljana", "pick": False},
         [no_error, ranked, contains("|SiStat|05C4003S.px|", "# Slovenia: national source SiStat")],
     ),
     (
         "find_data",
         "Norwegian city population",
-        {"query": "population Bergen", "ask_user": False},
+        {"query": "population Bergen", "pick": False},
         [no_error, ranked, contains("|SSB|07459|", "# Norway: national source SSB")],
     ),
     (
