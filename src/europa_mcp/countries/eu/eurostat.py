@@ -13,7 +13,7 @@ from urllib.parse import quote as urlquote
 
 from fastmcp import FastMCP
 
-from ... import stats
+from ... import stats, table
 from ...common import (
     EC_LICENCE,
     NotFound,
@@ -21,12 +21,11 @@ from ...common import (
     as_list,
     cell,
     clip,
-    compact_table,
     fmt_value,
     fold,
-    source_line,
 )
 from ...stats import DataQuery, Dimension
+from ...table import DataTable, normalize_period
 from ...web import Memo, fetch, fetch_json
 
 AGENCIES: dict[str, tuple[str, str]] = {
@@ -190,6 +189,7 @@ class Structure:
     oldest: str
     latest: str
     updated: str
+    metadata_url: str = ""  # the dataset's ESMS page, when the structure lists one
 
     def dim(self, name: str) -> Dim:
         for d in self.dims:
@@ -220,6 +220,15 @@ def parse_structure(xml: bytes, agency_key: str) -> Structure:
         )
     time = next(root.iter(S + "TimeDimension"), None)
     obs = ann.get("OBS_COUNT", "")
+    esms = ""
+    for a in flow.iter(C + "Annotation"):
+        for text in (
+            a.findtext(C + "AnnotationURL"),
+            a.findtext(C + "AnnotationTitle"),
+            a.findtext(C + "AnnotationText"),
+        ):
+            if text and text.strip().endswith("_esms.htm"):
+                esms = text.strip()
     return Structure(
         agency=agency_key,
         id=flow.get("id") or "",
@@ -230,6 +239,7 @@ def parse_structure(xml: bytes, agency_key: str) -> Structure:
         oldest=ann.get("OBS_PERIOD_OVERALL_OLDEST", ""),
         latest=ann.get("OBS_PERIOD_OVERALL_LATEST", ""),
         updated=(ann.get("UPDATE_DATA") or "")[:10],
+        metadata_url=esms,
     )
 
 
@@ -279,6 +289,34 @@ def jsonstat_rows(js: dict[str, Any]) -> tuple[list[str], list[list[str]], list[
         flag = status.get(k, "") if isinstance(status, dict) else ""
         rows.append(coords + [fmt_value(values[k]), flag])
     return [dims[d].get("label") or d for d in ids], rows, ids
+
+
+def jsonstat_obs(
+    js: dict[str, Any],
+) -> tuple[list[str], dict[str, str], list[list[tuple[str, str]]], list[tuple[Any, str]]]:
+    """Decode sparse JSON-stat 2.0 into (dimension ids, id → label, per row [(code, label)] in id order,
+    [(value or None, flag)]). A cell with a status but no value (confidential, not available) is kept."""
+    ids, sizes = js.get("id") or [], js.get("size") or []
+    dims = js.get("dimension") or {}
+    pos: list[list[tuple[str, str]]] = []
+    for d in ids:
+        cat = dims[d]["category"]
+        index = cat.get("index") or {}
+        order = sorted(index, key=index.get) if isinstance(index, dict) else list(index)
+        labels = cat.get("label") or {}
+        pos.append([(c, labels.get(c, c)) for c in order])
+    strides = [math.prod(sizes[i + 1 :]) for i in range(len(sizes))]
+    values, status = js.get("value") or {}, js.get("status") or {}
+    if isinstance(values, list):
+        values = {str(i): v for i, v in enumerate(values) if v is not None}
+    if not isinstance(status, dict):
+        status = {}
+    cells, obs = [], []
+    for k in sorted(set(values) | set(status), key=int):
+        i = int(k)
+        cells.append([pos[p][(i // strides[p]) % sizes[p]] for p in range(len(ids))])
+        obs.append((values.get(k), status.get(k, "")))
+    return ids, {d: dims[d].get("label") or d for d in ids}, cells, obs
 
 
 # ---- time periods -------------------------------------------------------------------
@@ -386,6 +424,22 @@ async def run_codes(dataset_id: str, dimension: str, query: str | None, limit: i
     return "\n".join(lines)
 
 
+FLAGS = {
+    "p": "provisional",
+    "e": "estimated",
+    "b": "break in time series",
+    "u": "low reliability",
+    "c": "confidential",
+    "d": "definition differs, see metadata",
+    "n": "not significant",
+    "s": "Eurostat estimate",
+    "r": "revised",
+    "f": "forecast",
+    "z": "not applicable",
+    ":": "not available",
+}
+
+
 async def run_data(
     dataset_id: str,
     filters: dict[str, list[str]] | None,
@@ -394,8 +448,8 @@ async def run_data(
     since: str | None,
     until: str | None,
     limit: int,
-) -> str:
-    """Values as a compact table, newest period first; constant columns shown once."""
+) -> DataTable:
+    """Values as a DataTable: one observation per row, newest `limit` kept; no period given → the latest one."""
     check_time(last_n, since, until, limit)
     key, base, _ = resolve_agency(agency)
     st = await structure(dataset_id, key)
@@ -418,6 +472,9 @@ async def run_data(
         if codes:
             chosen[d.id] = codes
             params += [(d.id, c) for c in codes]
+    default_period = not (last_n or since or until)
+    if default_period:
+        params.append(("lastTimePeriod", "1"))
     if last_n:
         params.append(("lastTimePeriod", str(max(1, min(int(last_n), 500)))))
     if since:
@@ -428,45 +485,83 @@ async def run_data(
     # Estimate the response size and reject over-broad queries before downloading MBs.
     sel = math.prod(len(chosen.get(d.id) or d.codes or [1]) for d in st.dims)
     full = math.prod(len(d.codes) or 1 for d in st.dims)
-    periods = int(last_n) if last_n else 40
-    est = (st.obs_count * sel / full) if st.obs_count and not last_n else sel * periods
+    periods = 1 if default_period else int(last_n) if last_n else 40
+    est = (st.obs_count * sel / full) if st.obs_count and not (last_n or default_period) else sel * periods
     if est > MAX_CELLS:
         open_dims = [f"{d.id}({len(d.codes)})" for d in st.dims if d.id not in chosen and len(d.codes) > 1]
-        return (
-            f"Error: query too broad (~{int(est):,} values). Filter: {', '.join(open_dims)}"
+        raise UserError(
+            f"query too broad (~{int(est):,} values). Filter: {', '.join(open_dims)}"
             " and/or set last_n. Find codes with stats_codes('eu', …)."
         )
 
     js = await fetch_json(f"{base}/statistics/1.0/data/{urlquote(st.id, safe='')}", params)
-    cols, rows, ids = jsonstat_rows(js or {})
-    out = [
-        f"{st.id}: {clip(js.get('label') or st.title, 120)}"
-        + (f" (updated {js['updated'][:10]})" if js and js.get("updated") else "")
-    ]
-    if not rows:
+    ids, dim_labels, cells, obs = jsonstat_obs(js or {})
+    if not cells:
         covers = f"; the dataset covers {st.oldest}–{st.latest}" if st.oldest else ""
-        out.append(f"No values for these filters and period{covers}.")
-        return "\n".join(out)
-    # Newest periods first so truncation keeps recent data (the DG agencies call it TIME_PERIOD).
+        raise UserError(f"No values for these filters and period{covers}.")
     t_id = next((i for i in ids if i.lower() in ("time", "time_period") or i == st.time_id), None)
+    owner_name = "Eurostat" if key == "eurostat" else f"European Commission, DG {key.upper()}"
+    seen: dict[str, dict[str, str]] = {i: {} for i in ids}
+    for row in cells:
+        for i, (code, label) in zip(ids, row, strict=True):
+            seen[i].setdefault(code, label)
+    fixed, dims = [], []
+    for i in ids:
+        if i == t_id:
+            continue
+        if len(seen[i]) == 1:
+            ((code, label),) = seen[i].items()
+            fixed.append((i, code, label if i.lower() == "geo" else table.total_label(code, label)))
+        else:
+            dims.append(i)
+    geo_ids = [i for i in dims if i.lower() == "geo"]
+    levels = table.geo_levels([(c, lab) for g in geo_ids for c, lab in seen[g].items()])
+    rows = []
+    for row, (value, flag) in zip(cells, obs, strict=True):
+        codes = {i: c for i, (c, _) in zip(ids, row, strict=True) if i != t_id}
+        labels = {i: lab for i, (_, lab) in zip(ids, row, strict=True) if i != t_id}
+        for i in dims:
+            if i not in geo_ids:
+                labels[i] = table.total_label(codes[i], labels[i])
+        r = {"codes": codes, "labels": labels, "value": value, "flag": flag}
+        if t_id:
+            r["codes"]["period"] = normalize_period(row[ids.index(t_id)][0])
+        if geo_ids:
+            r["levels"] = {g: levels[codes[g]] for g in geo_ids}
+        rows.append(r)
     if t_id:
-        t = ids.index(t_id)
-        rows.sort(key=lambda r: r[t], reverse=True)
-    total = len(rows)
-    rows = rows[:limit]
-    has_flags = any(r[-1] for r in rows)
-    if has_flags:  # value stays the last column
-        table, cols = [r[:-2] + [r[-1], r[-2]] for r in rows], cols + ["flag", "value"]
-    else:
-        table, cols = [r[:-1] for r in rows], cols + ["value"]
-    out += compact_table(cols, table)
-    if total > limit:
-        out.append(f"# truncated: {limit} of {total} values; narrow filters or raise limit")
-    if has_flags:
-        out.append("# flags: p=provisional, e=estimated, b=break, u=low reliability, c=confidential")
-    owner = "Eurostat" if key == "eurostat" else f"European Commission, DG {key.upper()}"
-    out.append(source_line(browser_url(key, st.id), EC_LICENCE.replace("European Union", f"European Union ({owner})")))
-    return "\n".join(out)
+        dims.append("period")
+    rows, total = table.order_rows(rows, dims, limit)
+
+    def of(dim_id: str) -> str:
+        """The label of a fixed dimension, or a pointer to its column when it varies; '' when there is none."""
+        real = next((i for i in ids if i.lower() == dim_id), None)
+        if real is None:
+            return ""
+        if real in dims:
+            return f"varies by row; see column {real}_label"
+        return next(iter(seen[real].values()), "")
+
+    freq = of("freq") or (table.frequency_of(rows[0]["codes"].get("period", "")) if rows else "")
+    notes = [table.LATEST_NOTE] if default_period and t_id else []
+    return DataTable(
+        office=owner_name,
+        owner="European Union",
+        dataset_id=st.id,
+        title=clip(js.get("label") or st.title, 120),
+        updated=(js.get("updated") or st.updated or "")[:10],
+        definition=st.metadata_url,
+        unit=of("unit"),
+        frequency=freq,
+        fixed=fixed,
+        dims=dims,
+        rows=rows,
+        total_rows=total,
+        flag_legend=FLAGS,
+        page_url=browser_url(key, st.id),
+        licence=EC_LICENCE.replace("European Union", f"European Union ({owner_name})"),
+        notes=notes,
+    )
 
 
 MEASURE_IDS = ("unit", "na_item")
@@ -506,7 +601,7 @@ class EurostatConnector:
             dims.append(Dimension(st.time_id, "Time", [], "time", None))
         return st.title, dims
 
-    async def data(self, q: DataQuery) -> str:  # a DataTable from Task 7 on
+    async def data(self, q: DataQuery) -> DataTable:
         return await run_data(q.dataset_id, q.filters, q.agency, q.last_n, q.since, q.until, q.limit)
 
 

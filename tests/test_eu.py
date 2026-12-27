@@ -20,6 +20,8 @@ STRUCTURE_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
  <m:Structures>
   <s:Dataflows><s:Dataflow id="PRC_HPI_Q" agencyID="ESTAT">
    <c:Annotations>
+    <c:Annotation><c:AnnotationType>DISSEMINATION_TIMESTAMP_GLOBAL</c:AnnotationType>
+     <c:AnnotationURL>https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_q_esms.htm</c:AnnotationURL></c:Annotation>
     <c:Annotation><c:AnnotationTitle>1000</c:AnnotationTitle><c:AnnotationType>OBS_COUNT</c:AnnotationType></c:Annotation>
     <c:Annotation><c:AnnotationTitle>2005-Q1</c:AnnotationTitle><c:AnnotationType>OBS_PERIOD_OVERALL_OLDEST</c:AnnotationTitle></c:Annotation>
    </c:Annotations>
@@ -164,18 +166,43 @@ async def test_eurostat_codes(fake_eurostat):
     )
 
 
-async def test_eurostat_through_stats_data_newest_first(fake_eurostat):
+async def test_eurostat_data_uses_the_shared_format(fake_eurostat):
     out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["nl", "DE"]}, last_n=2)
     lines = out.splitlines()
-    assert lines[1] == "fixed: Unit of measure=Index, 2015=100"
-    assert lines[2] == "Geopolitical entity|Time|flag|value"
-    assert lines[3:5] == ["Germany|2026-Q2||153.5", "Netherlands|2026-Q2|p|222.62"]
-    assert lines[-1] == (
-        "source: https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en"
-        " · licence: CC BY 4.0, © European Union (Eurostat)"
+    assert lines[0] == "PRC_HPI_Q: House price index · Eurostat · updated 2026-10-01"
+    assert lines[1] == "definition: https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_q_esms.htm"
+    assert lines[2] == (
+        "unit: Index, 2015=100 · scale: not stated by the office · price basis: not stated by the office"
+        " · frequency: quarterly"
     )
+    assert lines[3] == "fixed: unit=I15_Q (Index, 2015=100)"
+    assert lines[4] == "keys: geo, period   (one row per key; join other datasets on these)"
+    assert lines[5] == "geo|geo_label|geo_level|period|value|flag"
+    assert lines[6:10] == [  # by geo, then period ascending
+        "DE|Germany|country|2026-Q1|153.1|",
+        "DE|Germany|country|2026-Q2|153.5|",
+        "NL|Netherlands|country|2026-Q1|221.43|",
+        "NL|Netherlands|country|2026-Q2|222.62|p",
+    ]
+    assert "flags: p = provisional" in lines and "rows: 4 of 4" in lines
+    assert "period: latest only (default)" not in out
+    assert "        · licence: CC BY 4.0, © European Union (Eurostat)" in lines
+    assert lines[-1] == 'query: stats_data("eu", "prc_hpi_q", {"geo": ["nl", "DE"], "unit": ["I15_Q"]}, last_n=2)'
     sent = fake_eurostat.calls.last.request.url.params
     assert sent.get_list("geo") == ["NL", "DE"] and sent["lastTimePeriod"] == "2"
+
+
+async def test_eurostat_data_without_a_period_returns_the_latest_only(fake_eurostat):
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]})
+    assert "period: latest only (default); use last_n, since/until for more" in out.splitlines()
+    assert fake_eurostat.calls.last.request.url.params.get_list("lastTimePeriod") == ["1"]
+
+
+async def test_eurostat_data_keeps_a_status_without_a_value(fake_eurostat):
+    fake_eurostat.respond(200, json={**JSONSTAT, "value": {"0": 1.5}, "status": {"2": "c"}})
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE", "NL"]}, last_n=2)
+    assert "DE|Germany|country|2026-Q1|1.5|" in out and "NL|Netherlands|country|2026-Q1||c" in out
+    assert "flags: c = confidential" in out
 
 
 async def test_dg_agency_through_stats_describe(monkeypatch):
@@ -203,7 +230,7 @@ async def test_eurostat_data_errors(fake_eurostat, monkeypatch):
     out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["XX"]})
     assert out.startswith("Error: Unknown code 'XX' for geo. Examples: DE, NL")
     monkeypatch.setattr(eurostat, "MAX_CELLS", 10)
-    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q")
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", last_n=50)
     assert out.startswith("Error: query too broad") and "geo(2)" in out
     assert not fake_eurostat.called
     out = await call("stats_describe", country="eu", dataset_id="nope")
@@ -241,7 +268,7 @@ def test_eurostat_valid_periods_pass():
 async def test_eurostat_data_empty_says_what_the_dataset_covers(fake_eurostat):
     fake_eurostat.respond(200, json={**JSONSTAT, "value": {}, "status": {}})
     out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, since="2030")
-    assert out.splitlines()[-1] == "No values for these filters and period; the dataset covers 2005-Q1–."
+    assert out == "Error: No values for these filters and period; the dataset covers 2005-Q1–."
 
 
 async def test_eurostat_describe_shows_whole_labels_that_clipping_would_merge(monkeypatch):
