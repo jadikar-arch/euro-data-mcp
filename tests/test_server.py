@@ -33,10 +33,6 @@ async def test_tools_listed_with_short_docs():
         "govdata_dataset",
         "govdata_preview",
         "govdata_table",
-        "cbs_search",
-        "cbs_describe",
-        "cbs_codes",
-        "cbs_data",
         "cbs_releases",
         "find_data",
         "country_guide",
@@ -57,7 +53,7 @@ async def test_country_guides_served_as_tool_and_skill_resources():
     assert out.startswith("# Germany") and "name: de" not in out  # frontmatter dropped
     assert (await call("country_guide", country="EU")).startswith("# EU level")
     out = await call("country_guide", country="Netherlands")
-    assert out.startswith("# Netherlands") and "cbs_search" in out
+    assert out.startswith("# Netherlands") and "stats_search" in out
     out = await call("country_guide", country="fr")
     assert (
         out.startswith("No guide for that country yet. Available: eu")

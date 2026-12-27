@@ -2,7 +2,7 @@
 
 Keywords come from the table's description plus its dimension and measure titles (two small
 requests per table, run concurrently once per map build); the discontinued tables (~3,600) are left
-out, `cbs_search(include_discontinued=true)` still finds them.
+out, `stats_search("nl", …, include_discontinued=true)` still finds them.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ async def build_cbs() -> list[Entry]:
             ).strip(),
             "period": r["period"],
             "updated": r["modified"],
-            "call": f'cbs_describe("{r["id"]}")',
+            "call": f'stats_describe("nl", "{r["id"]}")',
         }
         for r, t in zip(rows, terms, strict=True)
     ]

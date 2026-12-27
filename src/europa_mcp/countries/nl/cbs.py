@@ -1,4 +1,4 @@
-"""CBS (Statistics Netherlands) OData v4 (https://datasets.cbs.nl/odata/v1): search, describe, codes, data, releases.
+"""CBS (Statistics Netherlands) OData v4 (https://datasets.cbs.nl/odata/v1): the `nl` connector of the shared `stats_*` tools, plus releases.
 
 The API has no ranked search (`$search` is ignored), so the whole catalogue (~4,900 tables, Dutch)
 is downloaded once, cached, and searched in memory; the find_data map is built from the same rows.
@@ -13,6 +13,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
+from ... import stats
 from ...common import (
     READ_ONLY,
     NotFound,
@@ -26,6 +27,8 @@ from ...common import (
     safe,
     source_line,
 )
+from ...stats import DataQuery, Dimension
+from ...table import in_period_range, normalize_period
 from ...web import Memo, fetch_json
 
 BASE = "https://datasets.cbs.nl/odata/v1"
@@ -38,6 +41,7 @@ MAX_EST_ROWS = 100_000  # reject observation queries estimated above this
 MAX_FILTER_VALUES = 200
 FULL_CODELIST_MAX = 5_000  # above this, resolve code titles by filtered lookups
 MAX_MEASURES_SHOWN = 60
+MEASURE_NAMES = ("measures", "measure", "measurecodes", "onderwerpen")
 
 # Common names whose CBS title differs (folded query → search text).
 PLACE_ALIASES = {
@@ -127,10 +131,10 @@ async def resolve(dataset_id: str) -> dict[str, Any]:
     """The catalogue row of a (case-insensitive) table id."""
     key = (dataset_id or "").strip().lower()
     if not key:
-        raise UserError("dataset_id is required. Use cbs_search or find_data to find one.")
+        raise UserError("dataset_id is required. Use stats_search('nl', query) or find_data to find one.")
     row = next((r for r in await catalog() if r["id"].lower() == key), None)
     if row is None:
-        raise UserError(f"Unknown CBS table '{dataset_id}'. Use cbs_search or find_data to find one.")
+        raise UserError(f"Unknown CBS table '{dataset_id}'. Use stats_search('nl', query) or find_data to find one.")
     return row
 
 
@@ -308,10 +312,8 @@ def rank(rows: list[dict[str, Any]], groups: list[list[str]]) -> list[dict[str, 
     return [t[-1] for t in scored]
 
 
-@safe
-async def cbs_search(query: str, include_discontinued: bool = False, limit: int = 10) -> str:
-    """Find CBS tables by topic. Start here for any Dutch statistics question.
-    query: Dutch topic keywords (e.g. 'bevolking regio'); leave out places and years, they are codes."""
+async def cbs_search(query: str, include_discontinued: bool, limit: int) -> str:
+    """CBS tables by topic; query: Dutch topic keywords (e.g. 'bevolking regio'), without places and years."""
     limit = max(1, min(limit, 50))
     groups = query_groups(query)
     if not groups:
@@ -331,10 +333,8 @@ async def cbs_search(query: str, include_discontinued: bool = False, limit: int 
 # ---- describe / codes / data / releases ---------------------------------------------------
 
 
-@safe
 async def cbs_describe(dataset_id: str) -> str:
-    """Show a table's measures and dimensions (with code counts) before querying it.
-    Use the measure codes and dimension ids with cbs_codes / cbs_data."""
+    """A table's measures and dimensions (with code counts); use them with stats_codes / stats_data."""
     ds = await resolve(dataset_id)
     dims, meas = await asyncio.gather(dimensions(ds), measure_codes(ds))
     counts = await asyncio.gather(*(code_count(ds, d) for d in dims))
@@ -356,17 +356,16 @@ async def cbs_describe(dataset_id: str) -> str:
     out.append(f"measures (code|title|unit), {len(meas)} total:")
     out += [f"{m['code']}|{cell(m['title'])}|{m['unit']}" for m in meas[:MAX_MEASURES_SHOWN]]
     if len(meas) > MAX_MEASURES_SHOWN:
-        out.append(f"# {len(meas) - MAX_MEASURES_SHOWN} more: cbs_codes(id, 'Measures', query)")
+        out.append(f"# {len(meas) - MAX_MEASURES_SHOWN} more: stats_codes('nl', id, 'Measures', query)")
     return "\n".join(out)
 
 
-@safe
-async def cbs_codes(dataset_id: str, dimension: str, query: str | None = None, limit: int = 50) -> str:
+async def cbs_codes(dataset_id: str, dimension: str, query: str | None, limit: int) -> str:
     """Look up codes of a dimension (or 'Measures') by title, e.g. 'Amsterdam' → GM0363.
     Time dimensions are listed newest first; query 'JJ' = years, 'KW' = quarters, 'MM' = months."""
     limit = max(1, min(limit, 500))
     ds = await resolve(dataset_id)
-    if dimension.lower() in ("measures", "measure", "measurecodes", "onderwerpen"):
+    if dimension.lower() in MEASURE_NAMES:
         items = [{**m, "extra": m["unit"]} for m in await measure_codes(ds)]
         header = "code|title|unit"
     else:
@@ -395,26 +394,31 @@ async def cbs_codes(dataset_id: str, dimension: str, query: str | None = None, l
     return "\n".join(lines)
 
 
-@safe
 async def cbs_data(
     dataset_id: str,
-    measures: list[str] | None = None,
-    filters: dict[str, list[str]] | None = None,
-    latest: bool = False,
-    limit: int = 500,
+    filters: dict[str, list[str]] | None,
+    last_n: int | None,
+    since: str | None,
+    until: str | None,
+    limit: int,
 ) -> str:
-    """Fetch values. filters = {dimension_id: [codes]}, e.g. {'RegioS': ['GM0363']}.
-    latest=true keeps only the newest period with data (unless the time dimension is filtered).
-    Large tables need filters; constant columns are shown once under 'fixed'."""
+    """Values with titles; filters = {dimension_id: [codes]} and 'Measures': [measure codes]."""
     limit = max(1, min(limit, 5000))
+    if last_n is not None and int(last_n) < 1:
+        raise UserError(f"last_n must be at least 1 (got {last_n}).")
     ds = await resolve(dataset_id)
     dims = await dimensions(ds)
     all_meas = await measure_codes(ds)
+    time_dim = next((d for d in dims if d["kind"] == "Time"), None)
 
     flt: dict[str, list[str]] = {}
+    measures: list[str] = []
     for name, vals in (filters or {}).items():
-        dim = pick_dim(dims, name)
         vals = list(dict.fromkeys(as_list(vals)))
+        if name.lower() in MEASURE_NAMES:
+            measures = vals
+            continue
+        dim = pick_dim(dims, name)
         if len(vals) > MAX_FILTER_VALUES:
             raise UserError(f"Too many codes for {dim['id']} ({len(vals)}); max {MAX_FILTER_VALUES}.")
         if vals:
@@ -422,15 +426,34 @@ async def cbs_data(
 
     meas_by_lc = {m["code"].lower(): m for m in all_meas}
     sel_meas: list[str] = []
-    for m in as_list(measures):
+    for m in measures:
         hit = meas_by_lc.get(m.lower())
         if hit is None:
             sample = ", ".join(x["code"] for x in all_meas[:8])
-            raise UserError(f"Unknown measure '{m}'. Examples: {sample}. Use cbs_codes(id, 'Measures', query).")
+            raise UserError(
+                f"Unknown measure '{m}'. Examples: {sample}. Use stats_codes('nl', dataset_id, 'Measures', query)."
+            )
         sel_meas.append(hit["code"])
 
-    time_dim = next((d for d in dims if d["kind"] == "Time"), None)
-    want_latest = latest and time_dim is not None and time_dim["id"] not in flt
+    tid = time_dim["id"] if time_dim else ""
+    if last_n is not None and tid in flt:
+        raise UserError(f"Use either last_n or a filter on {tid}, not both.")
+    if since or until:
+        if last_n is not None:
+            raise UserError("Use either last_n or since/until, not both.")
+        if tid in flt:
+            raise UserError(f"Use either since/until or a filter on {tid}, not both.")
+        if time_dim is None:
+            raise UserError("This table has no time dimension; since/until do not apply.")
+        in_range = [
+            c["code"]
+            for c in await all_codes(ds, time_dim)
+            if in_period_range(normalize_period(c["code"]), since, until)
+        ]
+        if not in_range:
+            raise UserError(f"No periods of {tid} between {since or 'the start'} and {until or 'the end'}.")
+        flt[tid] = in_range[:MAX_FILTER_VALUES]
+    want_latest = last_n is not None and time_dim is not None
 
     # Estimate the result size from code counts and reject over-broad queries before downloading.
     est = float(ds["obs"] or 0)
@@ -440,13 +463,13 @@ async def cbs_data(
     for dim_id, vals in flt.items():
         est *= min(1.0, len(vals) / max(1, counts.get(dim_id, 1)))
     if want_latest and time_dim:
-        est /= max(1, counts.get(time_dim["id"], 1))
+        est *= min(1.0, int(last_n or 1) / max(1, counts.get(time_dim["id"], 1)))
     if est > MAX_EST_ROWS:
         open_dims = [d["id"] for d in dims if d["id"] not in flt and not (want_latest and d is time_dim)]
         raise UserError(
             f"query too broad (~{int(est):,} rows). Add filters on: "
             f"{', '.join(open_dims + ([] if sel_meas else ['measures']))}. "
-            "Find codes with cbs_codes; use latest=true for the newest period."
+            "Find codes with stats_codes('nl', …); use last_n=1 for the newest period."
         )
 
     clauses = [eq_any(dim_id, vals) for dim_id, vals in flt.items()]
@@ -466,7 +489,10 @@ async def cbs_data(
         )
         if not probe:
             return "No data for these filters."
-        flt[time_dim["id"]] = [probe[0][time_dim["id"]]]
+        newest = probe[0][time_dim["id"]]
+        # the last_n newest periods, counting down from the newest one that has data
+        periods = [c["code"] for c in await all_codes(ds, time_dim) if c["code"] <= newest]
+        flt[time_dim["id"]] = periods[: int(last_n or 1)] if periods and periods[0] == newest else [newest]
         clauses.append(eq_any(time_dim["id"], flt[time_dim["id"]]))
 
     params: dict[str, Any] = {
@@ -514,6 +540,39 @@ async def cbs_data(
     return "\n".join(out)
 
 
+class CbsConnector:
+    """CBS OData v4 behind the shared `stats_*` tools (country "nl")."""
+
+    country = "nl"
+    office = "CBS (Statistics Netherlands)"
+    owner = "Centraal Bureau voor de Statistiek (CBS)"
+
+    async def search(self, query: str, include_discontinued: bool, limit: int, agency: str | None) -> str:
+        return await cbs_search(query, include_discontinued, limit)
+
+    async def describe(self, dataset_id: str, agency: str | None) -> str:
+        return await cbs_describe(dataset_id)
+
+    async def codes(self, dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
+        return await cbs_codes(dataset_id, dimension, query, limit)
+
+    async def dimensions(self, dataset_id: str, agency: str | None) -> tuple[str, list[Dimension]]:
+        ds = await resolve(dataset_id)
+        out = []
+        for d in await dimensions(ds):
+            codes = [(c["code"], c["title"]) for c in await all_codes(ds, d)] if d["codes"] else []
+            out.append(Dimension(d["id"], d["title"], codes, KINDS.get(d["kind"], "other"), None))
+        meas = [(m["code"], m["title"]) for m in await measure_codes(ds)]
+        out.append(Dimension("Measures", "Measures", meas, "measure", None))
+        return ds["title"], out
+
+    async def data(self, q: DataQuery) -> str:  # a DataTable from Task 7 on
+        return await cbs_data(q.dataset_id, q.filters, q.last_n, q.since, q.until, q.limit)
+
+
+KINDS = {"Time": "time", "Geo": "geo"}
+
+
 @safe
 async def cbs_releases(days: int = 14, limit: int = 30) -> str:
     """List CBS tables scheduled to get new data in the next `days` days."""
@@ -543,5 +602,5 @@ async def cbs_releases(days: int = 14, limit: int = 30) -> str:
 
 
 def register(mcp: FastMCP) -> None:
-    for fn in (cbs_search, cbs_describe, cbs_codes, cbs_data, cbs_releases):
-        mcp.tool(annotations=READ_ONLY, output_schema=None)(fn)
+    stats.add(CbsConnector())
+    mcp.tool(annotations=READ_ONLY, output_schema=None)(cbs_releases)

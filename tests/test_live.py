@@ -88,18 +88,22 @@ async def test_cbs_end_to_end():
             assert len(out) < 8000, f"{name} response too large (~{len(out) // 4} tokens)"
             return out
 
-        assert "37230ned" in await text("cbs_search", query="bevolkingsontwikkeling regio per maand")
-        assert "RegioS|" in await text("cbs_describe", dataset_id="37230ned")
+        assert "37230ned" in await text("stats_search", country="nl", query="bevolkingsontwikkeling regio per maand")
+        assert "RegioS|" in await text("stats_describe", country="nl", dataset_id="37230ned")
         assert "GM0363|Amsterdam" in await text(
-            "cbs_codes", dataset_id="37230ned", dimension="RegioS", query="Amsterdam"
+            "stats_codes", country="nl", dataset_id="37230ned", dimension="RegioS", query="Amsterdam"
         )
         out = await text(
-            "cbs_data", dataset_id="37230ned", measures=["M000098"], filters={"RegioS": ["GM0363"]}, latest=True
+            "stats_data",
+            country="nl",
+            dataset_id="37230ned",
+            filters={"Measures": ["M000098"], "RegioS": ["GM0363"]},
+            last_n=1,
         )
         assert 500_000 < float(data_lines(out)[-1]) < 2_000_000
         assert out.splitlines()[-1].startswith("source: https://opendata.cbs.nl/")
         assert "Werkloosheidspercentage: Seizoengecorrigeerd" in await text(
-            "cbs_data", dataset_id="80590ned", latest=True, limit=20
+            "stats_data", country="nl", dataset_id="80590ned", last_n=1, limit=20
         )
 
 
