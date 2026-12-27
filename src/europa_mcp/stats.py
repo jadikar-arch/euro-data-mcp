@@ -11,6 +11,7 @@ from typing import Any, Literal, Protocol
 from fastmcp import FastMCP
 
 from .common import READ_ONLY, UserError, as_list, safe
+from .table import DEFAULT_CHOICE, render
 
 
 @dataclass
@@ -123,7 +124,8 @@ def register(mcp: FastMCP) -> None:
             limit,
             agency,
         )
-        return await c.data(q)  # TODO(Task 7): return a rendered DataTable
+        t = await c.data(q)
+        return t if isinstance(t, str) else render(t, q, DEFAULT_CHOICE)  # str: connector not yet converted
 
     docs = {
         stats_search: "Find statistics tables of a country's office by topic; leave places and years out (they are "
