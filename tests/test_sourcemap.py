@@ -8,6 +8,7 @@ import pytest
 from fastmcp import Client
 
 from europa_mcp import server, sourcemap
+from europa_mcp.common import UserError
 from europa_mcp.countries import eu
 from europa_mcp.countries.eu.mapping import toc_entries
 from europa_mcp.sourcemap import SourceMap, expand
@@ -72,6 +73,16 @@ def smap(tmp_path, monkeypatch):
     m.replace("eu-curated", [{**e, "path": "", "period": "", "updated": ""} for e in eu.HINTS["entries"]])
     monkeypatch.setattr(server, "SOURCE_MAP", m)
     return m
+
+
+@pytest.fixture(autouse=True)
+def no_round_two_requests(monkeypatch):
+    """The pick tests end at the user's choice: round 2 would describe the dataset on the live office."""
+
+    async def offline(refs, idxs):
+        raise UserError("offline")
+
+    monkeypatch.setattr(server.round2, "load", offline)
 
 
 def test_toc_entries_keep_theme_path_and_dedupe():

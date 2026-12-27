@@ -1,0 +1,342 @@
+"""Round 2: confirmation tokens, the server-built data card and pop-up, record_answer."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastmcp import Client
+from fastmcp.apps import UI_EXTENSION_ID
+from mcp.client import advertise
+from test_sourcemap import smap  # noqa: F401  (a fake find_data map)
+
+from europa_mcp import confirm, server, stats
+from europa_mcp.stats import DataQuery, Dimension
+
+YEARS = [str(y) for y in range(2019, 2026)]
+DIMS = [
+    Dimension("geo", "Country", [("AT", "Austria"), ("DE", "Germany")], "geo", None),
+    Dimension("unit", "Unit", [("PC", "% of labour force"), ("THS", "thousand persons")], "measure", None),
+    Dimension("sex", "Sex", [("T", "Total"), ("M", "Men"), ("F", "Women")], "other", "T"),
+    Dimension("time", "Time", [(y, y) for y in YEARS], "time", None),
+]
+
+
+class FakeOffice:
+    office, owner = "Fake office", "Fakeland"
+
+    def __init__(self, country="xx"):
+        self.country = country
+        self.loaded: list[str] = []
+
+    async def dimensions(self, dataset_id, agency):
+        self.loaded.append(dataset_id)
+        return f"Title of {dataset_id}", DIMS
+
+
+@pytest.fixture
+def office():
+    saved = dict(stats.CONNECTORS)
+    o = FakeOffice()
+    stats.CONNECTORS["xx"] = o
+    stats.CONNECTORS["eu"] = FakeOffice("eu")
+    yield o
+    stats.CONNECTORS.clear()
+    stats.CONNECTORS.update(saved)
+
+
+def q(filters=None, **kw):
+    return DataQuery("xx", "ds1", filters if filters is not None else {"geo": ["AT"]}, **kw)
+
+
+def text(r) -> str:
+    return "".join(getattr(b, "text", "") for b in r.content)
+
+
+# --- tokens ---------------------------------------------------------------------------------------
+
+
+def test_token_round_trip():
+    now = datetime(2026, 12, 27, 10, 0, tzinfo=UTC)
+    tok = confirm.issue("xx:ds1|geo=AT|since=2020 until=2024", "card", now)
+    got = confirm.check(tok, "xx:ds1|geo=AT|since=2020 until=2024", now + timedelta(hours=23))
+    assert got and got.channel == "card" and got.at == now and got.scope.startswith("xx:ds1")
+    assert confirm.check(confirm.issue("a:b", "pop-up", now), "a:b", now).channel == "pop-up"
+
+
+def test_forged_expired_and_wrong_scope_tokens_fail():
+    now = datetime(2026, 12, 27, 10, 0, tzinfo=UTC)
+    tok = confirm.issue("a:b", "card", now)
+    assert confirm.check(tok, "a:c", now) is None  # another dataset
+    assert confirm.check(tok, "a:b", now + timedelta(hours=25)) is None  # expired
+    body, mac = tok.rsplit(".", 1)
+    assert confirm.check(body + "." + "0" * len(mac), "a:b", now) is None  # forged signature
+    assert confirm.check(body[:-2] + "AA." + mac, "a:b", now) is None  # edited payload
+    for bad in (None, "", "garbage", "a.b", body):
+        assert confirm.check(bad, "a:b", now) is None
+
+
+def test_key_from_environment_and_length(monkeypatch):
+    monkeypatch.setenv("EUROPA_CONFIRM_KEY", "k" * 40)
+    tok = confirm.issue("a:b", "card")
+    monkeypatch.setenv("EUROPA_CONFIRM_KEY", "j" * 40)
+    assert confirm.check(tok, "a:b") is None  # another replica's key
+    monkeypatch.setenv("EUROPA_CONFIRM_KEY", "short")
+    with pytest.raises(Exception, match="32"):
+        confirm.issue("a:b", "card")
+
+
+def test_required_and_choice_lines(monkeypatch):
+    assert confirm.required()
+    monkeypatch.setenv("EUROPA_REQUIRE_CONFIRMATION", "0")
+    assert not confirm.required()
+    assert confirm.choice_line(None) == "dataset choice: check turned off (developer setting)"
+    monkeypatch.delenv("EUROPA_REQUIRE_CONFIRMATION")
+    assert confirm.choice_line(None) == "dataset choice: not confirmed by the user in the app"
+    c = confirm.Confirmed("pop-up", datetime(2026, 12, 27, 9, 5, tzinfo=UTC), "a:b")
+    assert confirm.choice_line(c) == "dataset choice: confirmed by the user (pop-up), 2026-12-27 09:05"
+
+
+async def test_canonical_query_ignores_order_and_case(office):
+    a = await confirm.canonical(q({"sex": ["m", "F"], "geo": ["at", "DE"]}, since="2023", until="2025"))
+    b = await confirm.canonical(q({"GEO": ["DE", "AT"], "Sex": ["f", "M"]}, since="2023", until="2025"))
+    assert a == b
+    assert a == await confirm.canonical(q({"geo": ["Austria", "Germany"], "sex": ["Men", "Women"]}, last_n=3))
+    assert a != await confirm.canonical(q({"geo": ["AT", "DE"], "sex": ["M", "F"]}, since="2022", until="2025"))
+    assert a != await confirm.canonical(q({"geo": ["AT"], "sex": ["M", "F"]}, since="2023", until="2025"))
+    # time defaults to the latest period; last_n=1 and the same single period agree
+    assert (
+        await confirm.canonical(q()) == await confirm.canonical(q(last_n=1)) == await confirm.canonical(q(since="2025"))
+    )
+
+
+async def test_verify_uses_the_resolved_query(office):
+    tok = confirm.issue(await confirm.canonical(q({"geo": ["Austria"]}, last_n=2)), "card")
+    assert (await confirm.verify(tok, q({"GEO": ["at"]}, since="2024", until="2025"))).channel == "card"
+    assert await confirm.verify(tok, q({"geo": ["DE"]}, last_n=2)) is None
+    assert await confirm.verify(None, q()) is None
+
+
+# --- the data card --------------------------------------------------------------------------------
+
+
+def ui_client(**kw):
+    ext = advertise(UI_EXTENSION_ID, {"mimeTypes": ["text/html;profile=mcp-app"]})
+    return Client(server.mcp, extensions=[ext], **kw)
+
+
+DATA_Q = [
+    {
+        "id": "data",
+        "kind": "data",
+        "datasets": [{"country": "xx", "dataset_id": "ds1", "title": "Unemployment", "preselect": {"geo": ["AT"]}}],
+    }
+]
+
+
+async def test_data_card_offers_only_existing_years_and_units(office):
+    async with ui_client() as c:
+        r = await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False)
+    flat = json.dumps(r.structured_content)
+    for y in YEARS:
+        assert f'"{y}"' in flat
+    assert '"2026"' not in flat and '"2018"' not in flat
+    assert "PC" in flat and "THS" in flat and "thousand persons" in flat
+    assert "toolCall" in flat and "record_answer" in flat and "sendMessage" in flat
+    assert "You will get" in flat and "Austria" in flat
+    assert "confirmed" in text(r) or "card" in text(r)
+
+
+async def test_card_loads_details_lazily_for_alternatives(office):
+    qs = [
+        {
+            "id": "data",
+            "kind": "data",
+            "datasets": [{"country": "xx", "dataset_id": f"ds{i}", "title": f"T{i}"} for i in range(1, 6)],
+        }
+    ]
+    async with ui_client() as c:
+        r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
+    assert office.loaded == []  # nothing described until the user picks
+    flat = json.dumps(r.structured_content)
+    assert "T1" in flat and "T5" in flat and "latest" in flat.lower()
+
+
+async def test_combine_confirms_every_dataset_at_once(office):
+    qs = [
+        {
+            "id": "data",
+            "kind": "data",
+            "combine": True,
+            "datasets": [
+                {"country": "xx", "dataset_id": "ds1", "title": "A", "preselect": {"geo": ["AT"]}},
+                {"country": "xx", "dataset_id": "ds2", "title": "B", "preselect": {"geo": ["AT"]}},
+            ],
+        }
+    ]
+    async with ui_client() as c:
+        r = await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False)
+    flat = json.dumps(r.structured_content)
+    assert sorted(office.loaded) == ["ds1", "ds2"] and "RadioGroup" in flat  # years radios; no dataset choice
+    assert flat.count("record_answer") == 1 and "ds1" in flat and "ds2" in flat
+
+    answers = [
+        {"country": "xx", "dataset_id": "ds1", "filters": {"geo": ["Austria"]}, "years": "last_5"},
+        {"country": "xx", "dataset_id": "ds2", "filters": {"geo": ["AT"]}, "years": "latest"},
+    ]
+    async with Client(server.mcp) as c:
+        out = text(await c.call_tool("record_answer", {"kind": "data", "items": answers}))
+    lines = [x for x in out.splitlines() if x.startswith("confirmed: stats_data(")]
+    assert len(lines) == 2
+    assert 'since="2021", until="2025"' in lines[0] and '{"geo": ["AT"]}' in lines[0]
+    for line, ds in zip(lines, ("ds1", "ds2"), strict=True):
+        tok = line.rsplit(" confirmation=", 1)[1]
+        got = await confirm.verify(tok, DataQuery("xx", ds, {"geo": ["AT"]}, last_n=5 if ds == "ds1" else 1))
+        assert got and got.channel == "card"
+
+
+async def test_record_answer_is_app_only_and_rejects_nonsense(office):
+    async with Client(server.mcp) as c:
+        tool = next(t for t in await c.list_tools() if t.name == "record_answer")
+        assert tool.meta["ui"]["visibility"] == ["app"]
+        r = await c.call_tool("record_answer", {"kind": "data", "items": []}, raise_on_error=False)
+        assert text(r).startswith("Error:")
+        r = await c.call_tool(
+            "record_answer",
+            {"kind": "data", "items": [{"country": "zz", "dataset_id": "x"}]},
+            raise_on_error=False,
+        )
+        assert text(r).startswith("Error:") and "confirmation=" not in text(r)
+
+
+# --- pop-up ---------------------------------------------------------------------------------------
+
+
+def answer_by_message(rules):
+    """An elicitation handler: the first rule whose word is in the question picks the option starting with its value."""
+    asked = []
+
+    async def handler(message, response_type, params, context):
+        spec = params.requested_schema["properties"]["value"]
+        opts = spec.get("enum") or [o["const"] for o in spec.get("oneOf", [])]
+        asked.append((message, opts))
+        for word, pick in rules:
+            if word.lower() in message.lower():
+                return {"value": next(o for o in opts if o.startswith(pick))}
+        return {"value": opts[0]}
+
+    handler.asked = asked
+    return handler
+
+
+async def test_popup_round_2_returns_confirmed_call_and_token(office):
+    h = answer_by_message([("years", "Last 5"), ("unit", "THS"), ("sex", "M")])
+    async with Client(server.mcp, elicitation_handler=h, mode="legacy") as c:
+        out = text(await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False))
+    line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
+    assert line.startswith('confirmed: stats_data("xx", "ds1", {')
+    assert '"unit": ["THS"]' in line and '"sex": ["M"]' in line and '"geo": ["AT"]' in line
+    assert 'since="2021", until="2025"' in line
+    tok = line.rsplit(" confirmation=", 1)[1]
+    assert (await confirm.verify(tok, q({"geo": ["AT"], "unit": ["THS"], "sex": ["M"]}, last_n=5))).channel == "pop-up"
+    asked = " ".join(m for m, _ in h.asked).lower()
+    assert "years" in asked and "unit" in asked and "sex" in asked
+
+
+async def test_popup_round_2_in_the_new_protocol(office):
+    h = answer_by_message([("years", "Latest"), ("unit", "PC")])
+    async with Client(server.mcp, elicitation_handler=h) as c:
+        out = text(await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False))
+    line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
+    tok = line.rsplit(" confirmation=", 1)[1]
+    assert await confirm.verify(tok, q({"geo": ["AT"], "unit": ["PC"], "sex": ["T"]}, last_n=1))
+
+
+async def test_popup_declined_mints_nothing(office):
+    from fastmcp.client.elicitation import ElicitResult
+
+    async def no(message, response_type, params, context):
+        return ElicitResult(action="decline")
+
+    async with Client(server.mcp, elicitation_handler=no, mode="legacy") as c:
+        out = text(await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False))
+    assert "did not answer" in out and "confirmation=" not in out
+
+
+async def test_popup_dataset_then_data_for_alternatives(office):
+    qs = [
+        {
+            "id": "data",
+            "kind": "data",
+            "datasets": [{"country": "xx", "dataset_id": f"ds{i}", "title": f"T{i}"} for i in (1, 2)],
+        }
+    ]
+    h = answer_by_message([("dataset", "2.")])
+    async with Client(server.mcp, elicitation_handler=h, mode="legacy") as c:
+        out = text(await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False))
+    assert office.loaded == ["ds2"] and 'stats_data("xx", "ds2"' in out and "ds1" not in out
+
+
+async def test_dataset_kind_issues_a_tool_scoped_token(office):
+    qs = [
+        {
+            "id": "d",
+            "kind": "dataset",
+            "datasets": [
+                {"tool": "dataeu_preview", "dataset_id": "abc", "title": "Air quality"},
+                {"tool": "govdata_preview", "dataset_id": "xyz", "title": "Noise"},
+            ],
+        }
+    ]
+    h = answer_by_message([("", "2.")])
+    async with Client(server.mcp, elicitation_handler=h, mode="legacy") as c:
+        out = text(await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False))
+    line = next(x for x in out.splitlines() if x.startswith("confirmed: govdata_preview("))
+    tok = line.rsplit(" confirmation=", 1)[1]
+    assert confirm.check(tok, "govdata_preview:xyz").channel == "pop-up"
+    assert confirm.check(tok, "dataeu_preview:abc") is None
+
+
+async def test_data_questions_stand_alone(office):
+    qs = [*DATA_Q, {"id": "x", "question": "q?", "options": ["a", "b"]}]
+    async with Client(server.mcp) as c:
+        out = text(await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False))
+    assert out.startswith("Error:") and "alone" in out
+
+
+# --- find_data --------------------------------------------------------------------------------------
+
+
+async def test_find_data_pick_does_dataset_then_data_in_one_call(smap, office):  # noqa: F811
+    stats.CONNECTORS["eu"].dimensions = office.dimensions  # the fake serves Eurostat's prc_hpi_q
+    h = answer_by_message([("years", "Last 5"), ("dataset", "1.")])
+    async with Client(server.mcp, elicitation_handler=h, mode="legacy") as c:
+        r = await c.call_tool("find_data", {"query": "prices"}, raise_on_error=False)
+    out = text(r)
+    assert out.startswith("The user chose rank 1 of ")
+    line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
+    assert 'stats_data("eu", "' in line and "since=" in line and " confirmation=" in line
+    msgs = [m.lower() for m, _ in h.asked]
+    assert "dataset" in msgs[0] and any("years" in m for m in msgs[1:])
+
+
+async def test_find_data_for_apps_clients_suggests_the_data_card(smap, office):  # noqa: F811
+    async with ui_client() as c:
+        r = await c.call_tool("find_data", {"query": "prices"}, raise_on_error=False)
+    out = text(r)
+    assert '# next: ask_user(questions=[{"id": "data", "kind": "data", "datasets": [' in out
+    assert '"country": "eu"' in out
+
+
+async def test_find_data_pick_round_2_in_the_new_protocol(smap, office):  # noqa: F811
+    stats.CONNECTORS["eu"].dimensions = office.dimensions
+    h = answer_by_message([("years", "Latest"), ("dataset", "1.")])
+    async with Client(server.mcp, elicitation_handler=h) as c:
+        r = await c.call_tool("find_data", {"query": "prices"}, raise_on_error=False)
+    out = text(r)
+    line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
+    tok = line.rsplit(" confirmation=", 1)[1]
+    ds = line.split('"')[3]
+    assert (await confirm.verify(tok, DataQuery("eu", ds, {"geo": ["AT"]}, last_n=1))) is None  # not what was confirmed
+    confirmed = DataQuery("eu", ds, {"unit": ["PC"], "sex": ["T"], "geo": ["AT"]}, last_n=1)
+    assert (await confirm.verify(tok, confirmed)).channel == "pop-up"
+    assert out.startswith("The user chose rank 1 of ") and "Next call: " in out

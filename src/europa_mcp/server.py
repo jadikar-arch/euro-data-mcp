@@ -25,8 +25,9 @@ import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
 from fastmcp.server.providers.skills import SkillsDirectoryProvider
 
-from . import ask, stats
-from .ask import can_elicit, modern_protocol
+from . import ask, round2, stats
+from .ask import can_elicit, can_show_card, modern_protocol
+from .ask import words as ui_words
 from .common import (
     ASK_WORDS,
     COUNTRY_NAMES,
@@ -501,6 +502,48 @@ def chosen(choice: str, query: str, rows: list[dict[str, Any]]) -> str | None:
     )
 
 
+STATS_CALL = re.compile(r'stats_(?:describe|data)\(\s*"(\w+)"\s*,\s*"([^"]+)"')
+DATA_TOOLS = {"dataeu_preview", "govdata_preview", "agri_data", "ep_votes", "ep_meps", "ep_query"}
+DETAIL_TOOLS = {"dataeu_dataset": "dataeu_preview", "govdata_dataset": "govdata_preview"}
+
+
+def dataset_ref(row: dict[str, Any]) -> round2.DatasetRef | None:
+    """A map row as a dataset the user can confirm: a statistics table (country + id) or the data tool of
+    another source; None for rows without a data tool (searches, SPARQL)."""
+    call = str(row.get("call") or "")
+    if m := STATS_CALL.match(call):
+        return round2.DatasetRef(country=m[1], dataset_id=m[2], title=row.get("title") or "")
+    tool = DETAIL_TOOLS.get((call.split("(", 1) + [""])[0], (call.split("(", 1) + [""])[0])
+    if tool in DATA_TOOLS:
+        return round2.DatasetRef(tool=tool, dataset_id=str(row.get("id") or ""), title=row.get("title") or "")
+    return None
+
+
+def picked_row(choice: str, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    head = choice.split(".", 1)[0]
+    return rows[int(head) - 1] if head.isdigit() and 1 <= int(head) <= len(rows) else None
+
+
+def next_card_call(ref: round2.DatasetRef) -> str:
+    q = [{"id": "data", "kind": "dataset" if ref.tool else "data", "datasets": [ref.model_dump(exclude_defaults=True)]}]
+    return f"# next: ask_user(questions={json.dumps(q, ensure_ascii=False)})"
+
+
+async def round_two(ctx: Context, row: dict[str, Any]) -> str:
+    """After the user picked a dataset in a pop-up: the second form (years, type, breakdowns) in the same
+    call, then the confirmed call with its token. Falls back to the card call if the dataset can't be described."""
+    ref = dataset_ref(row)
+    if ref is None:
+        return ""
+    try:
+        return "\n" + await round2.popup(ctx, "dataset" if ref.tool else "data", [ref], False, ui_words("en"))
+    except round2.Declined:
+        return "\n# The user did not confirm the data: ask them in chat before fetching."
+    except Exception as e:  # noqa: BLE001 - e.g. the office is down: the model can try the card instead
+        log.info("round 2 failed: %s", e)
+        return "\n" + next_card_call(ref)
+
+
 def pick_question(query: str) -> str:
     return f"Which dataset should be used for '{query}'? Best matches first."
 
@@ -515,7 +558,10 @@ async def ask_user_to_choose(ctx: Context, query: str, rows: list[dict[str, Any]
         return None
     if getattr(res, "action", "") != "accept":
         return None
-    return chosen(str(getattr(res, "data", "")), query, rows)
+    choice = str(getattr(res, "data", ""))
+    text = chosen(choice, query, rows)
+    row = picked_row(choice, rows)
+    return text + await round_two(ctx, row) if text and row else text
 
 
 def input_required(query: str, rows: list[dict[str, Any]]) -> mcp_types.InputRequiredResult:
@@ -552,6 +598,39 @@ def answered(ctx: Context | None, query: str) -> str | None:
     return chosen(str((getattr(res, "content", None) or {}).get("value", "")), query, rows)
 
 
+async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRequiredResult | str | None:
+    """2026-07-28 protocol: after the dataset pick, ask years/type in one request; the next call mints."""
+    try:
+        responses = ctx.input_responses if ctx else None
+        state = json.loads(ctx.request_state or "null") if responses else None
+    except Exception:  # noqa: BLE001
+        return None
+    if not responses:
+        return None
+    w = ui_words("en")
+    if isinstance(state, dict) and "r2" in state:  # the form's answers
+        try:
+            return f"{state['text']}\n{await round2.modern(ctx, 'data', [round2.DatasetRef(**state['r2'])], False, w)}"
+        except round2.Declined:
+            return f"{state['text']}\n# The user did not confirm the data: ask them in chat before fetching."
+    res = responses.get(PICK)
+    if res is None or getattr(res, "action", "") != "accept" or not isinstance(state, list):
+        return None
+    choice = str((getattr(res, "content", None) or {}).get("value", ""))
+    row, text = picked_row(choice, state), chosen(choice, query, state)
+    ref = dataset_ref(row) if row else None
+    if ref is None or not text:
+        return None
+    try:
+        if ref.tool:
+            item = round2.AnswerItem(dataset_id=ref.dataset_id, tool=ref.tool)
+            return f"{text}\n{await round2.mint('dataset', [item], 'pop-up')}"
+        return await round2.fields_request([ref], [0], w, {"r2": ref.model_dump(), "text": text})
+    except Exception as e:  # noqa: BLE001 - the office is down: the card is the way
+        log.info("round 2 failed: %s", e)
+        return f"{text}\n{next_card_call(ref)}"
+
+
 @mcp.tool(annotations=READ_ONLY, output_schema=None)
 @safe
 async def find_data(
@@ -568,6 +647,8 @@ async def find_data(
     query: the topic only (e.g. 'house prices', 'MEP votes'); leave out places/years."""
     geo = country_geo(country) if country else None
     scoped = as_named(query, geo)
+    if pick and (second := await modern_round_two(ctx, query)) is not None:
+        return second
     reply = answered(ctx, query) if pick else None
     if reply is not None and reply != CLOSED:
         return reply
@@ -592,6 +673,12 @@ async def find_data(
         if (picked := await ask_user_to_choose(ctx, query, rows)) is not None:
             return picked
     note = [ASK_USER_NOTE] if len(rows) > 1 and not asking else []
+    if can_show_card(ctx) and not asking:
+        refs = [r for r in (dataset_ref(x) for x in rows) if r and not r.tool][: round2.MAX_DATASETS]
+        if refs:
+            kept = [r.model_dump(exclude_defaults=True) for r in refs]
+            q = [{"id": "data", "kind": "data", "datasets": kept}]
+            note.append(f"# next: ask_user(questions={json.dumps(q, ensure_ascii=False)})")
     return "\n".join([*asking, *match_table(query, rows), *notes, *note, fallback])
 
 

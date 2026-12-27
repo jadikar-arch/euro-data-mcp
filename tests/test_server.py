@@ -11,7 +11,12 @@ async def call(name: str, **args) -> str:
 
 async def test_tools_listed_with_short_docs():
     async with Client(server.mcp) as c:
-        tools = {t.name: t for t in await c.list_tools()}
+        tools = {
+            t.name: t
+            for t in await c.list_tools()
+            if "app" not in ((t.meta or {}).get("ui") or {}).get("visibility", ["model"])
+            or "model" in t.meta["ui"]["visibility"]
+        }
     assert set(tools) == {
         "stats_search",
         "stats_describe",

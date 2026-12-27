@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
-from fastmcp.apps import UI_EXTENSION_ID, PrefabAppConfig
+from fastmcp.apps import UI_EXTENSION_ID, AppConfig, PrefabAppConfig
 from fastmcp.tools import ToolResult
 from prefab_ui.actions.mcp import SendMessage
 from prefab_ui.app import PrefabApp
@@ -32,7 +32,9 @@ from prefab_ui.components import (
 )
 from pydantic import BaseModel, Field
 
+from . import round2
 from .common import READ_ONLY, UserError, safe
+from .round2 import AnswerItem, DatasetRef, Declined
 
 log = logging.getLogger("europa_mcp")
 
@@ -52,6 +54,7 @@ UI_WORDS: dict[str, dict[str, str]] = {
         "submit": "Submit",
         "other": "Other (I'll type it)",
         "confirm": "Confirm",
+        "dataset": "Dataset",
         "you_will_get": "You will get",
         "years": "Years",
         "latest": "Latest",
@@ -63,6 +66,7 @@ UI_WORDS: dict[str, dict[str, str]] = {
         "submit": "Absenden",
         "other": "Andere (ich tippe es)",
         "confirm": "Bestätigen",
+        "dataset": "Datensatz",
         "you_will_get": "Sie erhalten",
         "years": "Jahre",
         "latest": "Aktuell",
@@ -102,6 +106,11 @@ class Question(BaseModel):
     options: list[str] = Field(default_factory=list)
     multiple: bool = False  # several options may be picked
     allow_other: bool = True  # "Other" free-text choice
+    # kind="data": the server builds round 2 (years, type, breakdowns) for these statistics datasets;
+    # kind="dataset": the user picks one of these (other sources) and the server issues a token for its tool.
+    kind: Literal["choice", "dataset", "data"] = "choice"
+    datasets: list[DatasetRef] = Field(default_factory=list)
+    combine: bool = False  # kind="data": the datasets are analysed together; the user confirms all at once
 
 
 def answered_record(answers: dict[str, str], mode: str) -> dict[str, Any]:
@@ -122,11 +131,29 @@ def validate(questions: list[Question]) -> None:
         raise UserError(f"ask at most {MAX_QUESTIONS} questions at once; combine or drop some.")
     if len({q.id for q in questions}) != len(questions) or not all(q.id for q in questions):
         raise UserError("every question needs its own non-empty id.")
+    if any(q.kind != "choice" for q in questions):
+        if len(questions) > 1:
+            raise UserError("a kind='data' or kind='dataset' question must be asked alone, in its own ask_user call.")
+        validate_datasets(questions[0])
+        return
     for q in questions:
         if not q.question.strip():
             raise UserError(f"question '{q.id}' has no text.")
         if not 2 <= len(q.options) <= MAX_OPTIONS:
             raise UserError(f"question '{q.id}' needs 2-{MAX_OPTIONS} options (got {len(q.options)}).")
+
+
+def validate_datasets(q: Question) -> None:
+    top = round2.MAX_DATASETS if q.kind == "data" else MAX_OPTIONS
+    if not 1 <= len(q.datasets) <= top:
+        raise UserError(f"question '{q.id}' needs 1-{top} datasets (got {len(q.datasets)}).")
+    for r in q.datasets:
+        if not r.dataset_id.strip():
+            raise UserError(f"question '{q.id}': every dataset needs a dataset_id.")
+        if q.kind == "data" and not r.country.strip():
+            raise UserError(f"question '{q.id}': every dataset needs its country (the office's code).")
+        if q.kind == "dataset" and not r.tool.strip():
+            raise UserError(f"question '{q.id}': every dataset needs the tool that reads it (e.g. dataeu_preview).")
 
 
 def modern_protocol(ctx: Context) -> bool:
@@ -293,6 +320,44 @@ def card(questions: list[Question], w: dict[str, str], title: str | None) -> Pre
     return app
 
 
+async def confirm_with_user(ctx: Context | None, q: Question, language: str, w: dict[str, str], title: str | None):
+    """Round 2 (kind='data') or a dataset pick (kind='dataset'): card, pop-up, else the chat."""
+    refs = q.datasets
+    if can_show_card(ctx):
+        plans: list[round2.Plan] = []
+        if q.kind == "data" and (len(refs) == 1 or q.combine):  # nothing to choose between: describe them now
+            plans = await round2.load(refs, list(range(len(refs))))
+        elif q.kind == "data":  # alternatives: years only; the rest is loaded for the one the user picks
+            plans = [round2.Plan(0, DatasetRef(dataset_id=""), "")]
+        app = round2.card(q.kind, refs, plans, q.combine, w, title)
+        return ToolResult(content=CARD_SHOWN, structured_content=app)
+    if can_elicit(ctx):
+        try:
+            if modern_protocol(ctx):
+                return await round2.modern(ctx, q.kind, refs, q.combine, w)
+            return await round2.popup(ctx, q.kind, refs, q.combine, w)
+        except Declined:
+            return DECLINED
+    listed = "\n".join(round2.pick_options(refs))
+    return (
+        f"No pop-up or card is available, so the choice cannot be confirmed in the app. Ask the user in chat, in "
+        f"{language}, which of these to use (and the years and type of data), then fetch it; the data will say "
+        f"'dataset choice: not confirmed by the user in the app'.\n{listed}"
+    )
+
+
+async def record_answer_text(kind: str, items: list[AnswerItem], pick: str) -> str:
+    """The card's confirm button: mint the confirmation(s) for what the user chose."""
+    if kind not in ("data", "dataset"):
+        raise UserError("kind must be 'data' or 'dataset'.")
+    if str(pick).strip().isdigit():
+        n = int(pick)
+        if not 0 <= n < len(items):
+            raise UserError("unknown dataset choice.")
+        items = [items[n]]
+    return await round2.mint(kind, items, "card")
+
+
 # --- the tool -----------------------------------------------------------------------------------
 
 
@@ -305,10 +370,13 @@ def register(mcp: FastMCP) -> None:
         title: str | None = None,
         ctx: Context | None = None,
     ) -> ToolResult | mcp_types.InputRequiredResult | str:
-        """Ask the user 1-3 short questions (2-8 options each) in their language; you write the text.
-        questions: [{id, question, options, multiple?}]. A card, pop-up or chat list is chosen for you."""
+        """Ask the user 1-3 questions {id, question, options, multiple?} in their language; you write the text.
+        To confirm data, ask ONE question alone: {id, kind: "data" | "dataset", datasets: [{country, dataset_id, title,
+        preselect?}] (data, 1-5; combine: true) or [{tool, dataset_id, title}]}; pass the returned confirmation."""
         validate(questions)
         w = words(language)
+        if questions[0].kind != "choice":
+            return await confirm_with_user(ctx, questions[0], language, w, title)
         if can_show_card(ctx):
             return ToolResult(content=CARD_SHOWN, structured_content=card(questions, w, title))
         if can_elicit(ctx):
@@ -317,3 +385,9 @@ def register(mcp: FastMCP) -> None:
                 return input_required(questions, w) if done is None else done
             return await pop_up_old(ctx, questions, w)
         return chat_text(questions, language)
+
+    @mcp.tool(app=AppConfig(visibility=["app"]), output_schema=None)
+    @safe
+    async def record_answer(kind: str, items: list[AnswerItem], pick: str = "") -> str:
+        """The question card's confirm button (not for the model): issues the confirmation tokens."""
+        return await record_answer_text(kind, items, pick)
