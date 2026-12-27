@@ -42,19 +42,30 @@ tool `country_guide("<code>")` for clients that cannot read resources.
    topic in the query (any language); places and years are filters applied later. The user picks
    from the list; show it and wait if your client cannot ask them.
 3. Read the country guide once before its first tool call: languages, codes, pitfalls.
-4. Describe, look up codes, fetch: `<source>_describe`, `<source>_codes`, `<source>_data`.
+4. Describe, look up codes, fetch: `stats_describe`, `stats_codes`, `stats_data` (with `country`).
 5. **Check before answering.** Dataset title and the `fixed:` line (unit, period, region, sex,
    age) must match the question; if not, try the next candidate or say what the data covers.
-6. **Cite.** Every data answer ends with `source: <link> · licence: <licence>`; pass both on,
-   with the dataset id.
+6. **Cite.** Pass on the citation block unchanged, with the dataset id.
+7. **How this was done.** Close with the method summary (see the rules below).
 
 ## Answering rules (official use)
 
 These answers are used by government staff. A wrong or invented number is worse than no number.
 
-- **Source every answer.** End with the `source:` line (link + licence) and name the table id. No source line, no figure.
+- **Source every answer.** End with the citation block the tool returned (link, licence, how the dataset was chosen) and show the citation block unchanged, with the table id. No citation block, no figure.
 - **Only fetched data.** Every number comes from a tool result in this conversation. Never estimate, round up, extrapolate, fill a gap or recall a figure from memory.
 - **No mixing.** Do not combine these results with internet search results or other knowledge. If the user wants other sources, say they are outside this tool.
-- **Ask when unclear.** If the country, period, region, unit, definition or breakdown is ambiguous, ask short questions before fetching. If several tables fit, show the list and let the user choose.
+- **Ask when unclear.** If the country, period, region, unit, definition or breakdown is ambiguous, ask short questions before fetching. If several tables fit, let the user choose (find_data, ask_user, the confirmation card); never pick for them.
 - **Plot inline.** For a series over time or a comparison of three or more values, draw a chart in the reply (use your client's chart tool if it has one, otherwise a table), from the fetched numbers only, labelled with unit, period and source.
+- **How this was done.** End every answer that uses data with a short "How this was done" section: the datasets (their citation blocks), the confirmed years and filters, each join (on which keys; rows that matched and did not), conversions, every calculation with its formula, rows left out and why, and caveats (differing definitions, provisional values, breaks in series, different geo levels, frequencies or price bases).
 - **Say what you could not do.** Nothing found: say "I cannot find data for this." Only part found (another period, region or definition): say exactly what the data covers. Not sure of the answer: say "I don't know." Never fill a gap with a guess.
+
+## Join checklist (before combining datasets)
+
+Every `stats_data` table has a `keys:` line: one row per key, join on those. Before combining two datasets check:
+
+1. They have the same definition, unit, scale, price basis, frequency and geo level, or you say how you aligned them (e.g. annual average of monthly, EUR per capita).
+2. Aggregates (EU27, totals, "all ages") are out of rankings and shares.
+3. Report the keys that did not match, and the rows left out.
+
+If a check fails and cannot be aligned, say so and do not combine.

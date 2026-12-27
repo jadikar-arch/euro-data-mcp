@@ -50,7 +50,7 @@ async def test_tools_listed_with_short_docs():
 
 async def test_instructions_carry_disclaimer_and_citation_rule():
     assert "not affiliated" in server.INSTRUCTIONS
-    assert "source:" in server.INSTRUCTIONS
+    assert "citation block" in server.INSTRUCTIONS
 
 
 async def test_country_guides_served_as_tool_and_skill_resources():
@@ -158,6 +158,12 @@ RULE_PHRASES = (
     "Plot inline.",
     'say "I cannot find data for this."',
     'say "I don\'t know."',
+    "How this was done",
+    "show the citation block unchanged",
+)
+JOIN_PHRASES = (
+    "same definition, unit, scale, price basis, frequency and geo level",
+    "If a check fails and cannot be aligned, say so and do not combine.",
 )
 
 
@@ -175,6 +181,11 @@ def test_answering_rules_are_in_the_instructions_every_skill_and_the_template():
     for name, text in texts.items():
         assert "## Answering rules (official use)" in text, name
         assert [p for p in RULE_PHRASES if p not in text] == [], name
+    assert [p for p in JOIN_PHRASES if p not in texts["overview"]] == []
+    assert not [n for n, t in texts.items() if n != "overview" and "join checklist" in t.lower()]
+    for phrase in ("How this was done", "show the citation block unchanged", "ask_user", "confirmation"):
+        assert phrase in server.INSTRUCTIONS, phrase
+    assert "wait for their choice" not in server.INSTRUCTIONS and "'source:' line" not in server.INSTRUCTIONS
 
 
 def test_the_language_of_a_question_points_only_at_the_country_whose_words_it_uses():
