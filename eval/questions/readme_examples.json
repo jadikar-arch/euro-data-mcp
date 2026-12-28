@@ -1,0 +1,355 @@
+{
+ "_comment": "Every example question in README.md and docs/README.*.md that names a topic and has a clear expected office. Promises to users, so split=dev (tune on them). Run without country=. Skipped: 'which countries do you cover', 'What was German inflation last month?' (live-data/ambiguous), 'How did Parliament vote on 8 July?' (not find_data).",
+ "cases": [
+  {
+   "query": "Arbeitslosenquote in Deutschland",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Wie viele Einwohner hat Zürich?",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Vergleiche die Arbeitslosigkeit in Norwegen, der Schweiz und Slowenien",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Nuitées hôtelières en Suisse",
+   "expected_source": "BFS",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "topic": "tour",
+   "split": "dev"
+  },
+  {
+   "query": "Taux de chômage en France",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Population de Genève",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Salaires en Suisse",
+   "expected_source": "BFS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "topic": "wage",
+   "split": "dev"
+  },
+  {
+   "query": "Popolazione di Lugano",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Pernottamenti in Svizzera",
+   "expected_source": "BFS",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "topic": "tour",
+   "split": "dev"
+  },
+  {
+   "query": "Tasso di disoccupazione in Italia",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Tasa de paro en España",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Esperanza de vida en España",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "topic": "life",
+   "split": "dev"
+  },
+  {
+   "query": "Compara el paro en Noruega, Suiza y Eslovenia",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Hoeveel inwoners heeft Amsterdam?",
+   "expected_source": "CBS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Inflatie in Nederland",
+   "expected_source": "CBS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Vergelijk de werkloosheid in Noorwegen, Zwitserland en Slovenië",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Hur många invånare har Göteborg?",
+   "expected_source": "SCB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Arbetslöshet i Sverige",
+   "expected_source": "SCB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Befolkning i Stockholm",
+   "expected_source": "SCB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Hvor mange innbyggere har Bergen?",
+   "expected_source": "SSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Inflasjon i Norge",
+   "expected_source": "SSB",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Arbeidsledighet i Norge",
+   "expected_source": "SSB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Kuinka monta asukasta Helsingissä on?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Työttömyysaste Suomessa",
+   "expected_source": "StatFin",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Rahvaarv Tallinnas",
+   "expected_source": "StatEE",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Töötuse määr Eestis",
+   "expected_source": "StatEE",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Tarbijahinnaindeks Eestis",
+   "expected_source": "StatEE",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Iedzīvotāju skaits Rīgā",
+   "expected_source": "CSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Inflācija Latvijā",
+   "expected_source": "CSB",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Bezdarba līmenis Latvijā",
+   "expected_source": "CSB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Število prebivalcev Ljubljane",
+   "expected_source": "SiStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Brezposelnost v Sloveniji",
+   "expected_source": "SiStat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Inflacija v Sloveniji",
+   "expected_source": "SiStat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Hversu margir búa í Reykjavík?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Hvað er atvinnuleysi á Íslandi?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Koliko stanovnika ima Zagreb?",
+   "expected_source": "DZS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Kolika je stopa nezaposlenosti?",
+   "expected_source": "DZS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Inflacija u Hrvatskoj",
+   "expected_source": "DZS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Πόσος είναι ο πληθυσμός της Κύπρου;",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Ποσοστό ανεργίας στην Κύπρο",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Колку е невработеноста во Македонија?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "просечна плата",
+   "expected_source": "MakStat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "topic": "wage",
+   "split": "dev"
+  },
+  {
+   "query": "Care este rata șomajului în Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Câți locuitori are Chișinăul?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Popullsia e Prishtinës",
+   "expected_source": "ASK",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Inflacioni në Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "topic": "infl",
+   "split": "dev"
+  },
+  {
+   "query": "Norma e papunësisë",
+   "expected_source": "ASK",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "Compare unemployment in Germany, France and the Netherlands",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "topic": "unemp",
+   "split": "dev"
+  },
+  {
+   "query": "How many people live in Amsterdam?",
+   "expected_source": "CBS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  },
+  {
+   "query": "Population of Bergen and Trondheim",
+   "expected_source": "SSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "topic": "pop",
+   "split": "dev"
+  }
+ ]
+}

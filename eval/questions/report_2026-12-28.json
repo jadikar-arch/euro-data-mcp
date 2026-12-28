@@ -1,0 +1,2894 @@
+{
+ "_comment": "Failures from the external tester's run against 0.7.0 (c0dd4b7, 2026-12-28): 321 of 845 questions. split=holdout (sha1(query) first byte < 77, ~30%) is NEVER tuned on: do not read its failures to craft fixes; use it only to measure. Pass = a row in the top 3 with source == expected_source and a title matching expected_title_regex (case-insensitive). Suites ending +country call find_data(query, country=country). Check a case by hand before treating it as a bug: some topics have no national table.",
+ "cases": [
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "pop",
+   "query": "Wie viele Menschen leben in Hamburg?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "unemp",
+   "query": "Wie hoch ist die Arbeitslosigkeit in Deutschland gerade?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "infl",
+   "query": "Wie stark sind die Preise in Deutschland gestiegen?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "wage",
+   "query": "Was verdient man durchschnittlich in Deutschland?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "gdp",
+   "query": "Wirtschaftswachstum Deutschland",
+   "expected_source": "Destatis",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "life",
+   "query": "Wie alt werden Frauen in Deutschland im Schnitt?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "export",
+   "query": "Wie viel exportiert Deutschland?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "pop",
+   "query": "Hoeveel mensen wonen er in Rotterdam?",
+   "expected_source": "CBS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "unemp",
+   "query": "Hoe hoog is de werkloosheid in Nederland nu?",
+   "expected_source": "CBS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "infl",
+   "query": "Hoeveel duurder zijn boodschappen geworden in Nederland?",
+   "expected_source": "CBS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "wage",
+   "query": "Wat is het gemiddelde salaris in Nederland?",
+   "expected_source": "CBS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "house",
+   "query": "Wat kost een huis gemiddeld in Utrecht?",
+   "expected_source": "CBS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "life",
+   "query": "Hoe oud worden mannen gemiddeld in Nederland?",
+   "expected_source": "CBS",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "tour",
+   "query": "Hoeveel toeristen overnachten in Zeeland?",
+   "expected_source": "CBS",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "export",
+   "query": "Hoeveel exporteert Nederland?",
+   "expected_source": "CBS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "birth",
+   "query": "Hoeveel kinderen worden er geboren in Nederland?",
+   "expected_source": "CBS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "pop",
+   "query": "Hur många bor i Malmö?",
+   "expected_source": "SCB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "infl",
+   "query": "Hur mycket har priserna stigit i Sverige?",
+   "expected_source": "SCB",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "wage",
+   "query": "Vad är medellönen i Sverige?",
+   "expected_source": "SCB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "house",
+   "query": "Hur mycket kostar ett hus i Stockholm?",
+   "expected_source": "SCB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "life",
+   "query": "Medellivslängd för kvinnor i Sverige",
+   "expected_source": "SCB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "tour",
+   "query": "Hur många gästnätter på hotell i Sverige?",
+   "expected_source": "SCB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "birth",
+   "query": "Hur många barn föds i Sverige?",
+   "expected_source": "SCB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "wage",
+   "query": "Mikä on keskipalkka Suomessa?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "gdp",
+   "query": "Suomen bruttokansantuotteen kasvu",
+   "expected_source": "StatFin",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "life",
+   "query": "Elinajanodote Suomessa",
+   "expected_source": "StatFin",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "tour",
+   "query": "Hotelliyöpymiset Suomessa",
+   "expected_source": "StatFin",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "export",
+   "query": "Kuinka paljon Suomi vie tavaroita?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "birth",
+   "query": "Montako lasta syntyy Suomessa?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "pop",
+   "query": "Kui palju inimesi elab Tartus?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "unemp",
+   "query": "Kui suur on tööpuudus Eestis?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "infl",
+   "query": "Kui palju on hinnad Eestis tõusnud?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "house",
+   "query": "Korterite hinnad Tallinnas",
+   "expected_source": "StatEE",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "life",
+   "query": "Oodatav eluiga Eestis",
+   "expected_source": "StatEE",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "tour",
+   "query": "Kui palju turiste ööbib Eestis?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "birth",
+   "query": "Kui palju lapsi sünnib Eestis?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "pop",
+   "query": "Cik cilvēku dzīvo Daugavpilī?",
+   "expected_source": "CSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "house",
+   "query": "Mājokļu cenas Latvijā",
+   "expected_source": "CSB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "gdp",
+   "query": "Latvijas IKP pieaugums",
+   "expected_source": "CSB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "life",
+   "query": "Paredzamais mūža ilgums Latvijā",
+   "expected_source": "CSB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "tour",
+   "query": "Tūristu nakšņojumi viesnīcās Latvijā",
+   "expected_source": "CSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "birth",
+   "query": "Cik bērnu piedzimst Latvijā?",
+   "expected_source": "CSB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "pop",
+   "query": "Hvor mange bor i Stavanger?",
+   "expected_source": "SSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "wage",
+   "query": "Hva er gjennomsnittslønna i Norge?",
+   "expected_source": "SSB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "house",
+   "query": "Hva koster en bolig i Oslo?",
+   "expected_source": "SSB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "tour",
+   "query": "Hotellovernattinger i Norge",
+   "expected_source": "SSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "export",
+   "query": "Hvor mye eksporterer Norge?",
+   "expected_source": "SSB",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "birth",
+   "query": "Hvor mange barn blir født i Norge?",
+   "expected_source": "SSB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "si",
+   "topic": "pop",
+   "query": "Koliko ljudi živi v Mariboru?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "si",
+   "topic": "life",
+   "query": "Pričakovana življenjska doba v Sloveniji",
+   "expected_source": "SiStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "si",
+   "topic": "birth",
+   "query": "Koliko otrok se rodi v Sloveniji?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "pop",
+   "query": "Combien de personnes vivent à Lausanne ?",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "unemp",
+   "query": "Wie hoch ist die Arbeitslosigkeit in der Schweiz?",
+   "expected_source": "BFS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "infl",
+   "query": "Quanto sono aumentati i prezzi in Svizzera?",
+   "expected_source": "BFS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "house",
+   "query": "Wohnungspreise in der Schweiz",
+   "expected_source": "BFS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "gdp",
+   "query": "PIB de la Suisse",
+   "expected_source": "BFS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "tour",
+   "query": "Wie viele Übernachtungen hat Graubünden?",
+   "expected_source": "BFS",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "export",
+   "query": "Exporte der Schweiz",
+   "expected_source": "BFS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "pop",
+   "query": "Hvað búa margir á Akureyri?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "unemp",
+   "query": "Hversu mikið er atvinnuleysið á Íslandi?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "wage",
+   "query": "Hver eru meðallaun á Íslandi?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "house",
+   "query": "Íbúðaverð í Reykjavík",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "gdp",
+   "query": "Hagvöxtur á Íslandi",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "pop",
+   "query": "Koliko ljudi živi u Splitu?",
+   "expected_source": "DZS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "infl",
+   "query": "Koliko su porasle cijene u Hrvatskoj?",
+   "expected_source": "DZS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "life",
+   "query": "Očekivano trajanje života u Hrvatskoj",
+   "expected_source": "DZS",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "birth",
+   "query": "Koliko se djece rodi u Hrvatskoj?",
+   "expected_source": "DZS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "cy",
+   "topic": "pop",
+   "query": "Πόσοι άνθρωποι ζουν στη Λεμεσό;",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "mk",
+   "topic": "pop",
+   "query": "Колку луѓе живеат во Битола?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "mk",
+   "topic": "life",
+   "query": "Очекуван животен век во Македонија",
+   "expected_source": "MakStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "mk",
+   "topic": "birth",
+   "query": "Колку деца се раѓаат во Македонија?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "pop",
+   "query": "Câți oameni trăiesc în Bălți?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "infl",
+   "query": "Cu cât au crescut prețurile în Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "house",
+   "query": "Prețurile locuințelor în Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "life",
+   "query": "Speranța de viață în Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "tour",
+   "query": "Înnoptări ale turiștilor în Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "birth",
+   "query": "Câți copii se nasc în Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "pop",
+   "query": "Sa njerëz jetojnë në Prizren?",
+   "expected_source": "ASK",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "infl",
+   "query": "Sa janë rritur çmimet në Kosovë?",
+   "expected_source": "ASK",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "house",
+   "query": "Çmimet e banesave në Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "life",
+   "query": "Jetëgjatësia në Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "export",
+   "query": "Eksportet e Kosovës",
+   "expected_source": "ASK",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "birth",
+   "query": "Sa fëmijë lindin në Kosovë?",
+   "expected_source": "ASK",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "pop",
+   "query": "How many people live in Germany?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "unemp",
+   "query": "What is the unemployment rate in Germany?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "wage",
+   "query": "average salary in Germany",
+   "expected_source": "Destatis",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "gdp",
+   "query": "GDP growth of Germany",
+   "expected_source": "Destatis",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "life",
+   "query": "life expectancy in Germany",
+   "expected_source": "Destatis",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "birth",
+   "query": "how many babies are born in Germany",
+   "expected_source": "Destatis",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "nl",
+   "topic": "pop",
+   "query": "How many people live in the Netherlands?",
+   "expected_source": "CBS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "nl",
+   "topic": "wage",
+   "query": "average salary in the Netherlands",
+   "expected_source": "CBS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "nl",
+   "topic": "tour",
+   "query": "hotel nights in the Netherlands",
+   "expected_source": "CBS",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "se",
+   "topic": "pop",
+   "query": "How many people live in Sweden?",
+   "expected_source": "SCB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "se",
+   "topic": "birth",
+   "query": "how many babies are born in Sweden",
+   "expected_source": "SCB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "fi",
+   "topic": "pop",
+   "query": "How many people live in Finland?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "fi",
+   "topic": "birth",
+   "query": "how many babies are born in Finland",
+   "expected_source": "StatFin",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ee",
+   "topic": "tour",
+   "query": "hotel nights in Estonia",
+   "expected_source": "StatEE",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ee",
+   "topic": "birth",
+   "query": "how many babies are born in Estonia",
+   "expected_source": "StatEE",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "lv",
+   "topic": "pop",
+   "query": "How many people live in Latvia?",
+   "expected_source": "CSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "lv",
+   "topic": "gdp",
+   "query": "GDP growth of Latvia",
+   "expected_source": "CSB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "lv",
+   "topic": "birth",
+   "query": "how many babies are born in Latvia",
+   "expected_source": "CSB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "no",
+   "topic": "pop",
+   "query": "How many people live in Norway?",
+   "expected_source": "SSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "no",
+   "topic": "birth",
+   "query": "how many babies are born in Norway",
+   "expected_source": "SSB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "si",
+   "topic": "pop",
+   "query": "How many people live in Slovenia?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "si",
+   "topic": "tour",
+   "query": "hotel nights in Slovenia",
+   "expected_source": "SiStat",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "si",
+   "topic": "birth",
+   "query": "how many babies are born in Slovenia",
+   "expected_source": "SiStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "pop",
+   "query": "How many people live in Switzerland?",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "unemp",
+   "query": "What is the unemployment rate in Switzerland?",
+   "expected_source": "BFS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "infl",
+   "query": "inflation in Switzerland",
+   "expected_source": "BFS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "wage",
+   "query": "average salary in Switzerland",
+   "expected_source": "BFS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "house",
+   "query": "house prices in Switzerland",
+   "expected_source": "BFS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "gdp",
+   "query": "GDP growth of Switzerland",
+   "expected_source": "BFS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "export",
+   "query": "exports of Switzerland",
+   "expected_source": "BFS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "birth",
+   "query": "how many babies are born in Switzerland",
+   "expected_source": "BFS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "cy",
+   "topic": "pop",
+   "query": "How many people live in Cyprus?",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "cy",
+   "topic": "tour",
+   "query": "hotel nights in Cyprus",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "cy",
+   "topic": "birth",
+   "query": "how many babies are born in Cyprus",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "hr",
+   "topic": "pop",
+   "query": "How many people live in Croatia?",
+   "expected_source": "DZS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "hr",
+   "topic": "gdp",
+   "query": "GDP growth of Croatia",
+   "expected_source": "DZS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "hr",
+   "topic": "tour",
+   "query": "hotel nights in Croatia",
+   "expected_source": "DZS",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "hr",
+   "topic": "birth",
+   "query": "how many babies are born in Croatia",
+   "expected_source": "DZS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "infl",
+   "query": "inflation in North Macedonia",
+   "expected_source": "MakStat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "wage",
+   "query": "average salary in North Macedonia",
+   "expected_source": "MakStat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "house",
+   "query": "house prices in North Macedonia",
+   "expected_source": "MakStat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "life",
+   "query": "life expectancy in North Macedonia",
+   "expected_source": "MakStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "tour",
+   "query": "hotel nights in North Macedonia",
+   "expected_source": "MakStat",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "birth",
+   "query": "how many babies are born in North Macedonia",
+   "expected_source": "MakStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "md",
+   "topic": "pop",
+   "query": "How many people live in Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "md",
+   "topic": "house",
+   "query": "house prices in Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "md",
+   "topic": "gdp",
+   "query": "GDP growth of Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "md",
+   "topic": "birth",
+   "query": "how many babies are born in Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "xk",
+   "topic": "pop",
+   "query": "How many people live in Kosovo?",
+   "expected_source": "ASK",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "xk",
+   "topic": "gdp",
+   "query": "GDP growth of Kosovo",
+   "expected_source": "ASK",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "xk",
+   "topic": "life",
+   "query": "life expectancy in Kosovo",
+   "expected_source": "ASK",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "english",
+   "country": "xk",
+   "topic": "birth",
+   "query": "how many babies are born in Kosovo",
+   "expected_source": "ASK",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "is",
+   "topic": "pop",
+   "query": "How many people live in Iceland?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "is",
+   "topic": "tour",
+   "query": "hotel nights in Iceland",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "english",
+   "country": "is",
+   "topic": "birth",
+   "query": "how many babies are born in Iceland",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "fr",
+   "topic": "infl",
+   "query": "De combien les prix ont augmenté en France ?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "it",
+   "topic": "pop",
+   "query": "Quante persone vivono in Italia?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "it",
+   "topic": "wage",
+   "query": "Stipendio medio in Italia",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "it",
+   "topic": "house",
+   "query": "Prezzi delle case in Italia",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "it",
+   "topic": "gdp",
+   "query": "Crescita del PIL in Italia",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "es",
+   "topic": "pop",
+   "query": "¿Cuánta gente vive en España?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "es",
+   "topic": "infl",
+   "query": "¿Cuánto han subido los precios en España?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "pop",
+   "query": "Quantas pessoas vivem em Portugal?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "unemp",
+   "query": "Taxa de desemprego em Portugal",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "infl",
+   "query": "Inflação em Portugal",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "house",
+   "query": "Preços das casas em Portugal",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "birth",
+   "query": "Nascimentos em Portugal",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "pop",
+   "query": "Ile osób mieszka w Polsce?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "unemp",
+   "query": "Jaka jest stopa bezrobocia w Polsce?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "wage",
+   "query": "Średnie wynagrodzenie w Polsce",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "house",
+   "query": "Ceny mieszkań w Polsce",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "gdp",
+   "query": "PKB Polski",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "life",
+   "query": "Średnia długość życia w Polsce",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "birth",
+   "query": "Urodzenia w Polsce",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "dk",
+   "topic": "pop",
+   "query": "Hvor mange mennesker bor i Danmark?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "dk",
+   "topic": "unemp",
+   "query": "Hvor høj er arbejdsløsheden i Danmark?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "dk",
+   "topic": "house",
+   "query": "Boligpriser i Danmark",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "pop",
+   "query": "Kolik lidí žije v Česku?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "unemp",
+   "query": "Míra nezaměstnanosti v Česku",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "infl",
+   "query": "Inflace v Česku",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "house",
+   "query": "Ceny bytů v Česku",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "gdp",
+   "query": "HDP Česka",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "hu",
+   "topic": "pop",
+   "query": "Hányan élnek Magyarországon?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "hu",
+   "topic": "unemp",
+   "query": "Munkanélküliségi ráta Magyarországon",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "hu",
+   "topic": "infl",
+   "query": "Infláció Magyarországon",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "hu",
+   "topic": "house",
+   "query": "Lakásárak Magyarországon",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ro",
+   "topic": "pop",
+   "query": "Câți oameni trăiesc în România?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ro",
+   "topic": "infl",
+   "query": "Inflația în România",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "bg",
+   "topic": "unemp",
+   "query": "Безработица в България",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "bg",
+   "topic": "infl",
+   "query": "Инфлация в България",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "bg",
+   "topic": "house",
+   "query": "Цени на жилищата в България",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "bg",
+   "topic": "gdp",
+   "query": "БВП на България",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "lt",
+   "topic": "pop",
+   "query": "Kiek žmonių gyvena Lietuvoje?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "lt",
+   "topic": "unemp",
+   "query": "Nedarbo lygis Lietuvoje",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "lt",
+   "topic": "infl",
+   "query": "Infliacija Lietuvoje",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "lt",
+   "topic": "house",
+   "query": "Būsto kainos Lietuvoje",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "lt",
+   "topic": "gdp",
+   "query": "Lietuvos BVP",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "pop",
+   "query": "Koľko ľudí žije na Slovensku?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "unemp",
+   "query": "Miera nezamestnanosti na Slovensku",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "infl",
+   "query": "Inflácia na Slovensku",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "house",
+   "query": "Ceny bytov na Slovensku",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "gdp",
+   "query": "HDP Slovenska",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "at",
+   "topic": "pop",
+   "query": "Wie viele Menschen leben in Österreich?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "at",
+   "topic": "house",
+   "query": "Immobilienpreise in Österreich",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "at",
+   "topic": "gdp",
+   "query": "BIP Österreich",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "be",
+   "topic": "pop",
+   "query": "Hoeveel mensen wonen er in België?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "be",
+   "topic": "house",
+   "query": "Prix des maisons en Belgique",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ie",
+   "topic": "pop",
+   "query": "How many people live in Ireland?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "pop",
+   "query": "Bevölkerung",
+   "expected_source": "Destatis",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "unemp",
+   "query": "Arbeitslosigkeit",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "infl",
+   "query": "Inflation",
+   "expected_source": "Destatis",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "wage",
+   "query": "Durchschnittslohn",
+   "expected_source": "Destatis",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "house",
+   "query": "Hauspreise",
+   "expected_source": "Destatis",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "gdp",
+   "query": "Bruttoinlandsprodukt",
+   "expected_source": "Destatis",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "de",
+   "topic": "export",
+   "query": "Export",
+   "expected_source": "Destatis",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "unemp",
+   "query": "werkloosheid",
+   "expected_source": "CBS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "infl",
+   "query": "inflatie",
+   "expected_source": "CBS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "wage",
+   "query": "gemiddeld loon",
+   "expected_source": "CBS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "house",
+   "query": "huizenprijzen",
+   "expected_source": "CBS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "gdp",
+   "query": "bbp",
+   "expected_source": "CBS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "life",
+   "query": "levensverwachting",
+   "expected_source": "CBS",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "nl",
+   "topic": "export",
+   "query": "export",
+   "expected_source": "CBS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "se",
+   "topic": "unemp",
+   "query": "arbetslöshet",
+   "expected_source": "SCB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "se",
+   "topic": "infl",
+   "query": "inflation",
+   "expected_source": "SCB",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "se",
+   "topic": "wage",
+   "query": "medellön",
+   "expected_source": "SCB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "se",
+   "topic": "house",
+   "query": "bostadspriser",
+   "expected_source": "SCB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "se",
+   "topic": "life",
+   "query": "medellivslängd",
+   "expected_source": "SCB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "se",
+   "topic": "tour",
+   "query": "gästnätter",
+   "expected_source": "SCB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "unemp",
+   "query": "työttömyys",
+   "expected_source": "StatFin",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "wage",
+   "query": "keskipalkka",
+   "expected_source": "StatFin",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "house",
+   "query": "asuntojen hinnat",
+   "expected_source": "StatFin",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "gdp",
+   "query": "bruttokansantuote",
+   "expected_source": "StatFin",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "life",
+   "query": "elinajanodote",
+   "expected_source": "StatFin",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "tour",
+   "query": "yöpymiset",
+   "expected_source": "StatFin",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "fi",
+   "topic": "export",
+   "query": "vienti",
+   "expected_source": "StatFin",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ee",
+   "topic": "unemp",
+   "query": "töötus",
+   "expected_source": "StatEE",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ee",
+   "topic": "house",
+   "query": "korterite hinnad",
+   "expected_source": "StatEE",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ee",
+   "topic": "gdp",
+   "query": "SKP",
+   "expected_source": "StatEE",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ee",
+   "topic": "life",
+   "query": "oodatav eluiga",
+   "expected_source": "StatEE",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ee",
+   "topic": "tour",
+   "query": "ööbimised",
+   "expected_source": "StatEE",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "lv",
+   "topic": "infl",
+   "query": "inflācija",
+   "expected_source": "CSB",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "lv",
+   "topic": "house",
+   "query": "mājokļu cenas",
+   "expected_source": "CSB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "lv",
+   "topic": "gdp",
+   "query": "IKP",
+   "expected_source": "CSB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "lv",
+   "topic": "life",
+   "query": "mūža ilgums",
+   "expected_source": "CSB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "lv",
+   "topic": "tour",
+   "query": "nakšņojumi",
+   "expected_source": "CSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "lv",
+   "topic": "export",
+   "query": "eksports",
+   "expected_source": "CSB",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "no",
+   "topic": "unemp",
+   "query": "arbeidsledighet",
+   "expected_source": "SSB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "no",
+   "topic": "wage",
+   "query": "gjennomsnittslønn",
+   "expected_source": "SSB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "no",
+   "topic": "gdp",
+   "query": "BNP",
+   "expected_source": "SSB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "no",
+   "topic": "life",
+   "query": "forventet levealder",
+   "expected_source": "SSB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "no",
+   "topic": "tour",
+   "query": "overnattinger",
+   "expected_source": "SSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "no",
+   "topic": "export",
+   "query": "eksport",
+   "expected_source": "SSB",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "si",
+   "topic": "unemp",
+   "query": "brezposelnost",
+   "expected_source": "SiStat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "si",
+   "topic": "wage",
+   "query": "povprečna plača",
+   "expected_source": "SiStat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "si",
+   "topic": "gdp",
+   "query": "BDP",
+   "expected_source": "SiStat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "si",
+   "topic": "life",
+   "query": "pričakovano trajanje življenja",
+   "expected_source": "SiStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "si",
+   "topic": "export",
+   "query": "izvoz",
+   "expected_source": "SiStat",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ch",
+   "topic": "unemp",
+   "query": "chômage Suisse",
+   "expected_source": "BFS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ch",
+   "topic": "infl",
+   "query": "inflazione Svizzera",
+   "expected_source": "BFS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ch",
+   "topic": "house",
+   "query": "Immobilienpreise Schweiz",
+   "expected_source": "BFS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ch",
+   "topic": "gdp",
+   "query": "BIP Schweiz",
+   "expected_source": "BFS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "ch",
+   "topic": "export",
+   "query": "esportazioni Svizzera",
+   "expected_source": "BFS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "is",
+   "topic": "unemp",
+   "query": "atvinnuleysi",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "is",
+   "topic": "house",
+   "query": "íbúðaverð",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "is",
+   "topic": "gdp",
+   "query": "landsframleiðsla",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "is",
+   "topic": "life",
+   "query": "ævilengd",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "hr",
+   "topic": "wage",
+   "query": "prosječna plaća",
+   "expected_source": "DZS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "hr",
+   "topic": "life",
+   "query": "očekivano trajanje života",
+   "expected_source": "DZS",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "mk",
+   "topic": "unemp",
+   "query": "невработеност",
+   "expected_source": "MakStat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "mk",
+   "topic": "wage",
+   "query": "просечна плата",
+   "expected_source": "MakStat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "mk",
+   "topic": "life",
+   "query": "животен век",
+   "expected_source": "MakStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "mk",
+   "topic": "birth",
+   "query": "живородени",
+   "expected_source": "MakStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "md",
+   "topic": "house",
+   "query": "prețul locuințelor Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "md",
+   "topic": "life",
+   "query": "speranța de viață Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native",
+   "country": "xk",
+   "topic": "house",
+   "query": "çmimet e banesave Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "xk",
+   "topic": "life",
+   "query": "jetëgjatësia Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native",
+   "country": "xk",
+   "topic": "tour",
+   "query": "turistë Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "de",
+   "topic": "unemp",
+   "query": "Arbeitslosigkeit",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "de",
+   "topic": "wage",
+   "query": "Durchschnittslohn",
+   "expected_source": "Destatis",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "de",
+   "topic": "house",
+   "query": "Hauspreise",
+   "expected_source": "Destatis",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "se",
+   "topic": "wage",
+   "query": "medellön",
+   "expected_source": "SCB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "se",
+   "topic": "house",
+   "query": "bostadspriser",
+   "expected_source": "SCB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "se",
+   "topic": "life",
+   "query": "medellivslängd",
+   "expected_source": "SCB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "se",
+   "topic": "tour",
+   "query": "gästnätter",
+   "expected_source": "SCB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "fi",
+   "topic": "wage",
+   "query": "keskipalkka",
+   "expected_source": "StatFin",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "fi",
+   "topic": "life",
+   "query": "elinajanodote",
+   "expected_source": "StatFin",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "fi",
+   "topic": "tour",
+   "query": "yöpymiset",
+   "expected_source": "StatFin",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ee",
+   "topic": "house",
+   "query": "korterite hinnad",
+   "expected_source": "StatEE",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ee",
+   "topic": "life",
+   "query": "oodatav eluiga",
+   "expected_source": "StatEE",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ee",
+   "topic": "tour",
+   "query": "ööbimised",
+   "expected_source": "StatEE",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "lv",
+   "topic": "house",
+   "query": "mājokļu cenas",
+   "expected_source": "CSB",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "lv",
+   "topic": "gdp",
+   "query": "IKP",
+   "expected_source": "CSB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "lv",
+   "topic": "life",
+   "query": "mūža ilgums",
+   "expected_source": "CSB",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "lv",
+   "topic": "tour",
+   "query": "nakšņojumi",
+   "expected_source": "CSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "no",
+   "topic": "wage",
+   "query": "gjennomsnittslønn",
+   "expected_source": "SSB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "no",
+   "topic": "tour",
+   "query": "overnattinger",
+   "expected_source": "SSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "si",
+   "topic": "life",
+   "query": "pričakovano trajanje življenja",
+   "expected_source": "SiStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ch",
+   "topic": "unemp",
+   "query": "chômage Suisse",
+   "expected_source": "BFS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ch",
+   "topic": "infl",
+   "query": "inflazione Svizzera",
+   "expected_source": "BFS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ch",
+   "topic": "house",
+   "query": "Immobilienpreise Schweiz",
+   "expected_source": "BFS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ch",
+   "topic": "gdp",
+   "query": "BIP Schweiz",
+   "expected_source": "BFS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "ch",
+   "topic": "export",
+   "query": "esportazioni Svizzera",
+   "expected_source": "BFS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "is",
+   "topic": "house",
+   "query": "íbúðaverð",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "is",
+   "topic": "life",
+   "query": "ævilengd",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "hr",
+   "topic": "life",
+   "query": "očekivano trajanje života",
+   "expected_source": "DZS",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "mk",
+   "topic": "life",
+   "query": "животен век",
+   "expected_source": "MakStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "mk",
+   "topic": "birth",
+   "query": "живородени",
+   "expected_source": "MakStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|natal|geboorte",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "md",
+   "topic": "house",
+   "query": "prețul locuințelor Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "md",
+   "topic": "life",
+   "query": "speranța de viață Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "xk",
+   "topic": "house",
+   "query": "çmimet e banesave Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "xk",
+   "topic": "life",
+   "query": "jetëgjatësia Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "dev"
+  },
+  {
+   "suite": "kw-native+country",
+   "country": "xk",
+   "topic": "tour",
+   "query": "turistë Kosovë",
+   "expected_source": "ASK",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "holdout"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "pop",
+   "query": "population",
+   "expected_source": "Destatis",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "unemp",
+   "query": "unemployment rate",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "infl",
+   "query": "consumer price index",
+   "expected_source": "Destatis",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "wage",
+   "query": "average earnings",
+   "expected_source": "Destatis",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "gdp",
+   "query": "gross domestic product",
+   "expected_source": "Destatis",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "life",
+   "query": "life expectancy",
+   "expected_source": "Destatis",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "export",
+   "query": "exports of goods",
+   "expected_source": "Destatis",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "nl",
+   "topic": "wage",
+   "query": "average earnings",
+   "expected_source": "CBS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "nl",
+   "topic": "export",
+   "query": "exports of goods",
+   "expected_source": "CBS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "se",
+   "topic": "tour",
+   "query": "tourist overnight stays",
+   "expected_source": "SCB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "fi",
+   "topic": "tour",
+   "query": "tourist overnight stays",
+   "expected_source": "StatFin",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "fi",
+   "topic": "export",
+   "query": "exports of goods",
+   "expected_source": "StatFin",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "ee",
+   "topic": "tour",
+   "query": "tourist overnight stays",
+   "expected_source": "StatEE",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "lv",
+   "topic": "tour",
+   "query": "tourist overnight stays",
+   "expected_source": "CSB",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "unemp",
+   "query": "unemployment rate",
+   "expected_source": "BFS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "infl",
+   "query": "consumer price index",
+   "expected_source": "BFS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex",
+   "split": "holdout"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "wage",
+   "query": "average earnings",
+   "expected_source": "BFS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|lonen|loon|pay\\b|income|arbeidskosten|remunerat",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "house",
+   "query": "house prices",
+   "expected_source": "BFS",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "gdp",
+   "query": "gross domestic product",
+   "expected_source": "BFS",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto binnen|national account",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "export",
+   "query": "exports of goods",
+   "expected_source": "BFS",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "cy",
+   "topic": "tour",
+   "query": "tourist overnight stays",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "touris|overnight|accommodat|übernacht|hotel|beherberg|logies|gäste|guest|beherbergung|ankünfte|arrivals|logiern|beds|nights",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "cy",
+   "topic": "export",
+   "query": "exports of goods",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "mk",
+   "topic": "life",
+   "query": "life expectancy",
+   "expected_source": "MakStat",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  },
+  {
+   "suite": "en+country",
+   "country": "mk",
+   "topic": "export",
+   "query": "exports of goods",
+   "expected_source": "MakStat",
+   "expected_title_regex": "export|external trade|foreign trade|ausfuhr|außenhandel|uitvoer|internationale handel|trade in goods|international trade",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "md",
+   "topic": "house",
+   "query": "house prices",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "(house|hous|dwelling|real estate|property|residential|apartment|immobil|wohn|koopwon|häuser).*(pric|preis|prij|index|transact)|(pric|preis|prij).*(house|hous|dwelling|real estate|property|apartment|immobil|wohn|koopwon|häuser)|rppi|\\bhpi\\b",
+   "split": "dev"
+  },
+  {
+   "suite": "en+country",
+   "country": "xk",
+   "topic": "life",
+   "query": "life expectancy",
+   "expected_source": "ASK",
+   "expected_title_regex": "life expect|lebenserwart|levensverwacht|life table|sterbetafel|mortality table",
+   "split": "holdout"
+  }
+ ]
+}
