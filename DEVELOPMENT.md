@@ -182,7 +182,7 @@ stats_data("eu", "une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "un
 | `EUROPA_HOST` / `PORT` | `127.0.0.1` / `8000` | HTTP bind address |
 | `EUROPA_LOG_LEVEL` | `INFO` | Logs go to stderr only |
 | `EUROPA_REQUIRE_CONFIRMATION` | on | `0` turns the confirmation check off (no refusal for apps that can ask). A client that cannot ask (plain stdio) always gets data with the "not confirmed" line. Offline tests set it per test; live tests set `0`; smoke uses a plain client, so it sees the "not confirmed" line |
-| `EUROPA_CONFIRM_KEY` | random per process | At least 32 bytes; signs confirmation tokens (HMAC-SHA256, valid 24 h) so they survive restarts and are shared by several instances |
+| `EUROPA_CONFIRM_KEY` | random per process | At least 32 bytes; signs confirmation tokens (HMAC-SHA256, valid 24 h) so they survive restarts and are shared by several instances. On the Cloudflare deploy set it with `cd deploy/cloudflare && npx wrangler secret put EUROPA_CONFIRM_KEY`: the container sleeps after 10 idle minutes (`sleepAfter`), and without a fixed key every restart draws a new random one and voids the confirmations users already gave (the next data call is refused until they confirm again) |
 
 ## Development
 

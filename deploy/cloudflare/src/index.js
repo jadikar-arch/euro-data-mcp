@@ -7,11 +7,14 @@ export class Europa extends Container {
   envVars = {
     EUROPA_RATE_LIMIT_RPS: "5",
     // Set with `npx wrangler secret put EUROPA_API_KEYS` to require a bearer token (optional).
+    // Set with `npx wrangler secret put EUROPA_CONFIRM_KEY` (32+ characters): signs confirmation tokens, so a
+    // restart after sleepAfter does not void the confirmations users already gave (otherwise the key is random).
   };
 
   constructor(ctx, env) {
     super(ctx, env);
     if (env.EUROPA_API_KEYS) this.envVars = { ...this.envVars, EUROPA_API_KEYS: env.EUROPA_API_KEYS };
+    if (env.EUROPA_CONFIRM_KEY) this.envVars = { ...this.envVars, EUROPA_CONFIRM_KEY: env.EUROPA_CONFIRM_KEY };
   }
 }
 
