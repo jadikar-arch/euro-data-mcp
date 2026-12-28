@@ -11,7 +11,7 @@ src/europa_mcp/
   server.py         core: loads every country, serves the skills, find_data, country_guide, CLI
   sourcemap.py      the find_data map (SQLite FTS5) and its ranking
   common.py, web.py shared errors, text tables, settings, source lines and HTTP client (retries, short errors)
-  pxweb.py          the PxWeb connector shared by se, fi, ee, lv: throttled requests, catalogue (one-request listing or
+  pxweb.py          the PxWeb connector shared by se, fi, ee, lv, no, si, ch, is, hr, cy, mk, md, xk: throttled requests, catalogue (one-request listing or
                     folder walk, saved 24 h), the four tools <prefix>_search/describe/codes/data, map rows
   preview.py        first rows of publishers' CSV/JSON files (public hosts only, redirects re-checked)
   usage.py          opt-in anonymous usage log and the `europa-mcp usage` report
@@ -34,19 +34,20 @@ own `NOTES.md`. The server serves every `skills/<cc>/SKILL.md` as an MCP resourc
 resources to the model.
 
 **Adding a country:** use the `add-country` Claude Code skill in `.claude/skills/add-country`
-(probe the API, copy the templates, write the skill, test). Tool names are
-`<source>_<verb>` (e.g. `govdata_search`) so they stay unique as countries are added.
+(probe the API, copy the templates, write the skill, test). Statistics offices share `stats_search|describe|codes|data(country, …)`; other tools are named
+`<source>_<verb>` (e.g. `govdata_search`).
 
 ## Tools
 
 | Tool | Purpose |
 |---|---|
-| `find_data(query, sources=None, per_source=4, limit=10, ask_user=True)` | **Start here.** Ranks the best datasets/endpoints across all sources (rank, match %, source, id, title, period, breakdowns, next call) and **lets the user choose**: in apps that support MCP elicitation a picker opens with the ranked options; elsewhere the assistant shows the list and asks. |
+| `find_data(query, sources=None, per_source=4, limit=10, pick=True, country=None)` | **Start here.** Ranks the best datasets/endpoints across all sources (rank, match %, source, id, title, period, breakdowns, next call) and **lets the user choose**: in apps that support MCP elicitation a picker opens with the ranked options; elsewhere the assistant shows the list and asks. `country` (ISO2 or `eu`) orders that country first and stops the "ask first" block, which otherwise asks which country when the question is in a language several countries share. `pick=False` turns the picker off. |
+| `ask_user(questions, language="en", title=None)` | Ask the user 1-3 questions in their language (card, pop-up or numbered chat list). With `kind="data"` (or `"dataset"`) it asks the user to confirm the exact query and returns a confirmation token for the data tools. Backed by the app-only `record_answer` (hidden from the model; the card calls it). |
 | `country_guide(country)` | The country's skill text: sources, workflow, codes, pitfalls. |
-| `eurostat_search(query, agency="eurostat", limit=10)` | Find Eurostat datasets (English). `agency`: `eurostat`, `empl`, `grow` or `taxud` (DG dissemination APIs). |
-| `eurostat_describe(dataset_id, agency)` | Dimensions with the codes in use (SDMX `referencepartial`), period range, observation count. |
-| `eurostat_codes(dataset_id, dimension, query=None, agency, limit=50)` | Code lookup, e.g. geo `Netherlands → NL`. |
-| `eurostat_data(dataset_id, filters, agency, last_n, since, until, limit=500)` | JSON-stat values, newest first, with status flags. Over-broad queries are rejected before download. |
+| `stats_search(country, query, agency=None, limit=10)` | Find tables of any statistics office: `eu` Eurostat (English; `agency` only here: `eurostat`, `empl`, `grow` or `taxud`), `de` Destatis, `nl` CBS (Dutch keywords, English translated; catalogue cached) or one of the 13 PxWeb offices. |
+| `stats_describe(country, dataset_id, agency=None)` | Dimensions with the codes in use, period range, size (Eurostat: SDMX `referencepartial`; PxWeb: required or optional variables, measures; the id may be the last path segment). |
+| `stats_codes(country, dataset_id, dimension, query=None, limit=50)` | Code lookup by label, e.g. `stats_codes("eu", "une_rt_m", "geo", "Germany")` → `DE`; `stats_codes("nl", id, "RegioS", "Amsterdam")` → `GM0363`. |
+| `stats_data(country, dataset_id, filters, last_n, since, until, limit=500)` | Values, newest first, with status flags. Over-broad queries are refused before download (Eurostat, CBS ~100k rows, PxWeb 20,000 values). CBS measures go in `filters["Measures"]`; `last_n=1` is the latest period. |
 | `agri_endpoints(query=None)` | DG AGRI agri-food endpoints (prices, production, trade, CMEF indicators) and their params, read from the OpenAPI spec. |
 | `agri_data(endpoint, params, limit=200)` | Rows from one endpoint; params are validated against the spec. |
 | `ep_meps(name, country, group, limit=50)` | Current MEPs. |
@@ -62,16 +63,9 @@ resources to the model.
 | `govdata_search(query, theme, publisher, format, level, page=0, limit=10)` | Search GovData, Germany's open data catalogue (168k datasets, German titles; English terms are translated). Filters: DCAT theme (`envi`, `soci`…), publisher, file format, level (federal/state/district/municipality). |
 | `govdata_dataset(dataset_id, max_files=15)` | Description, publisher, licence, level and numbered files. |
 | `govdata_preview(dataset_id, file=1, limit=20)` | First rows of a CSV or JSON file (reads at most 2 MB). |
-| `govdata_table(table_id, query, last_n, limit=100)` | Values of a Destatis GENESIS table (e.g. `12411-0010`), newest first, filtered by label words. |
-| `cbs_search(query, include_discontinued, limit=10)` | Find CBS tables by Dutch topic keywords (English terms are translated); the catalogue is cached and searched in memory. |
-| `cbs_describe(dataset_id)` | A CBS table's dimensions (code counts, latest period) and measures. |
-| `cbs_codes(dataset_id, dimension, query, limit=50)` | Look up region, period or measure codes by title (`Amsterdam` → `GM0363`). |
-| `cbs_data(dataset_id, measures, filters, latest, limit=500)` | Values of a CBS table; refuses queries above ~100k rows. |
+| `stats_*(<cc>, …)` for `se fi ee lv no si ch is hr cy mk md xk` | Statistics Sweden / Finland / Estonia / Latvia / Norway / Slovenia / Switzerland / Iceland / Croatia / Cyprus / North Macedonia / Moldova / Kosovo (PxWeb; English or local words, whole-word match; Switzerland's tables are German). `stats_data` returns the newest period by default, `'*'` = all values; more than 6 measures must be chosen. |
+| `stats_*("de", …)` (via the four tools above) | Destatis GENESIS tables (e.g. `12411-0010`); filters are exact row/column labels. |
 | `cbs_releases(days=14, limit=30)` | CBS tables getting new data soon. |
-| `scb_search(query, include_discontinued, limit=10)`, `statfin_…`, `statee_…`, `csb_…`, `ssb_…`, `sistat_…`, `bfs_…` | Find a table of Statistics Sweden / Finland / Estonia / Latvia / Norway / Slovenia / Switzerland (English or local words; whole-word match, all words must match). Switzerland's tables are German. |
-| `scb_describe(table_id)` … | Variables (value counts, required or optional, time) and measures of a table; the id may be the last path segment. |
-| `scb_codes(table_id, variable, query, limit=50)` … | Look up value codes by label (hierarchy dots ignored; periods newest first). |
-| `scb_data(table_id, filters, last_n, limit=500)` … | Values: newest period by default, `'*'` = all values, more than 6 measures must be chosen, refuses over 20,000 values. |
 
 ## Source map (`find_data`)
 
@@ -103,7 +97,7 @@ synonym matches, then BM25.
 
 **How a question becomes data.** The map answers *which dataset?*; the live APIs answer *what
 exactly is in it?* (`*_describe`, `*_codes`) and return the values (`*_data`), rejecting unknown
-codes instead of guessing. `find_data` and `eurostat_search` share one ranking:
+codes instead of guessing. `find_data` and `stats_search("eu", …)` share one ranking:
 
 1. share of the query words matched (title, theme path, keywords, breakdowns, synonyms; plurals
    stemmed, `R&D` kept, country names ignored since they are filters, not topics);
@@ -159,7 +153,7 @@ German sources (probe findings in `countries/de/NOTES.md`):
 |---|---|
 | GovData (CKAN action API) | `https://ckan.govdata.de/api/3/action` |
 | CBS OData v4 (keyless JSON) | `https://datasets.cbs.nl/odata/v1` |
-| PxWeb v1 (keyless JSON) | `api.scb.se/OV0104/v1/doris/en/ssd`, `pxdata.stat.fi/PxWeb/api/v1/en/StatFin`, `andmed.stat.ee/api/v1/en/stat`, `data.stat.gov.lv/api/v1/en/OSP_PUB`, `data.ssb.no/api/v0/en/table`, `pxweb.stat.si/SiStatData/api/v1/en/Data`, `www.pxweb.bfs.admin.ch/api/v1/de` |
+| PxWeb v1 (keyless JSON) | `api.scb.se/OV0104/v1/doris/en/ssd`, `pxdata.stat.fi/PxWeb/api/v1/en/StatFin`, `andmed.stat.ee/api/v1/en/stat`, `data.stat.gov.lv/api/v1/en/OSP_PUB`, `data.ssb.no/api/v0/en/table`, `pxweb.stat.si/SiStatData/api/v1/en/Data`, `www.pxweb.bfs.admin.ch/api/v1/de`, `px.hagstofa.is/pxen/api/v1/en`, `web.dzs.hr/PXWeb/api/v1/en`, `cystatdb.cystat.gov.cy/api/v1/en/8.CYSTAT-DB`, `makstat.stat.gov.mk/PXWeb/api/v1/en/MakStat`, `statbank.statistica.md/PxWeb/api/v1/en`, `askdata.rks-gov.net/api/v1/en/ASKdata` |
 | Destatis GENESIS table downloads (keyless CSV) | `https://genesis.destatis.de/genesisWS/downloads/00/tables/<id>_00.csv` |
 
 Not wrapped: the data.europa.eu registry (`/api/hub/repo`) serves the same metadata as search, but as slow RDF. The MQA reporter only serves PDFs, so `dataeu_quality` links to it instead. SHACL validation is publisher tooling and currently returns 503.
@@ -170,8 +164,8 @@ A typical answer takes 3–4 calls of under 400 tokens each:
 
 ```
 find_data("unemployment rate")                        → une_rt_m Unemployment by sex and age - monthly data
-eurostat_codes("une_rt_m", "geo", "Germany")          → DE|Germany
-eurostat_data("une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "unit": ["PC_ACT"], "s_adj": ["SA"]}, last_n=1)
+stats_codes("eu", "une_rt_m", "geo", "Germany")        → DE|Germany
+stats_data("eu", "une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "unit": ["PC_ACT"], "s_adj": ["SA"]}, last_n=1)
                                                       → 2026-09|4.1
                                                         source: https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/… · licence: CC BY 4.0
 ```
@@ -187,6 +181,8 @@ eurostat_data("une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "unit"
 | `EUROPA_USAGE_LOG` | unset | Path of the anonymous JSONL usage log |
 | `EUROPA_HOST` / `PORT` | `127.0.0.1` / `8000` | HTTP bind address |
 | `EUROPA_LOG_LEVEL` | `INFO` | Logs go to stderr only |
+| `EUROPA_REQUIRE_CONFIRMATION` | on | `0` turns the confirmation check off (no refusal for apps that can ask). A client that cannot ask (plain stdio) always gets data with the "not confirmed" line. Offline tests set it per test; live tests set `0`; smoke uses a plain client, so it sees the "not confirmed" line |
+| `EUROPA_CONFIRM_KEY` | random per process | At least 32 bytes; signs confirmation tokens (HMAC-SHA256, valid 24 h) so they survive restarts and are shared by several instances. On the Cloudflare deploy set it with `cd deploy/cloudflare && npx wrangler secret put EUROPA_CONFIRM_KEY`: the container sleeps after 10 idle minutes (`sleepAfter`), and without a fixed key every restart draws a new random one and voids the confirmations users already gave (the next data call is refused until they confirm again) |
 
 ## Development
 
@@ -195,7 +191,8 @@ uv sync
 uv run prek install      # git hook: ruff lint + format, file checks, unit tests on every commit
 uv run prek run --all-files
 uv run pytest            # mocked HTTP (respx)
-uv run pytest -m live    # end-to-end smoke tests against the real APIs
+uv run pytest -m live    # end-to-end smoke tests against the real APIs (check off: EUROPA_REQUIRE_CONFIRMATION=0)
+.venv/bin/python .claude/skills/test-tools/scripts/smoke.py   # every tool over stdio (~10 min); a plain client gets data with the "not confirmed" line
 uv run python eval/run_eval.py   # find_data search quality (hit@1 / hit@3)
 npx @modelcontextprotocol/inspector uv run europa-mcp
 ```
@@ -209,9 +206,14 @@ for the latest unreleased code, `uvx --from git+https://github.com/jadikar-arch/
 
 ## Releasing to PyPI
 
-1. Raise `version` in `pyproject.toml` and add a section to `CHANGELOG.md`.
-2. `rm -rf dist && uv build`
-3. `uv publish` (token in `UV_PUBLISH_TOKEN`; never commit it).
+1. Release from an up-to-date `main`, after the branch is merged.
+2. Raise `version` in `pyproject.toml` (this release: 0.7.0, a minor bump, because tools were renamed and added), move
+   the CHANGELOG "Unreleased" section under that version with the date, and commit.
+3. Build and check: `rm -rf dist && uv build && uv run --with twine twine check dist/*`
+4. Publish: `set -a; source .env; set +a; uv publish` (`uv` reads `UV_PUBLISH_TOKEN` from `.env`; never commit it).
+   For a dry run use `--publish-url https://test.pypi.org/legacy/` with that index's own token.
+5. Tag: `git tag vX.Y.Z && git push origin vX.Y.Z`
+6. Check that `uvx europa-mcp@X.Y.Z` starts.
 
 A version number can be published only once.
 

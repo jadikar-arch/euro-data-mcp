@@ -20,6 +20,12 @@ sources. You ask in plain language; the assistant picks a dataset, gets the figu
 | 🇳🇴 **Norway** | SSB (Statistics Norway) |
 | 🇸🇮 **Slovenia** | SiStat (Statistical Office of the Republic of Slovenia) |
 | 🇨🇭 **Switzerland** | BFS (Swiss Federal Statistical Office), STAT-TAB |
+| 🇮🇸 **Iceland** | Hagstofa (Statistics Iceland) |
+| 🇭🇷 **Croatia** | DZS (Croatian Bureau of Statistics) |
+| 🇨🇾 **Cyprus** | CYSTAT (Statistical Service of Cyprus) |
+| 🇲🇰 **North Macedonia** | MakStat (State Statistical Office) |
+| 🇲🇩 **Moldova** | NBS (National Bureau of Statistics of the Republic of Moldova) |
+| 🇽🇰 **Kosovo** | ASK (Kosovo Agency of Statistics) |
 
 Ask *"which countries do you cover?"* to list them. Other EU/EEA countries are covered by Eurostat.
 
@@ -34,15 +40,15 @@ Example questions: *"Compare unemployment in Germany, France and the Netherlands
 Every number below was fetched through Europa's own MCP tools (no other data), then plotted with Plotly by
 [`docs/charts.py`](https://github.com/jadikar-arch/euro-data-mcp/blob/v0.6.1/docs/charts.py). The source line under each chart is the one the tool returned.
 
-**Eurostat, four countries in one call:** `eurostat_data("une_rt_m", {"geo": ["NO", "CH", "SI", "EU27_2020"], …})`
+**Eurostat, four countries in one call:** `stats_data("eu", "une_rt_m", {"geo": ["NO", "CH", "SI", "EU27_2020"], …})`
 
 ![Unemployment rate in Norway, Switzerland, Slovenia and the EU, last 36 months](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/unemployment.png)
 
-**Three national offices, the latest city figures:** `ssb_data`, `sistat_data` and `bfs_data`
+**Three national offices, the latest city figures:** `stats_data` for `no`, `si` and `ch`
 
 ![Population of the largest cities of Norway, Switzerland and Slovenia](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/cities.png)
 
-**A national series:** `bfs_data("1003020000_102", …)`, Swiss hotel nights per year, with the 2020 drop
+**A national series:** `stats_data("ch", "1003020000_102", …)`, Swiss hotel nights per year, with the 2020 drop
 
 ![Hotel overnight stays in Switzerland per year, 2015 to 2025](https://raw.githubusercontent.com/jadikar-arch/euro-data-mcp/v0.6.1/docs/img/swiss-hotel-nights.png)
 
@@ -65,6 +71,12 @@ the national office. Each example below was tested and returns the right table f
 | Eesti | *Rahvaarv Tallinnas* · *Töötuse määr Eestis* | Statistics Estonia |
 | Latviešu | *Iedzīvotāju skaits Rīgā* · *Inflācija Latvijā* | CSB |
 | Slovenščina | *Število prebivalcev Ljubljane* · *Brezposelnost v Sloveniji* | SiStat |
+| Íslenska | *Hversu margir búa í Reykjavík?* · *Hvað er atvinnuleysi á Íslandi?* | Hagstofa |
+| Hrvatski | *Koliko stanovnika ima Zagreb?* · *Kolika je stopa nezaposlenosti?* · *Inflacija u Hrvatskoj* | DZS |
+| Ελληνικά | *Πόσος είναι ο πληθυσμός της Κύπρου;* · *Ποσοστό ανεργίας στην Κύπρο* | CYSTAT |
+| Македонски | *Колку е невработеноста во Македонија?* · *просечна плата* | MakStat |
+| Română | *Care este rata șomajului în Moldova?* · *Câți locuitori are Chișinăul?* | NBS Moldova |
+| Shqip | *Popullsia e Prishtinës* · *Inflacioni në Kosovë* · *Norma e papunësisë* | ASK |
 
 Tables keep the language their office publishes them in (Destatis, CBS and BFS: German or Dutch; the others: English);
 the assistant translates the answer for you.
@@ -133,6 +145,14 @@ a connector with your `https://<your-server>/mcp` URL and authentication **None*
 
 ---
 
+## What it does
+
+- `find_data` ranks datasets across all sources and asks which country first when the question does not say.
+- `ask_user` asks you back (card, pop-up or chat) and, before numbers are shown, lets you confirm the exact data.
+- `stats_search`, `stats_describe`, `stats_codes` and `stats_data` take a country first (`eu`, `de`, `nl`, `se`, …) and work the same for every statistics office; other tools cover agri-food, the European Parliament, data.europa.eu and GovData.
+- Every answer carries a citation block and ends with a "How this was done" summary.
+- Settings (for people who run their own server): `EUROPA_REQUIRE_CONFIRMATION=0` turns the confirmation check off; `EUROPA_CONFIRM_KEY` (32+ characters) signs confirmations so they survive restarts. See [DEVELOPMENT.md](https://github.com/jadikar-arch/euro-data-mcp/blob/main/DEVELOPMENT.md).
+
 ## Tips
 
 - The first question works at once: Europa ships a snapshot of its table index (dated in the answer) and refreshes it
@@ -140,6 +160,14 @@ a connector with your `https://<your-server>/mcp` URL and authentication **None*
   the first time; until then the snapshot is used.
 - If the assistant doesn't use the tools, add *"use the europa tools"* to your question.
 - Mac: if the app can't find `uvx`, replace `"uvx"` with the full path from `which uvx`.
+
+## Known limits
+
+- The question card and the table/chart views are not yet verified in every MCP Apps host; where a host shows neither, the pop-up or a numbered list in the chat is used.
+- Hiding the app-only `record_answer` tool from the model depends on the host; the one-time code on each card is a second line of defence.
+- The hand check in a real MCP Apps host is still to do. The security of the card path assumes the host hides app-only tools (`record_answer`) and does not pass `structuredContent` to the model.
+- Chart points do not show quality flags (provisional, estimate); the table does.
+- Button words beyond English and German are machine-written.
 
 ## Developers
 
@@ -156,4 +184,9 @@ the [European Parliament](https://data.europarl.europa.eu), [data.europa.eu](htt
 [Statistics Finland](https://stat.fi) (CC BY 4.0), [Statistics Estonia](https://stat.ee) (CC BY-SA 4.0), the
 [Latvian Central Statistical Bureau](https://stat.gov.lv) (reuse with attribution, terms like CC BY 4.0),
 [Statistics Norway](https://www.ssb.no) (CC BY 4.0), the [Statistical Office of the Republic of Slovenia](https://www.stat.si)
-(free reuse with attribution) and the [Swiss Federal Statistical Office](https://www.bfs.admin.ch) (open use, source required).
+(free reuse with attribution), the [Swiss Federal Statistical Office](https://www.bfs.admin.ch) (open use, source required),
+[Statistics Iceland](https://hagstofa.is) (CC BY 4.0), the [Croatian Bureau of Statistics](https://dzs.gov.hr) (source must be named),
+the [Statistical Service of Cyprus](https://www.cystat.gov.cy) (free reuse, source acknowledged), the
+[State Statistical Office of North Macedonia](https://www.stat.gov.mk) (no licence stated, source cited), the
+[National Bureau of Statistics of Moldova](https://statistica.gov.md) (CC BY 4.0) and the
+[Kosovo Agency of Statistics](https://ask.rks-gov.net) (no copyright declared, source cited).

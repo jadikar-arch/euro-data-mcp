@@ -1,6 +1,6 @@
 ---
 name: add-country
-description: Add a European country's official open data API(s) to the europa-mcp server - probe the API, create countries/<cc>/ (tools, find_data map builder, hints.json, NOTES.md), write its model-facing skill in skills/<cc>/SKILL.md, and test it. Use when asked to add, connect or integrate a country, national statistics office or national open data portal.
+description: Add a European country's official open data API(s) to the europa-mcp server - probe the API, create countries/<cc>/ (connector, find_data map builder, hints.json, NOTES.md), write its model-facing skill in skills/<cc>/SKILL.md, and test it. Use when asked to add, connect or integrate a country, national statistics office or national open data portal.
 ---
 
 # Add a country to europa-mcp
@@ -11,7 +11,7 @@ Layout of one country (copy from `templates/`; `de` is the reference implementat
 
 ```
 src/europa_mcp/countries/<cc>/__init__.py   contract: CODE, NAME, HINTS, SYNONYMS, register, map_builders, start, stop
-src/europa_mcp/countries/<cc>/<source>.py   one module per API (tools + client code)
+src/europa_mcp/countries/<cc>/<source>.py   one module per API (a Connector + client code)
 src/europa_mcp/countries/<cc>/mapping.py    find_data map builder(s)
 src/europa_mcp/countries/<cc>/hints.json    hand-written source blurb, synonyms, keywords
 src/europa_mcp/countries/<cc>/NOTES.md      probe findings (≤ 20 lines per API)
@@ -29,7 +29,7 @@ continue at step 3. Everything else (search, describe, codes, data, map rows, si
 `europa_mcp/pxweb.py`.
 Hooks for offices that differ (see `no`, `si`, `ch`): `table_of` (table id from a listing item, e.g. the number in
 Norway's titles), `topic` (topic from the id when the listing has folder codes only), `closed` (discontinued by title),
-`fix_id` (ids as users type them), `symbols` (cell symbols and quality flags with their meaning, from the office's own
+`fix_id` (ids as users type them), `db_listing` (the root lists databases and each answers `?query=*&filter=*`; Croatia. Compare it with a folder walk first: Moldova's and Kosovo's search indexes are stale), `symbols` (cell symbols and quality flags with their meaning, from the office's own
 page), `kept` (symbols that are a value, such as `-` = nil, printed instead of omitted), `hidden` (tables that are not
 statistics, left out of the catalogue) and `time_codes` (time variable by code when the server flags none). Probe the
 cell symbols on real data.
@@ -48,16 +48,21 @@ cell symbols on real data.
   the titles come in (is English available?).
 - Reuse protocol code when the API family already exists here: SDMX 2.1 / JSON-stat →
   `countries/eu/eurostat.py` (`parse_structure`, `jsonstat_rows`); plain REST/JSON → `countries/de/genesis.py`.
-- Write `NOTES.md`, then **stop and propose the tool list** to the user.
+- Write `NOTES.md`, then **stop and propose the connector and its scope (no new tools)** to the user.
 
 ## 2. Implement
 
 Copy `templates/country/*` to `src/europa_mcp/countries/<cc>/`, replace the `<…>` placeholders,
 then add the module to `COUNTRIES` in `src/europa_mcp/countries/__init__.py`.
 
-- **Tool names** are `<source>_<verb>` and must be unique server-wide: `<source>_search`,
-  `_describe`, `_codes`, `_data` (e.g. `ssb_search` for Statistics Norway, `destatis_data`).
-  Docstrings: at most 3 lines, saying *when* to use the tool.
+- **No new model tools.** The server's 23-tool list is fixed. A statistics office is a `Connector`
+  (`search`, `describe`, `codes`, `dimensions`, `data`) registered with `stats.add(...)` in `register`; the
+  shared `stats_search|describe|codes|data(country, …)` tools serve it. `data` returns a `table.DataTable`, which
+  `table.render` turns into the answer (source line, dataset-choice line, citation block). `dimensions` gives
+  every dimension with real codes (round 2 offers only those: give the time dimension its period codes).
+  Only a non-statistics data source (parliament, portal records) may add a tool of its own, named
+  `<source>_<verb>`; it must call `confirm.gate(ctx, confirmation, confirm.tool_scope(tool, id))` before it
+  fetches (returning the refusal), and carry `table.citation_for(...)` in its answer. Docstrings: at most 3 lines.
 - **Token rules** (same as every tool here): compact `|` tables via `common.compact_table`; strip
   envelopes and nulls; cap every result with `limit` and say when it is truncated; reject
   over-broad data queries before downloading; errors are `UserError("short hint")` via `@safe`;
@@ -84,7 +89,7 @@ you write against the live API.
 
 - Offline: `tests/test_<cc>.py` with respx mocks (see `tests/test_eu.py`) for each tool's happy
   path, truncation and errors, plus the map builder.
-- Add the tool names to `tests/test_server.py` and to `EXPECTED_TOOLS` and `CASES` in
+- The tool list does not change (the 23 tools are fixed): add `CASES` for the country's `stats_*` calls in
   `.claude/skills/test-tools/scripts/smoke.py`, plus a `find_data` case in the local language.
 - Add the country to `COUNTRY_TOOLS` / `COUNTRY_LABELS` in the smoke script, then run the `test-country` skill for it (offline tests, `smoke.py --country <cc>`, find_data ranking, quality checklist).
 - Run `uv run pytest -q`, `uv run pytest -m live`, then the smoke script. Each response must stay

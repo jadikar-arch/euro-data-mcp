@@ -20,6 +20,8 @@ STRUCTURE_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
  <m:Structures>
   <s:Dataflows><s:Dataflow id="PRC_HPI_Q" agencyID="ESTAT">
    <c:Annotations>
+    <c:Annotation><c:AnnotationType>DISSEMINATION_TIMESTAMP_GLOBAL</c:AnnotationType>
+     <c:AnnotationURL>https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_q_esms.htm</c:AnnotationURL></c:Annotation>
     <c:Annotation><c:AnnotationTitle>1000</c:AnnotationTitle><c:AnnotationType>OBS_COUNT</c:AnnotationType></c:Annotation>
     <c:Annotation><c:AnnotationTitle>2005-Q1</c:AnnotationTitle><c:AnnotationType>OBS_PERIOD_OVERALL_OLDEST</c:AnnotationTitle></c:Annotation>
    </c:Annotations>
@@ -98,6 +100,15 @@ async def fresh():
     await web.aclose()
 
 
+def body(out: str) -> list[str]:
+    """The answer without its six-line citation block."""
+    return out.splitlines()[:-6]
+
+
+def block(out: str) -> list[str]:
+    return out.splitlines()[-6:]
+
+
 async def call(tool: str, **args) -> str:
     async with Client(server.mcp) as c:
         result = await c.call_tool(tool, args, raise_on_error=False)
@@ -133,6 +144,13 @@ def test_parse_structure_orders_dims_and_reads_annotations():
     assert (st.obs_count, st.oldest, st.time_id) == (1000, "2005-Q1", "TIME_PERIOD")
 
 
+def test_unparsable_sdmx_reads_like_other_upstream_errors():
+    with pytest.raises(eurostat.UserError, match="ec.europa.eu returned an unreadable response; try again later"):
+        eurostat.parse_structure(b"<html><body>oops", "eurostat", "ec.europa.eu")
+    with pytest.raises(eurostat.UserError, match="unreadable response"):
+        eurostat.parse_dataflows(b"", "ec.europa.eu")
+
+
 def test_jsonstat_rows_decodes_sparse_values():
     cols, rows, ids = eurostat.jsonstat_rows(JSONSTAT)
     assert cols == ["Unit of measure", "Geopolitical entity", "Time"]
@@ -151,43 +169,89 @@ def fake_eurostat():
 
 
 async def test_eurostat_search_and_describe(fake_eurostat):
-    out = await call("eurostat_search", query="house price")
+    out = await call("stats_search", country="eu", query="house price")
     assert out == "id|title|period|updated\nprc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2|2026-10-01"
-    out = await call("eurostat_describe", dataset_id="prc_hpi_q")
+    out = await call("stats_describe", country="eu", dataset_id="prc_hpi_q")
     assert out.startswith("PRC_HPI_Q: House price index (eurostat)")
     assert "geo|Geopolitical entity|2|DE=Germany, NL=Netherlands" in out
 
 
 async def test_eurostat_codes(fake_eurostat):
-    assert await call("eurostat_codes", dataset_id="prc_hpi_q", dimension="geo", query="nether") == (
+    assert await call("stats_codes", country="eu", dataset_id="prc_hpi_q", dimension="geo", query="nether") == (
         "code|label\nNL|Netherlands"
     )
 
 
-async def test_eurostat_data_table_newest_first(fake_eurostat):
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["nl", "DE"]}, last_n=2)
+async def test_eurostat_data_uses_the_shared_format(fake_eurostat):
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["nl", "DE"]}, last_n=2)
     lines = out.splitlines()
-    assert lines[1] == "fixed: Unit of measure=Index, 2015=100"
-    assert lines[2] == "Geopolitical entity|Time|flag|value"
-    assert lines[3:5] == ["Germany|2026-Q2||153.5", "Netherlands|2026-Q2|p|222.62"]
-    assert lines[-1] == (
-        "source: https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en"
-        " · licence: CC BY 4.0, © European Union (Eurostat)"
+    assert lines[0] == "PRC_HPI_Q: House price index · Eurostat · updated 2026-10-01"
+    assert lines[1] == "definition: https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_q_esms.htm"
+    assert lines[2] == (
+        "unit: Index, 2015=100 · scale: not stated by the office · price basis: not stated by the office"
+        " · frequency: quarterly"
     )
+    assert lines[3] == "fixed: unit=I15_Q (Index, 2015=100)"
+    assert lines[4] == "keys: geo, period   (one row per key; join other datasets on these)"
+    assert lines[5] == "geo|geo_label|geo_level|period|value|flag"
+    assert lines[6:10] == [  # by geo, then period ascending
+        "DE|Germany|country|2026-Q1|153.1|",
+        "DE|Germany|country|2026-Q2|153.5|",
+        "NL|Netherlands|country|2026-Q1|221.43|",
+        "NL|Netherlands|country|2026-Q2|222.62|p",
+    ]
+    assert "flags: p = provisional" in lines and "rows: 4 of 4" in lines
+    assert "period: latest only (default)" not in out
+    assert "        · licence: CC BY 4.0, © European Union (Eurostat)" in lines
+    assert lines[-1] == 'query: stats_data("eu", "prc_hpi_q", {"geo": ["nl", "DE"], "unit": ["I15_Q"]}, last_n=2)'
     sent = fake_eurostat.calls.last.request.url.params
     assert sent.get_list("geo") == ["NL", "DE"] and sent["lastTimePeriod"] == "2"
 
 
+async def test_eurostat_data_without_a_period_returns_the_latest_only(fake_eurostat):
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]})
+    assert "period: latest only (default); use last_n, since/until for more" in out.splitlines()
+    assert fake_eurostat.calls.last.request.url.params.get_list("lastTimePeriod") == ["1"]
+
+
+async def test_eurostat_data_keeps_a_status_without_a_value(fake_eurostat):
+    fake_eurostat.respond(200, json={**JSONSTAT, "value": {"0": 1.5}, "status": {"2": "c"}})
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE", "NL"]}, last_n=2)
+    assert "DE|Germany|country|2026-Q1|1.5|" in out and "NL|Netherlands|country|2026-Q1||c" in out
+    assert "flags: c = confidential" in out
+
+
+async def test_dg_agency_through_stats_describe(monkeypatch):
+    seen = {}
+
+    async def fake_structure(dataset_id, agency):
+        seen["args"] = (dataset_id, agency)
+        return eurostat.Structure("empl", "LMP", "Labour market policy", [], None, None, "", "", "")
+
+    monkeypatch.setattr(eurostat, "structure", fake_structure)
+    out = await call("stats_describe", country="eu", dataset_id="LMP", agency="empl")
+    assert out.startswith("LMP: Labour market policy (empl)") and seen["args"] == ("LMP", "empl")
+    out = await call("stats_describe", country="fi", dataset_id="x", agency="empl")
+    assert out == "Error: agency only applies to country 'eu'."
+
+
+async def test_eurostat_dimensions_kinds(fake_eurostat):
+    title, dims = await eurostat.EurostatConnector().dimensions("prc_hpi_q", None)
+    assert title and {d.id: d.kind for d in dims}["geo"] == "geo"
+    assert {d.id: d.kind for d in dims}["unit"] == "measure"
+    assert [d.id for d in dims if d.kind == "time"] == ["TIME_PERIOD"]
+
+
 async def test_eurostat_data_errors(fake_eurostat, monkeypatch):
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["XX"]})
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["XX"]})
     assert out.startswith("Error: Unknown code 'XX' for geo. Examples: DE, NL")
     monkeypatch.setattr(eurostat, "MAX_CELLS", 10)
-    out = await call("eurostat_data", dataset_id="prc_hpi_q")
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", last_n=50)
     assert out.startswith("Error: query too broad") and "geo(2)" in out
     assert not fake_eurostat.called
-    out = await call("eurostat_describe", dataset_id="nope")
-    assert out == "Error: Unknown dataset 'nope' at eurostat. Use eurostat_search(query, agency)."
-    assert (await call("eurostat_search", query="x", agency="dg foo")).startswith("Error: Unknown agency")
+    out = await call("stats_describe", country="eu", dataset_id="nope")
+    assert out == "Error: Unknown dataset 'nope' at eurostat. Use stats_search('eu', query, agency)."
+    assert (await call("stats_search", country="eu", query="x", agency="dg foo")).startswith("Error: Unknown agency")
 
 
 @pytest.mark.parametrize(
@@ -206,7 +270,7 @@ async def test_eurostat_data_checks_time_and_limit_locally(fake_eurostat, monkey
         raise AssertionError("invalid input must not reach the API")
 
     monkeypatch.setattr(eurostat, "structure", no_request)
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, **args)
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, **args)
     assert out.startswith(f"Error: {error}")
     assert not fake_eurostat.called
 
@@ -219,8 +283,8 @@ def test_eurostat_valid_periods_pass():
 
 async def test_eurostat_data_empty_says_what_the_dataset_covers(fake_eurostat):
     fake_eurostat.respond(200, json={**JSONSTAT, "value": {}, "status": {}})
-    out = await call("eurostat_data", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, since="2030")
-    assert out.splitlines()[-1] == "No values for these filters and period; the dataset covers 2005-Q1–."
+    out = await call("stats_data", country="eu", dataset_id="prc_hpi_q", filters={"geo": ["DE"]}, since="2030")
+    assert out == "Error: No values for these filters and period; the dataset covers 2005-Q1–."
 
 
 async def test_eurostat_describe_shows_whole_labels_that_clipping_would_merge(monkeypatch):
@@ -232,7 +296,7 @@ async def test_eurostat_describe_shows_whole_labels_that_clipping_would_merge(mo
         return st
 
     monkeypatch.setattr(eurostat, "structure", fake_structure)
-    out = await call("eurostat_describe", dataset_id="x")
+    out = await call("stats_describe", country="eu", dataset_id="x")
     assert f"B={long} in percentage of the EU27 average" in out
 
 
@@ -280,16 +344,18 @@ async def test_agri_endpoints(fake_agri):
 
 async def test_agri_data(fake_agri):
     out = await call("agri_data", endpoint="/api/pigmeat/prices", params={"memberstatecodes": ["NL", "DE"]})
-    assert out.splitlines()[:-1] == [
+    assert body(out) == [
         "fixed: currency=EUR; unit=100 KG; weekNumber=40",
         "memberStateCode|price|value",
         "NL|€108.79|108.79",
         "DE|€155.34|155.34",
     ]
-    assert out.splitlines()[-1] == (
-        f"source: {agrifood.BASE}/api/pigmeat/prices?memberStateCodes=NL%2CDE"
-        " · licence: CC BY 4.0, © European Union (DG AGRI agri-food data portal)"
-    )
+    assert block(out)[2:4] == [
+        f"        · {agrifood.BASE}/api/pigmeat/prices?memberStateCodes=NL%2CDE",
+        "        · licence: CC BY 4.0, © European Union (DG AGRI agri-food data portal)",
+    ]
+    assert block(out)[5] == 'query: agri_data("pigmeat/prices", params={"memberStateCodes": "NL,DE"})'
+
     assert fake_agri.calls.last.request.url.params["memberStateCodes"] == "NL,DE"
     assert (await call("agri_data", endpoint="pigmeat/prices", params={"foo": 1})).startswith(
         "Error: Unknown param 'foo' for pigmeat/prices. Valid: memberStateCodes, beginDate"
@@ -459,21 +525,21 @@ def fake_ep():
 
 async def test_ep_meps_filters(fake_ep):
     out = await call("ep_meps", country="nl", group="renew")
-    assert out.splitlines()[:2] == ["id|name|country|group", "2|Bart GROOTHUIS|NL|Renew"]
-    assert out.splitlines()[2].startswith(f"source: {europarl.BASE}/meps/show-current · licence:")
+    assert body(out) == ["id|name|country|group", "2|Bart GROOTHUIS|NL|Renew"]
+    assert block(out)[2] == f"        · {europarl.BASE}/meps/show-current"
     assert "Lara WOLTERS" in await call("ep_meps", name="wolters")
 
 
 async def test_ep_votes(fake_ep):
     out = await call("ep_votes", date="2026-07-08")
-    assert out.splitlines()[:-1] == [
+    assert body(out) == [
         "topic|item|outcome|method|for|against|abstain|vote_id",
         "Water resilience|After § 5|REJECTED|HAND||||",
         "Report on Ukraine|§ 41|ADOPTED|ELECTRONIC_ROLLCALL|517|102|43|",
     ]
-    assert out.splitlines()[-1].startswith(f"source: {europarl.BASE}/meetings/MTG-PL-2026-07-08/decisions")
+    assert block(out)[2] == f"        · {europarl.BASE}/meetings/MTG-PL-2026-07-08/decisions"
     out = await call("ep_votes", date="2026-07-08", mep_id="42")
-    assert out.splitlines()[1:-1] == ["Report on Ukraine|§ 41|ADOPTED|ELECTRONIC_ROLLCALL|517|102|43||against"]
+    assert body(out)[1:] == ["Report on Ukraine|§ 41|ADOPTED|ELECTRONIC_ROLLCALL|517|102|43||against"]
     assert (await call("ep_votes", date="2026-08-01")).startswith("No plenary votes on 2026-08-01")
     assert (await call("ep_votes", date="8 July")).startswith("Error: date must be YYYY-MM-DD")
 
@@ -484,8 +550,8 @@ async def test_ep_query_compacts_documents(fake_ep):
     assert "files: https://data.europarl.europa.eu/distribution/doc/TA_en.pdf" in out
     assert "work_type: document-types/TEXT_ADOPTED" in out
     assert "eurovoc" not in out and "Huisvesting" not in out
-    assert out.splitlines()[-2] == "# 1 of 30; use offset=1 or narrow params"
-    assert out.splitlines()[-1].startswith(f"source: {europarl.BASE}/adopted-texts · licence:")
+    assert body(out)[-1] == "# 1 of 30; use offset=1 or narrow params"
+    assert block(out)[2] == f"        · {europarl.BASE}/adopted-texts"
     sent = fake_ep.calls.last.request.url.params
     assert sent["search-language"] == "en" and sent["format"] == "application/ld+json"
 
@@ -531,7 +597,7 @@ async def test_ep_votes_tells_same_label_budget_lines_apart():
     with respx.mock(assert_all_called=False) as mock:
         mock.get(f"{EP}/meetings/MTG-PL-2026-10-21/decisions").respond(200, json={"data": decisions})
         mock.get(f"{EP}/meetings/MTG-PL-2026-10-21/vote-results").respond(200, json=VOTE_ITEMS)
-        rows = (await call("ep_votes", date="2026-10-21")).splitlines()[1:-1]
+        rows = body(await call("ep_votes", date="2026-10-21"))[1:]
     assert [r.split("|")[1] for r in rows] == ["03 02 02 – Am 437", "03 02 02 – Am 222"]
     assert [r.split("|")[-1] for r in rows] == ["199085", "199086"]
 
@@ -558,7 +624,7 @@ async def test_ep_query_output_has_a_size_budget(fake_ep, monkeypatch):
     fake_ep.respond(200, json={"meta": {"total": 30}, "data": [{"id": f"doc{i}", "label": "x" * 40} for i in range(5)]})
     out = await call("ep_query", endpoint="adopted-texts", limit=5)
     assert out.count("- id: doc") == 1
-    assert out.splitlines()[-2] == "# 1 of 30; use offset=1 or narrow params"
+    assert body(out)[-1] == "# 1 of 30; use offset=1 or narrow params"
 
 
 def test_match_path_prefers_literal_segments():
@@ -839,14 +905,14 @@ async def test_dataeu_use_cases_say_how_old_they_are(fake_portal):
 
 async def test_dataeu_preview(fake_portal):
     out = await call("dataeu_preview", dataset_id="4420-food-prices", file=1)
-    assert out.splitlines() == [
+    assert body(out) == [
         "4420-food-prices file 1: CSV, 2 columns",
         "product|price",
         "bread|2.10",
         "milk|1.05",
         "# showing 2 of 2 rows",
-        "source: https://x/data.csv · licence: CC BY 4.0",
     ]
+    assert block(out)[2:4] == ["        · https://x/data.csv", "        · licence: CC BY 4.0"]
     assert (await call("dataeu_preview", dataset_id="4420-food-prices", file=2)).startswith(
         "Error: 4420-food-prices file 2 is PDF; only CSV/JSON"
     )
@@ -899,3 +965,13 @@ async def test_agrifood_outage_without_a_saved_copy_reaches_the_user():
     with respx.mock(assert_all_called=False) as mock:
         mock.get(f"{agrifood.BASE}/v3/api-docs").respond(500, json={"message": "An internal error occurred"})
         assert (await call("agri_data", endpoint="pigmeat/prices")).startswith("Error: api.tech.ec.europa.eu error 500")
+
+
+async def test_ep_votes_counts_missing_as_empty_not_none():
+    nulls = {"data": [{**DECISIONS["data"][1], "number_of_votes_favor": None, "number_of_votes_against": 0}]}
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{EP}/").respond(200, json=EP_SPEC)
+        mock.get(f"{EP}/meetings/MTG-PL-2026-07-08/decisions").respond(200, json=nulls)
+        mock.get(f"{EP}/meetings/MTG-PL-2026-07-08/vote-results").respond(200, json=VOTE_ITEMS)
+        row = body(await call("ep_votes", date="2026-07-08"))[1]
+    assert "None" not in row and row.endswith("HAND||0||")

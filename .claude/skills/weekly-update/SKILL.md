@@ -49,7 +49,7 @@ uv run python eval/run_eval.py --min-hit3 0.95                 # find_data, tuni
 uv run python eval/run_eval.py --set holdout --min-hit3 0.60   # holdout, never tuned on
 ```
 
-Countries come from `src/europa_mcp/countries/` (today: eu, de, nl, se, fi, ee, lv, no, si, ch).
+Countries come from `src/europa_mcp/countries/` (today: eu, de, nl, se, fi, ee, lv, no, si, ch, is, hr, cy, mk, md, xk).
 Report each one separately. For a country that fails, also run the `test-country` skill steps
 for it (`smoke.py --country <cc>`).
 

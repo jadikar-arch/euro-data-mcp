@@ -2026,6 +2026,180 @@
     "une_rt_q",
     "tps00203"
    ]
+  },
+  {
+   "q": "atvinnuleysi á Íslandi",
+   "ok": [
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/2_arsfjordungstolur/VIN00910.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00001.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00002.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00003.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/3_arstolur/VIN00911.px"
+   ]
+  },
+  {
+   "q": "unemployment rate in Iceland",
+   "ok": [
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/2_arsfjordungstolur/VIN00910.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00001.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00002.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00003.px",
+    "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/3_arstolur/VIN00911.px"
+   ]
+  },
+  {
+   "q": "verðbólga á Íslandi",
+   "ok": [
+    "Efnahagur/visitolur/1_vnv/1_vnv/VIS01000.px",
+    "Efnahagur/visitolur/1_vnv/2_undirvisitolur/VIS01300.px"
+   ]
+  },
+  {
+   "q": "population of Reykjavik",
+   "ok": [
+    "Ibuar/mannfjoldi/2_byggdir/sveitarfelog/MAN02005.px",
+    "Ibuar/mannfjoldi/1_yfirlit/arsfjordungstolur/MAN10001.px"
+   ]
+  },
+  {
+   "q": "stanovnika",
+   "ok": [
+    "Stanovništvo/Procjene stanovništva/SP31_2.px",
+    "Stanovništvo/Procjene stanovništva/SP22_2.px",
+    "Stanovništvo/Procjene stanovništva/SP21_1.px"
+   ]
+  },
+  {
+   "q": "nezaposlenost",
+   "ok": [
+    "Tržište rada/Anketa o radnoj snazi (ARS)/Nezaposlenost/T1_NEZ.px",
+    "Tržište rada/Anketa o radnoj snazi (ARS)/Nezaposlenost/T4_NEZ.px"
+   ]
+  },
+  {
+   "q": "unemployment rate Croatia",
+   "ok": [
+    "Tržište rada/Anketa o radnoj snazi (ARS)/Nezaposlenost/T1_NEZ.px",
+    "Tržište rada/Anketa o radnoj snazi (ARS)/Nezaposlenost/T4_NEZ.px"
+   ]
+  },
+  {
+   "q": "πληθυσμός της Κύπρου",
+   "ok": [
+    "Population/Population/1820010E.px",
+    "Population/Population/1820055E.px",
+    "Population/Population/1820025E.px"
+   ]
+  },
+  {
+   "q": "population of Cyprus",
+   "ok": [
+    "Population/Population/1820010E.px",
+    "Population/Population/1820055E.px",
+    "Population/Population/1820025E.px"
+   ]
+  },
+  {
+   "q": "ποσοστό ανεργίας Κύπρος",
+   "ok": [
+    "Labour Market/Labour Force Survey/0110010E.px",
+    "Labour Market/Labour Force Survey/0110011E.px"
+   ]
+  },
+  {
+   "q": "Cyprus house prices",
+   "ok": [
+    "Price Indices/House Price Index/0430008E.px"
+   ]
+  },
+  {
+   "q": "население на Македонија",
+   "ok": [
+    "Naselenie/ProcenkiNaselenie/ProcenkiPopis2021/Proceni31Dekemvri/31122021_MKD_Za_PX.px",
+    "Naselenie/ProcenkiNaselenie/ProcenkiPopis2021/Proceni31Dekemvri/31122021_Reg_Za_PX.px",
+    "Naselenie/ProcenkiNaselenie/ProcenkiPopis2021/Proceni31Dekemvri/31122021_Ops_Za_PX.px"
+   ]
+  },
+  {
+   "q": "стапка на невработеност",
+   "ok": [
+    "PazarNaTrud/PazarTrudRevizija/StapkiDrugiIndikatori/088_PazTrud_Mk_StapNev_ml.px"
+   ]
+  },
+  {
+   "q": "просечна плата во Македонија",
+   "ok": [
+    "PazarNaTrud/Plati/MesecnaBrutoNeto/125_PazTrud_Mk_bruto_ml.px",
+    "PazarNaTrud/Plati/MesecnaBrutoNeto/175_PazTrud_Mk_neto_ml.px"
+   ]
+  },
+  {
+   "q": "инфлација во Македонија",
+   "ok": [
+    "Ceni/IndeksTrosZivot/TrosociZivot/121_CeniTr_Mk_IndTroZi_ecoicop_ml.px",
+    "Ceni/IndeksTrosZivot/TrosociZivot/250_CeniTr_Mk_Hicp_ml.px"
+   ]
+  },
+  {
+   "q": "North Macedonia GDP",
+   "ok": [
+    "BDP/BDPInvesGodisni/GodisniBDPsporedESS2010/124_NacSmA_Mk_03ProGod_ml.px",
+    "BDP/BDPInvesGodisni/GodisniBDPsporedESS2010/325_NacSmA_Mk_06cM2_ml.px",
+    "BDP/BDPTrimesecni/TrimesecniBDPsporedESS2010/125_NacSmA_Mk_03ProGod_01_ml.px"
+   ]
+  },
+  {
+   "q": "rata șomajului în Moldova",
+   "ok": [
+    "30 Statistica sociala/03 FM/03 MUN/MUN060/MUN160100.px",
+    "30 Statistica sociala/03 FM/03 MUN/MUN060/MUN160100_2025.px"
+   ]
+  },
+  {
+   "q": "Moldova population by district",
+   "ok": [
+    "20 Populatia si procesele demografice/POP010/POPro/POP010400rclreg.px",
+    "20 Populatia si procesele demografice/POP010/POPro/POP010100rcl.px"
+   ]
+  },
+  {
+   "q": "inflația în Moldova prețuri de consum",
+   "ok": [
+    "40 Statistica economica/05 PRE/PRE010/serii lunare/PRE012100.px",
+    "40 Statistica economica/05 PRE/PRE010/serii lunare/PRE012400.px"
+   ]
+  },
+  {
+   "q": "popullsia e Kosovës sipas komunave",
+   "ok": [
+    "Population/Estimate, projection and structure of population/Population estimate/tab03.px",
+    "Census population/1_Demographic_Characteristics/census2024_00.px"
+   ]
+  },
+  {
+   "q": "Kosovo unemployment rate",
+   "ok": [
+    "Labour market/Anketa e Fuqisë Punëtore/Quarterly labour market/tab20.px",
+    "Labour market/Anketa e Fuqisë Punëtore/Annual labour market/tab18.px",
+    "une_rt_a",
+    "une_rt_m",
+    "une_rt_q"
+   ]
+  },
+  {
+   "q": "inflacioni në Kosovë",
+   "ok": [
+    "Prices/Consumer Price Index/Monthly indicators/cpi01.px",
+    "Prices/Consumer Price Index/Monthly indicators/cpi04.px",
+    "prc_hicp_manr"
+   ]
+  },
+  {
+   "q": "average salary in Kosovo",
+   "ok": [
+    "Labour market/Niveli i Pagave/tab01.px",
+    "Labour market/Niveli i Pagave/tab03.px"
+   ]
   }
  ]
 }

@@ -158,7 +158,7 @@ def toc_entries(
             "detail": by_label,
             "period": f"{start}–{end}" if start else "",
             "updated": eurostat.iso_date(r[3]),
-            "call": f'eurostat_describe("{code}")',
+            "call": f'stats_describe("eu", "{code}")',
         }
     return list(out.values())
 
@@ -201,7 +201,7 @@ async def build_dg() -> list[Entry]:
                     "keywords": words_of(r["id"]),
                     "period": r["period"],
                     "updated": r["updated"],
-                    "call": f'eurostat_describe("{r["id"]}", agency="{key}")',
+                    "call": f'stats_describe("eu", "{r["id"]}", agency="{key}")',
                 }
             )
     return out

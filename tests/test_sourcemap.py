@@ -8,6 +8,7 @@ import pytest
 from fastmcp import Client
 
 from europa_mcp import server, sourcemap
+from europa_mcp.common import UserError
 from europa_mcp.countries import eu
 from europa_mcp.countries.eu.mapping import toc_entries
 from europa_mcp.sourcemap import SourceMap, expand
@@ -36,7 +37,7 @@ ENTRIES = {
             "keywords": "Bevölkerungsstand",
             "period": "",
             "updated": "",
-            "call": 'govdata_table("12411-0010")',
+            "call": 'stats_describe("de", "12411-0010")',
         },
         {
             "source": "Destatis",
@@ -46,7 +47,7 @@ ENTRIES = {
             "keywords": "Wohnimmobilien",
             "period": "",
             "updated": "",
-            "call": 'govdata_table("61262-0001")',
+            "call": 'stats_describe("de", "61262-0001")',
         },
     ],
     "Agrifood": [
@@ -74,6 +75,16 @@ def smap(tmp_path, monkeypatch):
     return m
 
 
+@pytest.fixture(autouse=True)
+def no_round_two_requests(monkeypatch):
+    """The pick tests end at the user's choice: round 2 would describe the dataset on the live office."""
+
+    async def offline(refs, idxs):
+        raise UserError("offline")
+
+    monkeypatch.setattr(server.round2, "load", offline)
+
+
 def test_toc_entries_keep_theme_path_and_dedupe():
     rows = {r["id"]: r for r in toc_entries(TOC)}
     assert set(rows) == {"prc_hpi_q", "nrg_pc_202"}
@@ -83,7 +94,7 @@ def test_toc_entries_keep_theme_path_and_dedupe():
     assert (hpi["period"], hpi["updated"], hpi["call"]) == (
         "2005-Q1–2026-Q2",
         "2026-10-01",
-        'eurostat_describe("prc_hpi_q")',
+        'stats_describe("eu", "prc_hpi_q")',
     )
 
 
@@ -146,7 +157,7 @@ async def test_find_data_returns_a_ranked_list_for_the_user_to_choose_from(smap)
     assert lines[0].startswith("Ranked matches for 'house prices' (best first")
     assert lines[1] == "rank|match|source|id|title|period|breakdowns|next call"
     assert lines[2] == (
-        '1|100%|Eurostat|prc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2||eurostat_describe("prc_hpi_q")'
+        '1|100%|Eurostat|prc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2||stats_describe("eu", "prc_hpi_q")'
     )
     assert any(ln.split("|")[2:4] == ["Destatis", "61262-0001"] for ln in lines[3:])
     assert lines[-4].startswith("# sources: Eurostat = EU/EEA country comparisons")
@@ -210,13 +221,13 @@ async def test_user_picks_a_dataset_in_the_app(smap):
     assert "|0%|" not in out  # a fresh ranking, not the saved state
 
 
-async def test_no_picker_when_the_app_cannot_show_one_or_ask_user_is_off(smap):
+async def test_no_picker_when_the_app_cannot_show_one_or_pick_is_off(smap):
     out = await call(query="prices")  # plain client: no elicitation capability
     assert out.startswith("Ranked matches") and server.ASK_USER_NOTE in out
     out, asked = await choose(smap, lambda schema: {"value": options(schema)[0]})
     assert asked  # sanity: this client can show a picker
     async with Client(server.mcp, elicitation_handler=lambda *a: None) as c:
-        r = await c.call_tool("find_data", {"query": "prices", "ask_user": False}, raise_on_error=False)
+        r = await c.call_tool("find_data", {"query": "prices", "pick": False}, raise_on_error=False)
     assert "".join(getattr(b, "text", "") for b in r.content).startswith("Ranked matches")
 
 
@@ -251,7 +262,7 @@ def test_rows_of_retired_builders_are_pruned(tmp_path):
 
     path = tmp_path / "m.db"
     old = SourceMap(path, builders={"ok": ok, "CBS": ok})
-    old.replace("CBS", [{"source": "CBS", "id": "37230ned", "title": "Bevolking", "call": 'cbs_describe("x")'}])
+    old.replace("CBS", [{"source": "CBS", "id": "37230ned", "title": "Bevolking", "call": 'stats_describe("nl", "x")'}])
     old.db.close()
     new = SourceMap(path, builders={"ok": ok})  # the CBS package is gone
     assert new.count("CBS") == 0
@@ -297,9 +308,9 @@ def test_breakdowns_route_by_region_questions(tmp_path):
     assert m.search("population by region")[0]["id"] == "demo_r_pjanaggr3"
 
 
-async def test_eurostat_search_uses_the_map_ranking(smap):
+async def test_stats_search_eu_uses_the_map_ranking(smap):
     async with Client(server.mcp) as c:
-        r = await c.call_tool("eurostat_search", {"query": "house prices"}, raise_on_error=False)
+        r = await c.call_tool("stats_search", {"country": "eu", "query": "house prices"}, raise_on_error=False)
     out = "".join(getattr(b, "text", "") for b in r.content)
     assert out.splitlines()[1].startswith("prc_hpi_q|House price index - quarterly data|2005-Q1–2026-Q2|")
 
@@ -481,9 +492,9 @@ def px_map() -> SourceMap:
     """One table about 'unemployment' in Eurostat, Destatis (Germany) and SCB (Sweden)."""
     m = SourceMap(":memory:", synonyms=server.all_synonyms())
     for builder, source, ident, call in (
-        ("Eurostat", "Eurostat", "une_rt_m", 'eurostat_describe("une_rt_m")'),
-        ("Destatis", "Destatis", "13211-0002", 'govdata_table("13211-0002")'),
-        ("SCB", "SCB", "AKURLBefM", 'scb_describe("AKURLBefM")'),
+        ("Eurostat", "Eurostat", "une_rt_m", 'stats_describe("eu", "une_rt_m")'),
+        ("Destatis", "Destatis", "13211-0002", 'stats_describe("de", "13211-0002")'),
+        ("SCB", "SCB", "AKURLBefM", 'stats_describe("se", "AKURLBefM")'),
     ):
         m.replace(builder, [{**ENTRY, "source": source, "id": ident, "title": "Unemployment rate", "call": call}])
     return m
@@ -523,7 +534,7 @@ async def test_find_data_does_not_wait_for_a_source_that_is_still_being_built(mo
         return []
 
     m.builders["Slow"] = slow  # a builder that has not finished: its table list is still loading
-    out = await call(query="unemployment rate", ask_user=False)
+    out = await call(query="unemployment rate", pick=False)
     assert "Eurostat|une_rt_m" in out.replace("|100%|", "|")  # answered from the sources that are ready
     assert "# Still being built, so not searched yet: Slow" in out
 
@@ -585,3 +596,129 @@ async def test_map_loop_builds_sources_that_have_no_record_yet(tmp_path, monkeyp
     with pytest.raises(asyncio.CancelledError):
         await server._map_loop()
     assert built == ["a", "b"]
+
+
+def test_a_cache_from_before_the_stats_tools_is_dropped_and_a_current_one_kept(tmp_path):
+    path = tmp_path / "sourcemap.db"
+    old = SourceMap(path)
+    old.db.execute(
+        "INSERT INTO entries (source, id, title, path, keywords, period, updated, call, builder, detail) "
+        "VALUES ('Destatis', 'x', 'X', '', '', '', '', 'old_tool(\"x\")', 'Destatis', '')"
+    )
+    old.db.commit()
+    old.db.execute("PRAGMA user_version = 0")
+    old.db.close()
+    fresh = SourceMap(path)
+    assert fresh.count() == 0
+    assert fresh.db.execute("PRAGMA user_version").fetchone()[0] == sourcemap.CALLS_VERSION == 2
+    fresh.db.execute(
+        "INSERT INTO entries (source, id, title, path, keywords, period, updated, call, builder, detail) "
+        "VALUES ('Destatis', 'x', 'X', '', '', '', '', 'stats_describe(\"de\", \"x\")', 'Destatis', '')"
+    )
+    fresh.db.commit()
+    fresh.db.close()
+    assert SourceMap(path).count() == 1
+
+
+# ---- ask first, country, comparison note ------------------------------------------------------------------------
+
+
+def ask_rows(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    return server.ranked_matches("unemployment rate", None, 4, 10)
+
+
+@pytest.mark.parametrize(
+    ("query", "asks", "countries"),
+    [
+        ("Arbeitslosenquote", True, ["DE", "AT", "CH", "LI"]),
+        ("Arbeitslosenquote Bayern", False, []),
+        ("työttömyysaste", False, []),
+        ("arbetslöshet", True, ["SE", "FI"]),
+        ("populația", True, ["RO", "MD"]),
+        ("inflacioni në Kosovë", False, []),
+        ("compare unemployment Norway Sweden", False, []),
+    ],
+)
+def test_ask_first_cases(monkeypatch, query, asks, countries):
+    out = server.ask_first(query, None, ask_rows(monkeypatch))
+    assert bool(out) is asks
+    if asks:
+        assert out[0].startswith("# ask first:") and out[1].startswith("# suggested: ask_user(questions=[")
+        assert all(server.LOCAL_COUNTRY_NAMES[server.language_group(query)][g] in out[1] for g in countries)
+
+
+def test_ask_first_neutral_question_asks_only_when_national_sources_of_several_countries_lead(monkeypatch):
+    rows = ask_rows(monkeypatch)
+    assert server.ask_first("unemployment rate", None, rows) == []  # the EU table leads
+    national = [r for r in rows if r["source"] != "Eurostat"]
+    assert server.ask_first("unemployment rate", None, national)[0].startswith("# ask first:")
+    assert server.ask_first("unemployment rate", None, national[:1]) == []
+
+
+def test_ask_first_german_suggestion_is_written_in_german(monkeypatch):
+    out = server.ask_first("Arbeitslosenquote", None, ask_rows(monkeypatch))
+    assert "Für welches Land?" in out[1] and "Österreich" in out[1] and "EU-Vergleich" in out[1]
+    assert "Welcher Zeitraum?" in out[1] and out[1].endswith('language="de")')
+
+
+def test_country_parameter_orders_like_a_named_country(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    got = server.ranked_matches("unemployment rate", None, 4, 10, country="de")
+    assert got[0]["source"] == "Destatis"
+    assert server.ranked_matches("unemployment rate", None, 4, 10, country="SE")[0]["source"] == "SCB"
+    assert len(got) == 3  # nothing filtered out
+
+
+async def test_country_parameter_validates_and_adds_coverage_note(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    assert (await call(query="unemployment rate", country="zz")).startswith("Error: Unknown country")
+    out = await call(query="unemployment rate", country="AT")
+    assert "# No national source for geo=AT" in out
+    out = await call(query="unemployment rate", country="eu", pick=False)
+    assert out.splitlines()[2].split("|")[2] == "Eurostat"
+
+
+async def test_country_suppresses_asking(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    assert "# ask first:" in await call(query="Arbeitslosenquote")
+    out = await call(query="Arbeitslosenquote", country="at")
+    assert "# ask first:" not in out and "# No country named" not in out
+
+
+def test_comparison_note_when_eu_and_national_rows_mix(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    rows = server.ranked_matches("unemployment rate Germany", None, 4, 10)
+    note = server.comparison_note("unemployment rate Germany", rows)
+    assert note == [
+        "# definitions may differ between Destatis and Eurostat for this topic; "
+        "compare the definition lines before combining."
+    ]
+    assert server.comparison_note("unemployment rate", rows) == []
+    assert server.comparison_note("unemployment rate Germany", [r for r in rows if r["source"] != "Eurostat"]) == []
+
+
+async def test_pick_is_the_old_ask_user(smap):
+    async with Client(server.mcp, elicitation_handler=lambda *a: None) as c:
+        r = await c.call_tool("find_data", {"query": "prices", "pick": False}, raise_on_error=False)
+        props = next(t for t in await c.list_tools() if t.name == "find_data").input_schema["properties"]
+    assert "".join(getattr(b, "text", "") for b in r.content).startswith("Ranked matches")
+    assert "pick" in props and "country" in props and "ask_user" not in props
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["CPI", "export", "imports exports", "election results val", "energy", "inflación", "PIB", "taux de chômage"],
+)
+def test_english_and_foreign_words_do_not_start_a_language_ask(monkeypatch, query):
+    assert server.language_group(query) is None
+    assert server.ask_first(query, None, ask_rows(monkeypatch)) == []
+
+
+@pytest.mark.parametrize(
+    ("query", "lang"),
+    [("Arbeitslosenquote", "de"), ("arbetslöshet", "sv"), ("populația", "ro"), ("populatia", "ro")],
+)
+def test_real_local_words_still_ask(monkeypatch, query, lang):
+    out = server.ask_first(query, None, ask_rows(monkeypatch))
+    assert out and out[1].endswith(f'language="{lang}")')

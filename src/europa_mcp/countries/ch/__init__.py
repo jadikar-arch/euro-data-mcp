@@ -83,10 +83,10 @@ LANGUAGE_WORDS: tuple[str, ...] = (
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

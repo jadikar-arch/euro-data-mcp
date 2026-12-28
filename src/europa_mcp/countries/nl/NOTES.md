@@ -5,7 +5,7 @@
 - Leaf measure titles repeat across groups (80590ned: four "Seizoengecorrigeerd"), so cbs.py prefixes repeated titles with the group path. Without this the rows were unreadable.
 - `Observations`: Measure, Value (float|null), StringValue, ValueAttribute ("None" or a footnote flag), one column per dimension code.
 - Working: `$filter` (eq/and/or, `contains()`), `$select`, `$top`, `$skip`, `$orderby`, `$count=true` (+`$top=0` = count only). Quotes are doubled (`'Regio''s'`); OR groups need parentheses.
-- Paging: 100,000 rows per page, then `@odata.nextLink`. 37230ned has 2.9M rows, so cbs_data estimates the size from code counts and refuses over 100k rows.
+- Paging: 100,000 rows per page, then `@odata.nextLink`. 37230ned has 2.9M rows, so stats_data("nl") estimates the size from code counts and refuses over 100k rows.
 - Periods: `2024JJ00` year, `2026KW01` quarter, `2026MM08` month. Latest = PeriodenCodes `$orderby=Identifier desc&$top=1`.
 - Errors: a bad property gives `{"error":{"message":"Could not find a property named 'Regio'…"}}` (web._message unwraps it); an unknown table gives 404.
 - Search: `$search` is silently ignored; only substring `contains()` works. All titles are Dutch, so English terms need `nl.SYNONYMS`. The full catalogue (6 MB with descriptions, ~2 s) is fetched once, cached 12 h and searched in memory: no local index or background sync.

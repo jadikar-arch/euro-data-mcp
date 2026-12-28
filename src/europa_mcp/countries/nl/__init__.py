@@ -10,7 +10,7 @@ CODE = "nl"
 NAME = "Netherlands"
 HINTS = load_hints(__name__)
 
-# English → Dutch statistics terms (the CBS catalogue is Dutch only). cbs_search ORs them into the
+# English → Dutch statistics terms (the CBS catalogue is Dutch only). stats_search("nl", …) ORs them into the
 # query and find_data applies them in both directions, so English questions find Dutch titles.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": ("bevolking", "inwoners"),

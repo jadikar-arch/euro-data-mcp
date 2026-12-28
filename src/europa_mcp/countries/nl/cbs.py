@@ -1,4 +1,4 @@
-"""CBS (Statistics Netherlands) OData v4 (https://datasets.cbs.nl/odata/v1): search, describe, codes, data, releases.
+"""CBS (Statistics Netherlands) OData v4 (https://datasets.cbs.nl/odata/v1): the `nl` connector of the shared `stats_*` tools, plus releases.
 
 The API has no ranked search (`$search` is ignored), so the whole catalogue (~4,900 tables, Dutch)
 is downloaded once, cached, and searched in memory; the find_data map is built from the same rows.
@@ -13,6 +13,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
+from ... import stats, table
 from ...common import (
     READ_ONLY,
     NotFound,
@@ -20,12 +21,11 @@ from ...common import (
     as_list,
     cell,
     clip,
-    compact_table,
-    fmt_value,
     fold,
     safe,
-    source_line,
 )
+from ...stats import DataQuery, Dimension
+from ...table import DataTable, in_period_range, normalize_period, one_frequency
 from ...web import Memo, fetch_json
 
 BASE = "https://datasets.cbs.nl/odata/v1"
@@ -38,6 +38,7 @@ MAX_EST_ROWS = 100_000  # reject observation queries estimated above this
 MAX_FILTER_VALUES = 200
 FULL_CODELIST_MAX = 5_000  # above this, resolve code titles by filtered lookups
 MAX_MEASURES_SHOWN = 60
+MEASURE_NAMES = ("measures", "measure", "measurecodes", "onderwerpen")
 
 # Common names whose CBS title differs (folded query → search text).
 PLACE_ALIASES = {
@@ -127,10 +128,10 @@ async def resolve(dataset_id: str) -> dict[str, Any]:
     """The catalogue row of a (case-insensitive) table id."""
     key = (dataset_id or "").strip().lower()
     if not key:
-        raise UserError("dataset_id is required. Use cbs_search or find_data to find one.")
+        raise UserError("dataset_id is required. Use stats_search('nl', query) or find_data to find one.")
     row = next((r for r in await catalog() if r["id"].lower() == key), None)
     if row is None:
-        raise UserError(f"Unknown CBS table '{dataset_id}'. Use cbs_search or find_data to find one.")
+        raise UserError(f"Unknown CBS table '{dataset_id}'. Use stats_search('nl', query) or find_data to find one.")
     return row
 
 
@@ -308,10 +309,8 @@ def rank(rows: list[dict[str, Any]], groups: list[list[str]]) -> list[dict[str, 
     return [t[-1] for t in scored]
 
 
-@safe
-async def cbs_search(query: str, include_discontinued: bool = False, limit: int = 10) -> str:
-    """Find CBS tables by topic. Start here for any Dutch statistics question.
-    query: Dutch topic keywords (e.g. 'bevolking regio'); leave out places and years, they are codes."""
+async def run_search(query: str, include_discontinued: bool, limit: int) -> str:
+    """CBS tables by topic; query: Dutch topic keywords (e.g. 'bevolking regio'), without places and years."""
     limit = max(1, min(limit, 50))
     groups = query_groups(query)
     if not groups:
@@ -331,10 +330,8 @@ async def cbs_search(query: str, include_discontinued: bool = False, limit: int 
 # ---- describe / codes / data / releases ---------------------------------------------------
 
 
-@safe
-async def cbs_describe(dataset_id: str) -> str:
-    """Show a table's measures and dimensions (with code counts) before querying it.
-    Use the measure codes and dimension ids with cbs_codes / cbs_data."""
+async def run_describe(dataset_id: str) -> str:
+    """A table's measures and dimensions (with code counts); use them with stats_codes / stats_data."""
     ds = await resolve(dataset_id)
     dims, meas = await asyncio.gather(dimensions(ds), measure_codes(ds))
     counts = await asyncio.gather(*(code_count(ds, d) for d in dims))
@@ -356,17 +353,16 @@ async def cbs_describe(dataset_id: str) -> str:
     out.append(f"measures (code|title|unit), {len(meas)} total:")
     out += [f"{m['code']}|{cell(m['title'])}|{m['unit']}" for m in meas[:MAX_MEASURES_SHOWN]]
     if len(meas) > MAX_MEASURES_SHOWN:
-        out.append(f"# {len(meas) - MAX_MEASURES_SHOWN} more: cbs_codes(id, 'Measures', query)")
+        out.append(f"# {len(meas) - MAX_MEASURES_SHOWN} more: stats_codes('nl', id, 'Measures', query)")
     return "\n".join(out)
 
 
-@safe
-async def cbs_codes(dataset_id: str, dimension: str, query: str | None = None, limit: int = 50) -> str:
+async def run_codes(dataset_id: str, dimension: str, query: str | None, limit: int) -> str:
     """Look up codes of a dimension (or 'Measures') by title, e.g. 'Amsterdam' → GM0363.
     Time dimensions are listed newest first; query 'JJ' = years, 'KW' = quarters, 'MM' = months."""
     limit = max(1, min(limit, 500))
     ds = await resolve(dataset_id)
-    if dimension.lower() in ("measures", "measure", "measurecodes", "onderwerpen"):
+    if dimension.lower() in MEASURE_NAMES:
         items = [{**m, "extra": m["unit"]} for m in await measure_codes(ds)]
         header = "code|title|unit"
     else:
@@ -395,26 +391,31 @@ async def cbs_codes(dataset_id: str, dimension: str, query: str | None = None, l
     return "\n".join(lines)
 
 
-@safe
-async def cbs_data(
+async def run_data(
     dataset_id: str,
-    measures: list[str] | None = None,
-    filters: dict[str, list[str]] | None = None,
-    latest: bool = False,
-    limit: int = 500,
-) -> str:
-    """Fetch values. filters = {dimension_id: [codes]}, e.g. {'RegioS': ['GM0363']}.
-    latest=true keeps only the newest period with data (unless the time dimension is filtered).
-    Large tables need filters; constant columns are shown once under 'fixed'."""
+    filters: dict[str, list[str]] | None,
+    last_n: int | None,
+    since: str | None,
+    until: str | None,
+    limit: int,
+) -> DataTable:
+    """Values with titles; filters = {dimension_id: [codes]} and 'Measures': [measure codes]."""
     limit = max(1, min(limit, 5000))
+    if last_n is not None and int(last_n) < 1:
+        raise UserError(f"last_n must be at least 1 (got {last_n}).")
     ds = await resolve(dataset_id)
     dims = await dimensions(ds)
     all_meas = await measure_codes(ds)
+    time_dim = next((d for d in dims if d["kind"] == "Time"), None)
 
     flt: dict[str, list[str]] = {}
+    measures: list[str] = []
     for name, vals in (filters or {}).items():
-        dim = pick_dim(dims, name)
         vals = list(dict.fromkeys(as_list(vals)))
+        if name.lower() in MEASURE_NAMES:
+            measures = vals
+            continue
+        dim = pick_dim(dims, name)
         if len(vals) > MAX_FILTER_VALUES:
             raise UserError(f"Too many codes for {dim['id']} ({len(vals)}); max {MAX_FILTER_VALUES}.")
         if vals:
@@ -422,15 +423,42 @@ async def cbs_data(
 
     meas_by_lc = {m["code"].lower(): m for m in all_meas}
     sel_meas: list[str] = []
-    for m in as_list(measures):
+    for m in measures:
         hit = meas_by_lc.get(m.lower())
         if hit is None:
             sample = ", ".join(x["code"] for x in all_meas[:8])
-            raise UserError(f"Unknown measure '{m}'. Examples: {sample}. Use cbs_codes(id, 'Measures', query).")
+            raise UserError(
+                f"Unknown measure '{m}'. Examples: {sample}. Use stats_codes('nl', dataset_id, 'Measures', query)."
+            )
         sel_meas.append(hit["code"])
 
-    time_dim = next((d for d in dims if d["kind"] == "Time"), None)
-    want_latest = latest and time_dim is not None and time_dim["id"] not in flt
+    tid = time_dim["id"] if time_dim else ""
+    if last_n is not None and tid in flt:
+        raise UserError(f"Use either last_n or a filter on {tid}, not both.")
+    time_codes = await all_codes(ds, time_dim) if time_dim else []
+    # A table may mix years (JJ), quarters (KW) and months (MM): last_n and the default count ONE frequency.
+    by_period = {normalize_period(c["code"]): c["code"] for c in time_codes}
+    same_freq, freq_name = one_frequency(list(by_period))
+    same_codes = [by_period[p] for p in same_freq]  # newest first
+    if since or until:
+        if last_n is not None:
+            raise UserError("Use either last_n or since/until, not both.")
+        if tid in flt:
+            raise UserError(f"Use either since/until or a filter on {tid}, not both.")
+        if time_dim is None:
+            raise UserError("This table has no time dimension; since/until do not apply.")
+        in_range = [c["code"] for c in time_codes if in_period_range(normalize_period(c["code"]), since, until)]
+        if not in_range:
+            raise UserError(f"No periods of {tid} between {since or 'the start'} and {until or 'the end'}.")
+        if len(in_range) > MAX_FILTER_VALUES:
+            raise UserError(
+                f"{len(in_range)} periods of {tid} match since/until; max {MAX_FILTER_VALUES}. "
+                "Narrow since/until or use last_n."
+            )
+        flt[tid] = in_range
+    default_period = time_dim is not None and last_n is None and not (since or until) and tid not in flt
+    want_latest = time_dim is not None and (last_n is not None or default_period)
+    n_latest = int(last_n) if last_n is not None else 1
 
     # Estimate the result size from code counts and reject over-broad queries before downloading.
     est = float(ds["obs"] or 0)
@@ -440,13 +468,13 @@ async def cbs_data(
     for dim_id, vals in flt.items():
         est *= min(1.0, len(vals) / max(1, counts.get(dim_id, 1)))
     if want_latest and time_dim:
-        est /= max(1, counts.get(time_dim["id"], 1))
+        est *= min(1.0, n_latest / max(1, counts.get(time_dim["id"], 1)))
     if est > MAX_EST_ROWS:
         open_dims = [d["id"] for d in dims if d["id"] not in flt and not (want_latest and d is time_dim)]
         raise UserError(
             f"query too broad (~{int(est):,} rows). Add filters on: "
             f"{', '.join(open_dims + ([] if sel_meas else ['measures']))}. "
-            "Find codes with cbs_codes; use latest=true for the newest period."
+            "Find codes with stats_codes('nl', …); use last_n=1 for the newest period."
         )
 
     clauses = [eq_any(dim_id, vals) for dim_id, vals in flt.items()]
@@ -454,19 +482,21 @@ async def cbs_data(
         clauses.append(eq_any("Measure", sel_meas))
 
     if want_latest and time_dim:
+        probe_clauses = [*clauses, "ValueAttribute eq 'None'"]
+        if same_codes and len(same_codes) <= MAX_FILTER_VALUES * 5:
+            probe_clauses.append(eq_any(time_dim["id"], same_codes[:MAX_FILTER_VALUES]))  # one frequency only
         probe, _ = await ds_rows(
             ds,
             "Observations",
-            {
-                "$filter": " and ".join([*clauses, "ValueAttribute eq 'None'"]),
-                "$orderby": f"{time_dim['id']} desc",
-                "$select": time_dim["id"],
-            },
+            {"$filter": " and ".join(probe_clauses), "$orderby": f"{time_dim['id']} desc", "$select": time_dim["id"]},
             limit=1,
         )
         if not probe:
-            return "No data for these filters."
-        flt[time_dim["id"]] = [probe[0][time_dim["id"]]]
+            raise UserError("No data for these filters.")
+        newest = probe[0][time_dim["id"]]
+        # the n newest periods of that frequency, counting down from the newest one that has data
+        periods = [c for c in same_codes if c <= newest] if newest in same_codes or not same_codes else same_codes
+        flt[time_dim["id"]] = periods[:n_latest] or [newest]
         clauses.append(eq_any(time_dim["id"], flt[time_dim["id"]]))
 
     params: dict[str, Any] = {
@@ -478,40 +508,121 @@ async def cbs_data(
     if time_dim:
         params["$orderby"] = f"{time_dim['id']} desc"  # truncation keeps the newest periods
     rows, total = await ds_rows(ds, "Observations", params, limit=limit)
+    if not rows:
+        raise UserError("No values for these filters.")
 
-    used = {d["id"]: {r[d["id"]] for r in rows if r.get(d["id"])} for d in dims}
-    titles = dict(zip(used, await asyncio.gather(*(code_titles(ds, d, used[d["id"]]) for d in dims)), strict=True))
+    others = [d for d in dims if d is not time_dim]
+    used = {d["id"]: {r[d["id"]] for r in rows if r.get(d["id"])} for d in others}
+    titles = dict(zip(used, await asyncio.gather(*(code_titles(ds, d, used[d["id"]]) for d in others)), strict=True))
     meas_info = {m["code"]: m for m in all_meas}
-
-    cols = [d["title"] for d in dims] + ["measure", "unit", "value"]
-    table: list[list[str]] = []
-    empty: dict[str, int] = {}
+    status = {c["code"]: c["status"] for c in time_codes}
+    geo_ids = [d["id"] for d in others if KINDS.get(d["kind"]) == "geo"]
+    levels = {g: table.geo_levels([(c.strip(), titles[g].get(c, c)) for c in used[g]]) for g in geo_ids}
+    units = {meas_info.get(r["Measure"], {}).get("unit", "") for r in rows}
+    mixed_units = len(units) > 1
+    legend = {"p": "provisional (CBS status of the period: Voorlopig)"}
+    out_rows = []
     for r in rows:
         v = r.get("Value")
-        if v is None:
-            v = r.get("StringValue")
-        if v is None or v == "":
-            attr = r.get("ValueAttribute") or "empty"
-            empty[attr] = empty.get(attr, 0) + 1
-            continue
+        if v is None and r.get("StringValue") not in (None, ""):
+            v, text = table.plain_number(r["StringValue"])
+        else:
+            text = ""
+        flag = text
+        if v is None and not flag:
+            attr = (r.get("ValueAttribute") or "empty").lower()
+            flag = attr
+            legend[attr] = f"no value, CBS value attribute '{r.get('ValueAttribute') or 'empty'}'"
+        if v is not None and status.get(r.get(tid, ""), "") not in ("", "Definitief"):
+            flag = "p"
         m = meas_info.get(r["Measure"], {"title": r["Measure"], "unit": ""})
-        table.append(
-            [titles[d["id"]].get(r.get(d["id"]), r.get(d["id"]) or "") for d in dims]
-            + [m["title"], m["unit"], fmt_value(v)]
-        )
+        codes = {d["id"]: (r.get(d["id"]) or "").strip() for d in others}
+        labels = {
+            d["id"]: titles[d["id"]].get(r.get(d["id"]), r.get(d["id"]) or "")
+            if d["id"] in geo_ids
+            else table.total_label(codes[d["id"]], titles[d["id"]].get(r.get(d["id"]), r.get(d["id"]) or ""))
+            for d in others
+        }
+        codes["Measures"] = r["Measure"]
+        labels["Measures"] = f"{m['title']} ({m['unit']})" if mixed_units and m["unit"] else m["title"]
+        if time_dim:
+            codes["period"] = normalize_period(r.get(tid, ""))
+        row = {"codes": codes, "labels": labels, "value": v, "flag": flag}
+        if geo_ids:
+            row["levels"] = {g: levels[g].get(codes[g], "other") for g in geo_ids}
+        out_rows.append(row)
+    all_dims = [d["id"] for d in others] + ["Measures"] + (["period"] if time_dim else [])
+    fixed, varying = [], []
+    for d in all_dims:
+        distinct = {x["codes"].get(d) for x in out_rows}
+        if d != "period" and len(distinct) == 1:
+            first = out_rows[0]
+            fixed.append((d, first["codes"][d], first["labels"][d]))
+        else:
+            varying.append(d)
+    out_rows, _ = table.order_rows(out_rows, varying, limit)
+    periods_seen = sorted({x["codes"]["period"] for x in out_rows if "period" in x["codes"]})
+    kinds = {table.frequency_of(p) for p in periods_seen}
+    frequency = freq_name if want_latest else (kinds.pop() if len(kinds) == 1 else "mixed: " + ", ".join(sorted(kinds)))
+    if not time_dim:
+        frequency = ""
+    used_units = sorted(u for u in units if u)
+    unit = (
+        used_units[0] if len(used_units) == 1 else "varies by measure; see column Measures_label" if used_units else ""
+    )
+    scale = table.scale_of(unit) if len(used_units) == 1 else ""
+    return DataTable(
+        office="CBS",
+        owner="Centraal Bureau voor de Statistiek, Statistics Netherlands",
+        dataset_id=ds["id"],
+        title=ds["title"],
+        updated=(ds.get("modified") or "")[:10],
+        definition=clip(ds.get("body") or "", 300),
+        unit=unit,
+        scale=scale,
+        frequency=frequency,
+        fixed=fixed,
+        dims=varying,
+        rows=out_rows,
+        total_rows=total if total is not None else len(rows),
+        flag_legend=legend,
+        page_url=PAGE.format(ds["id"]),
+        licence=LICENCE,
+        notes=[table.LATEST_NOTE] if default_period else [],
+    )
 
-    out = [f"{ds['id']}: {ds['title']}"]
-    if not table:
-        out.append("No values for these filters." + (f" Empty cells: {empty}" if empty else ""))
-        return "\n".join(out)
-    out += compact_table(cols, table)  # columns constant across rows are printed once
-    total = total if total is not None else len(rows)
-    if total > len(rows):
-        out.append(f"# truncated: {len(rows)} of {total} rows; narrow filters or raise limit")
-    if empty:
-        out.append(f"# omitted empty cells: {empty}")
-    out.append(source_line(PAGE.format(ds["id"]), LICENCE))
-    return "\n".join(out)
+
+class CbsConnector:
+    """CBS OData v4 behind the shared `stats_*` tools (country "nl")."""
+
+    country = "nl"
+    office = "CBS (Statistics Netherlands)"
+    owner = "Centraal Bureau voor de Statistiek (CBS)"
+
+    async def search(self, query: str, include_discontinued: bool, limit: int, agency: str | None) -> str:
+        return await run_search(query, include_discontinued, limit)
+
+    async def describe(self, dataset_id: str, agency: str | None) -> str:
+        return await run_describe(dataset_id)
+
+    async def codes(self, dataset_id: str, dimension: str, query: str | None, limit: int, agency: str | None) -> str:
+        return await run_codes(dataset_id, dimension, query, limit)
+
+    async def dimensions(self, dataset_id: str, agency: str | None) -> tuple[str, list[Dimension]]:
+        ds = await resolve(dataset_id)
+        out = []
+        for d in await dimensions(ds):
+            codes = [(c["code"], c["title"]) for c in await all_codes(ds, d)] if d["codes"] else []
+            out.append(Dimension(d["id"], d["title"], codes, KINDS.get(d["kind"], "other"), None))
+        meas = [(m["code"], m["title"]) for m in await measure_codes(ds)]
+        out.append(Dimension("Measures", "Measures", meas, "measure", None))
+        return ds["title"], out
+
+    async def data(self, q: DataQuery) -> DataTable:
+        return await run_data(q.dataset_id, q.filters, q.last_n, q.since, q.until, q.limit)
+
+
+KINDS = {"Time": "time", "Geo": "geo"}
 
 
 @safe
@@ -543,5 +654,5 @@ async def cbs_releases(days: int = 14, limit: int = 30) -> str:
 
 
 def register(mcp: FastMCP) -> None:
-    for fn in (cbs_search, cbs_describe, cbs_codes, cbs_data, cbs_releases):
-        mcp.tool(annotations=READ_ONLY, output_schema=None)(fn)
+    stats.add(CbsConnector())
+    mcp.tool(annotations=READ_ONLY, output_schema=None)(cbs_releases)

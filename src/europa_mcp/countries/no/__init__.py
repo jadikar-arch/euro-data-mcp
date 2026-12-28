@@ -11,7 +11,7 @@ NAME = "Norway"
 HINTS = load_hints(__name__)
 
 # English → Norwegian (bokmål) statistics terms. The tables have English titles, so these let Norwegian questions
-# find them (find_data and ssb_search apply them in both directions). Single words only; no words that are also
+# find them (find_data and stats_search apply them in both directions). Single words only; no words that are also
 # English ('import', 'transport'), or English questions would be read as Norwegian.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": (
@@ -200,10 +200,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 
 def register(mcp: FastMCP) -> None:
-    from ... import pxweb
+    from ... import pxweb, stats
     from .source import SRC
 
-    pxweb.register(mcp, SRC)
+    stats.add(pxweb.PxConnector(SRC, CODE))
 
 
 def map_builders():

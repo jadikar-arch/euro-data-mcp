@@ -21,7 +21,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "migration": ("wanderungen", "zuzüge", "fortzüge"),
     "foreigners": ("ausländer",),
     "households": ("haushalte",),
-    "unemployment": ("arbeitslosigkeit", "arbeitslose"),
+    "unemployment": ("arbeitslosigkeit", "arbeitslose", "arbeitslosenquote"),
     "unemployed": ("arbeitslose",),
     "employment": ("erwerbstätige", "beschäftigte"),
     "employees": ("beschäftigte", "arbeitnehmer"),

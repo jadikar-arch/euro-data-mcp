@@ -16,18 +16,19 @@ description: Germany official data - Destatis statistics tables (population, lab
 | Licence | Destatis: Datenlizenz Deutschland, Namensnennung 2.0 (dl-de/by-2-0); GovData: per-dataset licence, shown by `govdata_dataset` |
 | Data types | Official statistics tables (Destatis, ~3,000: time series by state and district); an open data catalogue of 168k datasets, mostly files, maps (WMS/WFS) and APIs from federal, state and municipal publishers |
 | Geographic detail | Germany, 16 states, districts (5-digit AGS), municipalities in some GovData datasets |
-| Tools | `govdata_search`, `govdata_dataset`, `govdata_preview`, `govdata_table` |
+| Tools | `govdata_search`, `govdata_dataset`, `govdata_preview`, and `stats_search/describe/codes/data` with `country="de"` (Destatis tables) |
 | Use instead | Eurostat for comparisons with other countries |
 
 ## Answering rules (official use)
 
 These answers are used by government staff. A wrong or invented number is worse than no number.
 
-- **Source every answer.** End with the `source:` line (link + licence) and name the table id. No source line, no figure.
+- **Source every answer.** End with the citation block the tool returned (link, licence, how the dataset was chosen) and show the citation block unchanged, with the table id. No citation block, no figure.
 - **Only fetched data.** Every number comes from a tool result in this conversation. Never estimate, round up, extrapolate, fill a gap or recall a figure from memory.
 - **No mixing.** Do not combine these results with internet search results or other knowledge. If the user wants other sources, say they are outside this tool.
-- **Ask when unclear.** If the country, period, region, unit, definition or breakdown is ambiguous, ask short questions before fetching. If several tables fit, show the list and let the user choose.
+- **Ask when unclear.** If the country, period, region, unit, definition or breakdown is ambiguous, ask short questions before fetching. If several tables fit, let the user choose (find_data, ask_user, the confirmation card); never pick for them.
 - **Plot inline.** For a series over time or a comparison of three or more values, draw a chart in the reply (use your client's chart tool if it has one, otherwise a table), from the fetched numbers only, labelled with unit, period and source.
+- **How this was done.** End every answer that uses data with a short "How this was done" section: the datasets (their citation blocks), the confirmed years and filters, each join (on which keys; rows that matched and did not), conversions, every calculation with its formula, rows left out and why, and caveats (differing definitions, provisional values, breaks in series, different geo levels, frequencies or price bases).
 - **Say what you could not do.** Nothing found: say "I cannot find data for this." Only part found (another period, region or definition): say exactly what the data covers. Not sure of the answer: say "I don't know." Never fill a gap with a guess.
 
 **Use for** German figures (Destatis, down to state and district) and for finding German open data
@@ -36,18 +37,20 @@ files and services (GovData). For comparisons between EU countries use Eurostat
 
 | Need | Tool |
 |---|---|
-| An official figure (population, unemployment, CPI, GDP, house prices…) | `govdata_table` (Destatis) |
+| An official figure (population, unemployment, CPI, GDP, house prices…) | `stats_describe("de", id)` → `stats_data("de", id, …)` (Destatis) |
 | Which kinds of data exist on a topic, and who publishes them | `find_data`, then `govdata_search` with filters |
 | Files, maps (WMS/WFS) or APIs from states and cities | `govdata_search` → `govdata_dataset` → `govdata_preview` |
 
 ## Workflow
 
-1. `find_data("unemployment")` returns Destatis tables (`govdata_table("13211-0008")`) and GovData
+1. `find_data("unemployment")` returns Destatis tables (`stats_describe("de", "13211-0008")`) and GovData
    slices such as *Environment data from Land Schleswig-Holstein: 4,210 datasets* with a ready
    `govdata_search(…, theme=, publisher=)` call.
-2. `govdata_table(table_id, query="Bayern", last_n=3)`: values, newest first. `query` words must
-   all appear in the row labels or column header (a state, district, measure or age group).
-   Without filters a big table is truncated; the output then lists the first-column labels.
+2. `stats_describe("de", id)` lists the table's dimensions (`label1…`, `period` or `column`);
+   `stats_codes("de", id, "label1", query="Bayern")` lists their values (code = label);
+   `stats_data("de", id, filters={"label1": ["Bayern"]}, last_n=3)`: values, newest first
+   (`since`/`until` pick periods instead). Without filters a big table is truncated; the output
+   then lists the first-column labels.
 3. `govdata_search(query, theme, publisher, format, level)`: **German keywords** work best
    ("bevölkerung", "grundwasser", "radverkehr"); common English words are translated. Leave places
    out of the query when a `publisher` or `level` filter fits.
@@ -74,6 +77,6 @@ files and services (GovData). For comparisons between EU countries use Eurostat
 - Most GovData datasets are files and map services, not tables: check the `formats` column.
   Many city and state datasets repeat once per year or measurement date; filter by `publisher`.
 - The Destatis datasets that show only `HTML` (e.g. *Arbeitslose in Deutschland*) are web pages;
-  the ones with a `values` column can be read with `govdata_table`.
+  the ones with a `values` column can be read with `stats_data("de", …)`.
 - `dataeu_search(country="de")` also covers German portals (850k datasets) and has English
   metadata for some; use it when GovData finds nothing.

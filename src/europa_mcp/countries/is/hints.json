@@ -1,0 +1,37 @@
+{
+  "_comment": "Hand-written metadata for Iceland. English→Icelandic terms live in is.SYNONYMS; `headline` marks the most-asked tables.",
+  "sources": {
+    "Hagstofa": "Iceland only; ~1,880 tables (~340 'older material' hidden) in 5 databases: population, economy, labour, prices, society, environment; municipality detail; English titles, Icelandic place and code labels"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "Hagstofa": {
+      "Ibuar/mannfjoldi/1_yfirlit/yfirlit_mannfjolda/MAN00000.px": "population inhabitants key figures total births deaths annual history",
+      "Ibuar/mannfjoldi/1_yfirlit/yfirlit_mannfjolda/MAN00101.px": "population inhabitants age sex gender annual",
+      "Ibuar/mannfjoldi/2_byggdir/sveitarfelog/MAN02005.px": "population municipality city town age sex Reykjavik Kopavogur Hafnarfjordur",
+      "Ibuar/mannfjoldi/1_yfirlit/arsfjordungstolur/MAN10001.px": "population municipality citizenship quarterly foreign citizens",
+      "Ibuar/Faeddirdanir/faeddir/faedingar/MAN05100.px": "births live births sex annual",
+      "Ibuar/Faeddirdanir/danir/danir/MAN05210.px": "deaths mortality death rate sex age",
+      "Ibuar/Faeddirdanir/danir/danir/MAN05401.px": "life expectancy survivors",
+      "Ibuar/buferlaflutningar/buferlaflmillilanda/MAN01400.px": "migration immigration emigration external international citizenship net migration",
+      "Ibuar/mannfjoldi/3_bakgrunnur/Uppruni/MAN43005.px": "immigrants foreign born municipality",
+      "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/1_manadartolur/VIN00001.px": "unemployment rate employment labour force survey monthly unemployed",
+      "Samfelag/vinnumarkadur/vinnumarkadsrannsokn/2_arsfjordungstolur/VIN00910.px": "unemployment rate activity rate employment rate quarterly",
+      "Efnahagur/visitolur/1_vnv/1_vnv/VIS01000.px": "consumer price index cpi inflation prices monthly",
+      "Efnahagur/visitolur/1_vnv/2_undirvisitolur/VIS01300.px": "inflation cpi breakdown subindices food housing monthly changes",
+      "Efnahagur/visitolur/2_samraemdvnv/samraemdvnv/VIS02506.px": "harmonised consumer prices hicp inflation eurostat",
+      "Efnahagur/visitolur/1_vnv/3_greiningarvisitolur/VIS01106.px": "house prices residential property market price index housing",
+      "Efnahagur/thjodhagsreikningar/landsframl/1_landsframleidsla/THJ01102.px": "gdp gross domestic product national income economy annual",
+      "Efnahagur/thjodhagsreikningar/landsframl/1_landsframleidsla/THJ01103.px": "gdp constant prices real growth economy",
+      "Samfelag/launogtekjur/2_lvt/1_manadartolur/LAU04000.px": "wage index wages salaries monthly",
+      "Samfelag/launogtekjur/1_laun/1_laun/VIN02001.px": "earnings wages salaries occupation sex full-time annual",
+      "Atvinnuvegir/ferdathjonusta/gisting/3_allartegundirgististada/SAM01601.px": "tourism overnight stays arrivals accommodation guests monthly",
+      "Atvinnuvegir/ferdathjonusta/farthegar/1_farthegar/SAM02001.px": "tourism tourists passengers Keflavik airport foreign visitors citizenship monthly",
+      "Efnahagur/utanrikisverslun/1_voruvidskipti/01_voruskipti/UTA06002.px": "exports imports trade balance goods",
+      "Umhverfi/2_losunlofttegunda/1_losunlofttegunda_nir/UMH31107.px": "greenhouse gas emissions co2 climate",
+      "Umhverfi/5_samgongur/3_okutaekiogvegir/1_okutaeki/SAM03105.px": "cars vehicles registered motor vehicles"
+    }
+  }
+}

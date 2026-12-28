@@ -1,0 +1,33 @@
+{
+  "_comment": "Hand-written metadata for Kosovo sources, used to build the find_data map. English→Albanian/Serbian terms live in xk.SYNONYMS; `headline` marks the most-asked tables (see eu/hints.json).",
+  "sources": {
+    "ASK": "Kosovo only; ~1,500 tables from the ASKdata PxWeb database (population estimates by municipality, CPI/HICP, labour force survey, wages, GDP, births, deaths, tourism, trade); English titles, a few Albanian; variable names and many labels Albanian"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "ASK": {
+      "Population/Estimate, projection and structure of population/Population estimate/tab03.px": "population inhabitants people total estimate municipality prishtina natural increase migration annual",
+      "Population/Estimate, projection and structure of population/Population estimate/tab02.px": "population migration balance of migration annual",
+      "Prices/Consumer Price Index/Monthly indicators/cpi01.px": "inflation consumer prices cpi hicp price index monthly annual change",
+      "Prices/Consumer Price Index/Annual indicators/T4CPI.px": "inflation consumer prices cpi hicp average annual coicop",
+      "Labour market/Anketa e Fuqisë Punëtore/Quarterly labour market/tab20.px": "unemployment rate unemployed labour force survey quarterly sex",
+      "Labour market/Anketa e Fuqisë Punëtore/Annual labour market/tab18.px": "unemployment rate unemployed labour force survey annual",
+      "Labour market/Niveli i Pagave/tab01.px": "wages salaries average gross net salary earnings pay euro annual",
+      "Labour market/Niveli i Pagave/tab03.px": "wages salaries average salary economic activity sector",
+      "National and government accounts/National accounts/Annual national accounts/gdp09.px": "gdp gross domestic product economic activity current prices annual",
+      "Tourism and hotels/Treguesit mujorë/tab01.px": "tourism visitors nights of stay region hotels monthly",
+      "Tourism and hotels/Treguesit mujorë/tab02.px": "tourism visitors nights of stay country of origin foreign monthly",
+      "External trade/Yearly indicators/tab08.px": "external trade exports imports turnover goods annual",
+      "Population/Births and deaths/Births/Annual indicators/01birthtotal_Kosove.px": "births live births born alive gender years annual",
+      "Population/Births and deaths/Births/Annual indicators/a1_7lindjet 1.7.px": "births live births month sex monthly",
+      "Population/Births and deaths/Mortality/Annual indicators/01deathtotal_Kosove.px": "deaths mortality gender years annual",
+      "Population/Births and deaths/Mortality/Annual indicators/death11_01.px": "deaths municipality months monthly",
+      "Census population/1_Demographic_Characteristics/census2024_00.px": "census 2024 2011 population sex age municipality",
+      "Census population/1_Demographic_Characteristics/census2024_05.px": "census 2024 population ethnicity sex municipality",
+      "National and government accounts/National accounts/Quarterly national accounts/BPV_CurrentT05_AL.px": "gdp gross domestic product quarterly expenditure current prices",
+      "External trade/Monthly indicators/06_exp_country.px": "exports partner country monthly trade"
+    }
+  }
+}

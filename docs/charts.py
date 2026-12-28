@@ -73,7 +73,8 @@ def layout(fig: go.Figure, title: str, subtitle: str, source: str, height: int =
 async def unemployment(client: Client) -> None:
     rows, source = await ask(
         client,
-        "eurostat_data",
+        "stats_data",
+        country="eu",
         dataset_id="une_rt_m",
         filters={"geo": ["NO", "CH", "SI", "EU27_2020"], "s_adj": ["SA"], "age": ["TOTAL"], "sex": ["T"],
                  "unit": ["PC_ACT"]},
@@ -100,7 +101,7 @@ async def unemployment(client: Client) -> None:
     layout(
         fig,
         "Unemployment rate, last 36 months",
-        "% of the labour force, seasonally adjusted · eurostat_data('une_rt_m')",
+        "% of the labour force, seasonally adjusted · stats_data('eu', 'une_rt_m')",
         credit(source, "Eurostat, table une_rt_m"),
     )
     months = sorted(m for pts in series.values() for m, _ in pts)
@@ -111,13 +112,14 @@ async def unemployment(client: Client) -> None:
 
 async def cities(client: Client) -> None:
     calls = [
-        ("Norway", "ssb_data", {"table_id": "07459", "filters": {"Region": ["0301", "4601", "5001"]}}),
-        ("Slovenia", "sistat_data", {"table_id": "05C4003S", "filters": {"MUNICIPALITIES": ["061", "070"], "AGE": ["999"]}}),
+        ("Norway", "stats_data", {"country": "no", "dataset_id": "07459", "filters": {"Region": ["0301", "4601", "5001"]}}),
+        ("Slovenia", "stats_data", {"country": "si", "dataset_id": "05C4003S", "filters": {"MUNICIPALITIES": ["061", "070"], "AGE": ["999"]}}),
         (
             "Switzerland",
-            "bfs_data",
+            "stats_data",
             {
-                "table_id": "0102010000_101",
+                "country": "ch",
+                "dataset_id": "0102010000_101",
                 "filters": {
                     "Kanton (-) / Bezirk (>>) / Gemeinde (......)": ["0261", "6621", "2701", "5586", "0351"],
                     "Bevölkerungstyp": ["1"],
@@ -150,7 +152,7 @@ async def cities(client: Client) -> None:
     layout(
         fig,
         "Largest cities by population, from each national office",
-        "Norway 1 Jan 2026 (ssb_data) · Slovenia 2nd half 2026 (sistat_data) · Switzerland end 2025 (bfs_data)",
+        "Norway 1 Jan 2026 (stats_data, no) · Slovenia 2nd half 2026 (stats_data, si) · Switzerland end 2025 (stats_data, ch)",
         credit(sources[0], "Statistics Norway (SSB), table 07459")
         + "<br>"
         + credit(sources[1], "Statistical Office of Slovenia (SURS), table 05C4003S")
@@ -166,7 +168,12 @@ async def cities(client: Client) -> None:
 
 async def hotel_nights(client: Client) -> None:
     rows, source = await ask(
-        client, "bfs_data", table_id="1003020000_102", filters={"Monat": ["YYYY"], "Indikator": ["2"]}, last_n=12
+        client,
+        "stats_data",
+        country="ch",
+        dataset_id="1003020000_102",
+        filters={"Monat": ["YYYY"], "Indikator": ["2"]},
+        last_n=12,
     )
     points = sorted((int(year), int(value)) for year, value in rows)
     fig = go.Figure(
@@ -183,7 +190,7 @@ async def hotel_nights(client: Client) -> None:
     layout(
         fig,
         "Hotel overnight stays in Switzerland, millions per year",
-        "All cantons and countries of residence · bfs_data('1003020000_102')",
+        "All cantons and countries of residence · stats_data('ch', '1003020000_102')",
         credit(source, "Swiss Federal Statistical Office (BFS), STAT-TAB 1003020000_102"),
     )
     fig.update_xaxes(dtick=1)

@@ -13,8 +13,11 @@ To add a country, follow the `add-country` Claude Code skill in this repo.
 
 from __future__ import annotations
 
+import importlib
 from types import ModuleType
 
-from . import ch, de, ee, eu, fi, lv, nl, no, se, si
+from . import ch, cy, de, ee, eu, fi, hr, lv, md, mk, nl, no, se, si, xk
 
-COUNTRIES: list[ModuleType] = [eu, de, nl, se, fi, ee, lv, no, si, ch]
+is_ = importlib.import_module(".is", __name__)  # Iceland: `is` is a Python keyword, so no plain import
+
+COUNTRIES: list[ModuleType] = [eu, de, nl, se, fi, ee, lv, no, si, ch, is_, hr, cy, mk, md, xk]

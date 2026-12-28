@@ -23,10 +23,27 @@ from typing import Any
 
 import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
-from fastmcp.server.providers.skills import SkillsDirectoryProvider
+from fastmcp.skills.provider import SkillsDirectoryProvider
 
-from .common import READ_ONLY, UserError, cell, clip, countries_in, fold, safe, setting
+from . import ask, confirm, round2, stats
+from .ask import can_elicit, can_show_card, modern_protocol
+from .ask import words as ui_words
+from .common import (
+    ASK_WORDS,
+    COUNTRY_NAMES,
+    LOCAL_COUNTRY_NAMES,
+    READ_ONLY,
+    SHARED_LANGUAGE,
+    UserError,
+    cell,
+    clip,
+    countries_in,
+    fold,
+    safe,
+    setting,
+)
 from .countries import COUNTRIES
+from .countries.de import genesis
 from .sourcemap import SourceMap, merge_synonyms
 
 log = logging.getLogger("europa_mcp")
@@ -41,26 +58,34 @@ for _c in COUNTRIES:
 
 INSTRUCTIONS = (
     "Open data from European countries and EU institutions.\n"
-    "1. Start with find_data(topic) unless you already know the dataset id: it ranks the best "
-    "datasets/endpoints across all sources, with the exact next call. The user chooses: in apps that "
-    "support it they pick from the list themselves; otherwise show them the ranked list (rank, title, "
-    "period, breakdowns) and wait for their choice before fetching data, unless they already named one. "
-    "If the question names no country and the matches come from several, offer the countries as options "
-    "(or an EU-wide comparison) and ask which one they want.\n"
+    "1. Every data request starts with find_data(topic); when it says to ask first, call ask_user with its "
+    "suggested questions. Every request then goes through the user's confirmation; a dataset the user names "
+    'goes straight to it (ask_user kind="data" with that dataset): round 2 is never skipped. Pass '
+    "confirmation=<token> unchanged on exactly the confirmed call (stats_data, agri_data, dataeu_preview, "
+    "govdata_preview, ep_votes, ep_meps, ep_query); other years, filters or datasets need a new confirmation. "
+    'On "Dataset not confirmed by the user." call ask_user with that dataset and let the user choose; never '
+    "retry blindly or invent a token. In an app with no card or pop-up the numbers come back labelled "
+    '"dataset choice: not confirmed by the user in the app": pass that label on. ask_user: max 3 questions, '
+    "at most two rounds; never call find_data again to get around a decline.\n"
     "2. Before using a country's tools the first time, read its guide: country_guide(code) "
-    "(also served as resource skill://<code>/SKILL.md).\n"
-    "3. Every data answer ends with a 'source:' line (link + licence); pass it on to the user.\n"
+    "(also served as resource skill://<code>/SKILL.md). Join rules: skill://overview/SKILL.md.\n"
+    "3. Every data answer carries the citation block of the tool result: show the citation block unchanged.\n"
     "4. Before answering, check that the fetched data answers the question: the dataset title and the "
     "'fixed:' line (unit, age, sex, geo…). If it doesn't (wrong unit, national when regions were asked, "
     "an old period), try the next find_data candidate, or tell the user what the data does cover.\n"
     "5. When the user asks what is covered, or names a country, call country_guide() without an argument: "
     "it lists every country, its sources and what else is available through Eurostat.\n"
     "6. Official use, no exceptions: every number comes from a tool result in this conversation, never from "
-    "memory, estimates or internet search, and is never combined with other sources. If the question is "
-    "unclear (country, period, region, unit, definition), ask short questions first. Plot series and "
-    'comparisons inline from the fetched numbers only. If nothing is found say "I cannot find data for '
-    'this."; if only part is found say exactly what is covered; if unsure say "I don\'t know." '
-    "Never fill a gap with a guess.\n"
+    "memory, estimates or internet search, and are never combined with sources outside this server. If the question is unclear (country, period, region, unit, "
+    "definition), ask short questions first. Plot series and comparisons inline from the fetched numbers "
+    'only. If nothing is found say "I cannot find data for this."; if only part is found say exactly what '
+    'is covered; if unsure say "I don\'t know." Never fill a gap with a guess.\n'
+    "7. Combining datasets is your analysis, not the server's: before joining, check same definition, unit, "
+    "scale, price basis, frequency and geo level (join checklist in skill://overview/SKILL.md); if a check "
+    "fails and cannot be aligned, say so and do not combine.\n"
+    "8. End every answer that uses data with **How this was done**: datasets (citation blocks), confirmed "
+    "years and filters, each join and its unmatched keys, conversions, every calculation with its formula, "
+    "rows left out and why, caveats.\n"
     "Countries: " + ", ".join(f"{c.CODE} = {c.NAME}" for c in COUNTRIES) + ".\n"
     "europa-mcp is an independent project, not affiliated with or endorsed by the EU or any "
     "statistics office; the data comes unchanged from their public APIs."
@@ -120,6 +145,8 @@ async def lifespan(_server: FastMCP) -> AsyncIterator[None]:
 mcp = FastMCP("europa", instructions=INSTRUCTIONS, lifespan=lifespan)
 for _c in COUNTRIES:
     _c.register(mcp)
+ask.register(mcp)
+stats.register(mcp)  # after every connector is added: `country` lists them all
 mcp.add_provider(SkillsDirectoryProvider(roots=SKILLS_DIR))
 
 
@@ -174,9 +201,30 @@ def snapshot_note(rows: list[dict[str, Any]]) -> list[str]:
     ]
 
 
-def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit: int) -> list[dict[str, Any]]:
+def country_geo(country: str) -> str:
+    """The Eurostat geo code of a `country` argument (ISO2 in any case, or 'eu'); UserError when unknown."""
+    code = country.strip().upper()
+    code = {"GR": "EL", "UK": "GB"}.get(code, code)
+    if code != "EU" and code not in set(COUNTRY_NAMES.values()):
+        raise UserError(
+            f"Unknown country '{country}'. Use an ISO2 code such as de, at, se, nl, ch, or 'eu' for EU-wide."
+        )
+    return code
+
+
+def as_named(query: str, geo: str | None) -> str:
+    """The question as if it named the country `geo` (a name the country tables know), for ordering and notes."""
+    word = next((w for w, g in COUNTRY_NAMES.items() if g == geo), "")
+    return f"{query} {word}".strip()
+
+
+def ranked_matches(
+    query: str, sources: list[str] | None, per_source: int, limit: int, country: str | None = None
+) -> list[dict[str, Any]]:
     """Best map entries, best first: only rows nearly as relevant as the top one, at most
-    `per_source` per source so one source can't crowd out the others."""
+    `per_source` per source so one source can't crowd out the others. `country` (ISO2 or 'eu') orders as if
+    the question named it."""
+    geo = country_geo(country) if country else None
     smap = get_map()
     names = sorted({r[0] for r in smap.db.execute("SELECT DISTINCT source FROM entries")})
     wanted = None
@@ -184,7 +232,10 @@ def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit
         wanted = [n for n in names if any(fold(n).startswith(fold(s).strip()) for s in sources)]
         if not wanted:
             raise UserError(f"Unknown sources {sources}. Valid: {', '.join(names)}")
-    ranked = scope_order(smap.search(query, wanted), query)
+    ranked = scope_order(smap.search(query, wanted), as_named(query, geo))
+    if geo == "EU":
+        eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
+        ranked = sorted(ranked, key=lambda r: r["source"] not in eu)
     best = max((r["coverage"] for r in ranked), default=0)
     picked, per = [], {}
     for r in ranked:
@@ -194,6 +245,19 @@ def ranked_matches(query: str, sources: list[str] | None, per_source: int, limit
             per[r["source"]] = per.get(r["source"], 0) + 1
             picked.append(r)
     return picked
+
+
+async def destatis_rank(query: str, limit: int) -> list[dict[str, Any]] | None:
+    """Destatis map rows for stats_search('de'); None while the map has none (still building)."""
+    if "Destatis" in await map_ready():
+        return None
+    try:
+        return ranked_matches(query, ["Destatis"], limit, limit)
+    except UserError:  # no Destatis rows in the map
+        return None
+
+
+genesis.RANK = destatis_rank  # genesis can't import server (circular)
 
 
 def country_of(source: str) -> str:
@@ -224,6 +288,97 @@ def country_choice_note(query: str, rows: list[dict[str, Any]]) -> list[str]:
     ]
 
 
+# Words that look like a local word but are English or international (cpi, export, energi, val ...): never a
+# sign that a question is written in a country's language.
+ENGLISH_LIKE = frozenset(
+    "cpi gdp pib hicp ppi gni export exports import imports energy energi energia val regio region bruto brutto "
+    "handel trafik traffic turism tourism turismo inflation inflacion index indeks euro bank sport media".split()
+)
+
+
+def language_signals(query: str) -> set[str]:
+    """Package codes whose own language the question is written in. A word counts only when it is not English or
+    international (ENGLISH_LIKE), no other language group's list has it, and an accented word matches only
+    with its accents ('inflación' is Spanish, not Albanian 'inflacion')."""
+    raw = language_words(folded=False)
+    group = lambda code: SHARED_LANGUAGE.get(code, code)  # noqa: E731 - de and ch share one language
+    owners: dict[str, set[Any]] = {}
+    for code, ws in language_words().items():
+        for w in ws:
+            owners.setdefault(w, set()).add(group(code))
+    tokens = re.findall(r"\w+", query.lower())
+    hit = set()
+    for code, ws in raw.items():
+        for w in ws:
+            f = fold(w)
+            if f in ENGLISH_LIKE or len(owners[f]) > 1:
+                continue
+            if any(t == w or (t == fold(t) and fold(t) == f) for t in tokens):
+                hit.add(code)
+    return hit
+
+
+def language_group(query: str) -> str | None:
+    """The package code of a language several countries share ('de', 'se', ...) when the question is written
+    in it and in no other covered language; None otherwise."""
+    hit = sorted(language_signals(query))
+    return hit[0] if hit and all(code in SHARED_LANGUAGE for code in hit) else None
+
+
+def suggested_ask(
+    names: dict[str, str], geos: tuple[str, ...], words: tuple[str, str, str, tuple[str, str, str]]
+) -> str:
+    lang, country_q, period_q, periods = words
+    questions = [
+        {"id": "country", "question": country_q, "options": [names[g] for g in (*geos, "EU")]},
+        {"id": "period", "question": period_q, "options": list(periods)},
+    ]
+    return f'# suggested: ask_user(questions={json.dumps(questions, ensure_ascii=False)}, language="{lang}")'
+
+
+ENGLISH_WORDS = ("en", "Which country?", "Which period?", ("latest", "last 5 years", "last 10 years"))
+
+
+def ask_first(query: str, country: str | None, rows: list[dict[str, Any]]) -> list[str]:
+    """The 'ask first' block, or [] when the country is known. Asks when no country is named or given and the
+    question is written in a language several countries share, or national sources of two or more countries lead
+    with no comparable EU table first (a comparison names two countries, so it never asks)."""
+    if country or countries_in(query):
+        return []
+    group = language_group(query)
+    if group:
+        geos = SHARED_LANGUAGE[group]
+        reason = f"# ask first: no country named, and this language is spoken in {', '.join(geos)}."
+        return [
+            f"{reason} Ask the user which country (or an EU comparison) and the period before fetching data; "
+            "the list below is for orientation.",
+            suggested_ask(LOCAL_COUNTRY_NAMES[group], geos, ASK_WORDS[group]),
+        ]
+    eu_first = bool(rows) and country_of(rows[0]["source"]) == "EU"
+    found = [c for c in dict.fromkeys(country_of(r["source"]) for r in rows) if c not in ("", "EU")]
+    if eu_first or len(found) < 2:
+        return []
+    names = {n: n for n in found} | {"EU": "EU comparison"}
+    return [
+        f"# ask first: no country named, and the best matches come from the national sources of {', '.join(found)} "
+        "with no comparable EU table first. Ask the user which country (or an EU comparison) before fetching data.",
+        suggested_ask(names, tuple(found), ENGLISH_WORDS),
+    ]
+
+
+def comparison_note(query: str, rows: list[dict[str, Any]]) -> list[str]:
+    """Definitions of an EU table and a national one can differ: say so when both are in the list."""
+    named, _ = pointed_at(query)
+    eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
+    national = next((r["source"] for r in rows if r["source"] in named), None)
+    if national is None or not any(r["source"] in eu for r in rows):
+        return []
+    return [
+        f"# definitions may differ between {national} and Eurostat for this topic; "
+        "compare the definition lines before combining."
+    ]
+
+
 def national_codes() -> dict[str, Any]:
     """Eurostat geo code → country package, for the countries that have a national source."""
     return {c.CODE.upper(): c for c in COUNTRIES if c.CODE != "eu"}
@@ -246,7 +401,7 @@ def pointed_at(query: str) -> tuple[set[str], set[str]]:
     return named, written
 
 
-def language_words() -> dict[str, set[str]]:
+def language_words(folded: bool = True) -> dict[str, set[str]]:
     """Country code → the local words that show a question is written in its language: the local side of its
     SYNONYMS, without English words, or its own LANGUAGE_WORDS when it borrows another country's list (Switzerland
     uses the German one: plain German points at Destatis only). A word two languages share ('inflacija' in
@@ -257,8 +412,9 @@ def language_words() -> dict[str, set[str]]:
             continue
         synonyms = getattr(c, "SYNONYMS", {})
         own = getattr(c, "LANGUAGE_WORDS", None)
-        local = {fold(w) for w in own} if own is not None else {fold(w) for ws in synonyms.values() for w in ws}
-        words[c.CODE] = local - {fold(k) for k in synonyms}
+        norm = fold if folded else str.lower
+        local = {norm(w) for w in own} if own is not None else {norm(w) for ws in synonyms.values() for w in ws}
+        words[c.CODE] = local - {norm(k) for k in synonyms}
     return words
 
 
@@ -289,7 +445,7 @@ def coverage_notes(query: str) -> list[str]:
             have = ", ".join(f"{c.NAME} ({c.CODE})" for c in own.values())
             out.append(
                 f"# No national source for geo={geo} yet (national sources: {have}). Eurostat covers it: "
-                f"eurostat_data(<dataset>, filters={{'geo': ['{geo}']}}); country portals: dataeu_search(query, country='{geo}'). "
+                f"stats_data('eu', <dataset>, filters={{'geo': ['{geo}']}}); country portals: dataeu_search(query, country='{geo}'). "
                 "country_guide() lists coverage."
             )
     return out
@@ -334,23 +490,6 @@ def option_label(n: int, r: dict[str, Any]) -> str:
     return f"{n}. {clip(r['title'], 90)} ({facts})"
 
 
-def modern_protocol(ctx: Context) -> bool:
-    """2026-07-28 connections: no asking mid-call; the tool returns input_required instead."""
-    try:
-        return bool(ctx._is_modern_protocol())  # FastMCP has no public accessor yet
-    except Exception:  # noqa: BLE001
-        return False
-
-
-def can_elicit(ctx: Context | None) -> bool:
-    """Does the connected app support elicitation (asking the user from the server)?"""
-    try:
-        caps = ctx.session.client_params.capabilities if ctx else None
-    except Exception:  # noqa: BLE001 - no session (e.g. called outside a request)
-        return False
-    return getattr(caps, "elicitation", None) is not None
-
-
 def chosen(choice: str, query: str, rows: list[dict[str, Any]]) -> str | None:
     """The user's pick as the tool answer (None when the choice can't be read)."""
     if choice == NONE_OF_THESE:
@@ -371,6 +510,52 @@ def chosen(choice: str, query: str, rows: list[dict[str, Any]]) -> str | None:
     )
 
 
+STATS_CALL = re.compile(r'stats_(?:describe|data)\(\s*"(\w+)"\s*,\s*"([^"]+)"')
+DATA_TOOLS = {"dataeu_preview", "govdata_preview", "agri_data", "ep_votes", "ep_meps", "ep_query"}
+DETAIL_TOOLS = {"dataeu_dataset": "dataeu_preview", "govdata_dataset": "govdata_preview"}
+
+
+def dataset_ref(row: dict[str, Any]) -> round2.DatasetRef | None:
+    """A map row as a dataset the user can confirm: a statistics table (country + id) or the data tool of
+    another source; None for rows without a data tool (searches, SPARQL)."""
+    call = str(row.get("call") or "")
+    if m := STATS_CALL.match(call):
+        return round2.DatasetRef(
+            country=m[1], dataset_id=m[2], title=row.get("title") or "", period=row.get("period") or ""
+        )
+    tool = DETAIL_TOOLS.get((call.split("(", 1) + [""])[0], (call.split("(", 1) + [""])[0])
+    if tool in DATA_TOOLS:
+        return round2.DatasetRef(
+            tool=tool, dataset_id=str(row.get("id") or ""), title=row.get("title") or "", period=row.get("period") or ""
+        )
+    return None
+
+
+def picked_row(choice: str, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    head = choice.split(".", 1)[0]
+    return rows[int(head) - 1] if head.isdigit() and 1 <= int(head) <= len(rows) else None
+
+
+def next_card_call(ref: round2.DatasetRef) -> str:
+    q = [{"id": "data", "kind": "dataset" if ref.tool else "data", "datasets": [ref.model_dump(exclude_defaults=True)]}]
+    return f"# next: ask_user(questions={json.dumps(q, ensure_ascii=False)})"
+
+
+async def round_two(ctx: Context, row: dict[str, Any]) -> str:
+    """After the user picked a dataset in a pop-up: the second form (years, type, breakdowns) in the same
+    call, then the confirmed call with its token. Falls back to the card call if the dataset can't be described."""
+    ref = dataset_ref(row)
+    if ref is None:
+        return ""
+    try:
+        return "\n" + await round2.popup(ctx, "dataset" if ref.tool else "data", [ref], False, ui_words("en"))
+    except round2.Declined:
+        return "\n# The user did not confirm the data: ask them in chat before fetching."
+    except Exception as e:  # noqa: BLE001 - e.g. the office is down: the model can try the card instead
+        log.info("round 2 failed: %s", e)
+        return "\n" + next_card_call(ref)
+
+
 def pick_question(query: str) -> str:
     return f"Which dataset should be used for '{query}'? Best matches first."
 
@@ -385,7 +570,10 @@ async def ask_user_to_choose(ctx: Context, query: str, rows: list[dict[str, Any]
         return None
     if getattr(res, "action", "") != "accept":
         return None
-    return chosen(str(getattr(res, "data", "")), query, rows)
+    choice = str(getattr(res, "data", ""))
+    text = chosen(choice, query, rows)
+    row = picked_row(choice, rows)
+    return text + await round_two(ctx, row) if text and row else text
 
 
 def input_required(query: str, rows: list[dict[str, Any]]) -> mcp_types.InputRequiredResult:
@@ -403,7 +591,7 @@ def input_required(query: str, rows: list[dict[str, Any]]) -> mcp_types.InputReq
                 params=mcp_types.ElicitRequestFormParams(message=pick_question(query), requested_schema=schema)
             )
         },
-        request_state=json.dumps([{k: r.get(k) or "" for k in keep} for r in rows]),
+        request_state=confirm.seal([{k: r.get(k) or "" for k in keep} for r in rows], "pick"),
     )
 
 
@@ -415,11 +603,66 @@ def answered(ctx: Context | None, query: str) -> str | None:
         return None
     if not responses or PICK not in responses:
         return None
-    rows = json.loads(ctx.request_state or "[]")
+    rows = confirm.unseal(ctx.request_state, "pick") or []
     res = responses[PICK]
     if getattr(res, "action", "") != "accept" or not rows:
         return CLOSED
     return chosen(str((getattr(res, "content", None) or {}).get("value", "")), query, rows)
+
+
+async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRequiredResult | str | None:
+    """2026-07-28 protocol: after the dataset pick, ask years/type in one request; the next call mints."""
+    try:
+        responses = ctx.input_responses if ctx else None
+        state = (
+            (confirm.unseal(ctx.request_state, "round2") or confirm.unseal(ctx.request_state, "pick"))
+            if responses
+            else None
+        )
+    except Exception:  # noqa: BLE001
+        return None
+    if not responses:
+        return None
+    w = ui_words("en")
+    if isinstance(state, dict) and state.get("day"):  # ep_votes: the sitting day typed by the user
+        ref = round2.DatasetRef(**state["r2"])
+        res = responses.get("day")
+        if res is None or getattr(res, "action", "") != "accept":
+            return f"{state['text']}\n# The user did not confirm the data: ask them in chat before fetching."
+        day = str((getattr(res, "content", None) or {}).get("value", "")).strip()
+        if not round2.DAY.fullmatch(day):  # ask again
+            return mcp_types.InputRequiredResult(
+                input_requests={"day": round2.day_request()}, request_state=confirm.seal(state, "round2")
+            )
+        item = round2.AnswerItem(dataset_id=ref.dataset_id, tool=ref.tool, day=day)
+        return f"{state['text']}\n{await round2.mint('dataset', [item], 'pop-up')}"
+    if isinstance(state, dict) and "r2" in state:  # the form's answers
+        try:
+            got = await round2.modern(ctx, "data", [round2.DatasetRef(**state["r2"])], False, w)
+            return got if not isinstance(got, str) else f"{state['text']}\n{got}"  # a further question, or the call
+        except round2.Declined:
+            return f"{state['text']}\n# The user did not confirm the data: ask them in chat before fetching."
+    res = responses.get(PICK)
+    if res is None or getattr(res, "action", "") != "accept" or not isinstance(state, list):
+        return None
+    choice = str((getattr(res, "content", None) or {}).get("value", ""))
+    row, text = picked_row(choice, state), chosen(choice, query, state)
+    ref = dataset_ref(row) if row else None
+    if ref is None or not text:
+        return None
+    try:
+        if round2.needs_day(ref):
+            return mcp_types.InputRequiredResult(
+                input_requests={"day": round2.day_request()},
+                request_state=confirm.seal({"day": True, "r2": ref.model_dump(), "text": text}, "round2"),
+            )
+        if ref.tool:
+            item = round2.AnswerItem(dataset_id=ref.dataset_id, tool=ref.tool)
+            return f"{text}\n{await round2.mint('dataset', [item], 'pop-up')}"
+        return await round2.fields_request([ref], [0], w, {"r2": ref.model_dump(), "text": text})
+    except Exception as e:  # noqa: BLE001 - the office is down: the card is the way
+        log.info("round 2 failed: %s", e)
+        return f"{text}\n{next_card_call(ref)}"
 
 
 @mcp.tool(annotations=READ_ONLY, output_schema=None)
@@ -429,20 +672,27 @@ async def find_data(
     sources: list[str] | None = None,
     per_source: int = 4,
     limit: int = 10,
-    ask_user: bool = True,
+    pick: bool = True,
+    country: str | None = None,
     ctx: Context | None = None,
 ) -> str:
-    """Start here: ranks the best datasets/endpoints for a topic (any language) across all sources, with the
-    next call. ask_user: let the user pick in the app when it supports it; else show the ranked list and ask.
-    query: the topic only (e.g. 'house prices', 'pork prices', 'MEP votes'); leave out places/years."""
-    reply = answered(ctx, query) if ask_user else None
+    """Start here: ranks the best datasets/endpoints for a topic (any language) across all sources, with the next
+    call. pick: let the user pick in the app, else show the list. country: ISO2 or 'eu' once the user said which.
+    query: the topic only (e.g. 'house prices', 'MEP votes'); leave out places/years."""
+    geo = country_geo(country) if country else None
+    scoped = as_named(query, geo)
+    if pick and (second := await modern_round_two(ctx, query)) is not None:
+        return second
+    reply = answered(ctx, query) if pick else None
     if reply is not None and reply != CLOSED:
         return reply
     still_building = await map_ready()
-    rows = ranked_matches(query, sources, max(1, min(per_source, 10)), max(1, min(limit, 20)))
+    rows = ranked_matches(query, sources, max(1, min(per_source, 10)), max(1, min(limit, 20)), country)
+    asking = ask_first(query, country, rows)
     notes = [
-        *coverage_notes(query),
-        *country_choice_note(query, rows),
+        *coverage_notes(scoped),
+        *comparison_note(scoped, rows),
+        *([] if asking or country else country_choice_note(query, rows)),
         *building_note(still_building),
         *snapshot_note(rows),
     ]
@@ -451,12 +701,20 @@ async def find_data(
         return "\n".join([f"No mapped source matches '{query}'.", *notes, fallback])
     if reply == CLOSED:
         return "\n".join([*match_table(query, rows), *notes, CLOSED_NOTE, fallback])
-    if ask_user and len(rows) > 1 and can_elicit(ctx):
+    if pick and not asking and len(rows) > 1 and can_elicit(ctx):
         if modern_protocol(ctx):
             return input_required(query, rows)
-        if (pick := await ask_user_to_choose(ctx, query, rows)) is not None:
-            return pick
-    return "\n".join([*match_table(query, rows), *notes, *([ASK_USER_NOTE] if len(rows) > 1 else []), fallback])
+        if (picked := await ask_user_to_choose(ctx, query, rows)) is not None:
+            return picked
+    note = [ASK_USER_NOTE] if len(rows) > 1 and not asking else []
+    if can_show_card(ctx) and not asking:
+        found = [r for r in (dataset_ref(x) for x in rows) if r]
+        refs = [r for r in found if bool(r.tool) == bool(found[0].tool)][: round2.MAX_DATASETS] if found else []
+        if refs:  # statistics tables (kind "data") or, when the best matches are other sources, their datasets
+            kept = [r.model_dump(exclude_defaults=True) for r in refs]
+            q = [{"id": "data", "kind": "dataset" if refs[0].tool else "data", "datasets": kept}]
+            note.append(f"# next: ask_user(questions={json.dumps(q, ensure_ascii=False)})")
+    return "\n".join([*asking, *match_table(query, rows), *notes, *note, fallback])
 
 
 def coverage_overview() -> str:

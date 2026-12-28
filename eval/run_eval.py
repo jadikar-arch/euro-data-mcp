@@ -4,6 +4,8 @@
     uv run python eval/run_eval.py --fresh  # rebuild the map first
     uv run python eval/run_eval.py --set holdout  # questions never used for tuning (the honest score)
 
+    uv run python eval/run_eval.py --set ask      # asks / does not ask: must be 100%
+
 Quote the hit@3 line when you describe search quality, and rerun it after every ranking change.
 """
 
@@ -17,7 +19,22 @@ from pathlib import Path
 
 from europa_mcp import server
 
-SETS = {"dev": "find_data_cases.json", "holdout": "find_data_holdout.json"}
+SETS = {"dev": "find_data_cases.json", "holdout": "find_data_holdout.json", "ask": "ask_cases.json"}
+
+
+def ask_accuracy(cases: list[dict]) -> int:
+    """find_data asks exactly when it should, and offers exactly the countries listed."""
+    right = 0
+    for c in cases:
+        rows = server.ranked_matches(c["query"], None, 4, 10)
+        block = server.ask_first(c["query"], None, rows)
+        offered = [g for g in c.get("countries", []) if block and g in block[0]]
+        ok = bool(block) == c["ask"] and (not c["ask"] or offered == c["countries"])
+        right += ok
+        if not ok:
+            print(f"WRONG {c['query']!r}: asked={bool(block)}, want ask={c['ask']} {c.get('countries', '')}")
+    print(f"\nask accuracy {right}/{len(cases)}")
+    return 0 if right == len(cases) else 1
 
 
 async def main(fresh: bool, min_hit3: float, which: str) -> int:
@@ -27,6 +44,8 @@ async def main(fresh: bool, min_hit3: float, which: str) -> int:
     else:
         await smap.ensure()
     cases = json.loads(Path(__file__).with_name(SETS[which]).read_text("utf-8"))["cases"]
+    if which == "ask":
+        return ask_accuracy(cases)
     hit1 = hit3 = 0
     for c in cases:
         ids = [r["id"] for r in server.ranked_matches(c["q"], None, 4, 10)[:3]]  # what find_data shows first

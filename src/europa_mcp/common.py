@@ -67,6 +67,10 @@ STOPWORDS = set(
     # Countries in their own languages, with the forms a question uses ('Suomessa' = in Finland)
     "sverige sveriges suomi suomessa suomen eesti eestis latvija latvijas norge norges noreg slovenija sloveniji "
     "slovenije slovenijo schweiz schweizer suisse svizzera deutschlands "
+    "islandi islande islanda islandia ijsland hrvatska hrvatske hrvatskoj hrvatsku kroatien croatie croacia croazia "
+    "kroatie kypros kipros cipro chypre zypern cypern κυπροσ κυπρου κυπρο makedonija macedoine mazedonien "
+    "nordmazedonien северна македонија македонски македонска moldovei moldavie moldau moldawien moldavia "
+    "republica kosovo kosova kosove kosoves "
     # Countries in French, Italian, Spanish and German
     "allemagne germania alemania autriche osterreich belgique belgie belgien danemark danimarca dinamarca espana "
     "espagne spagna spanien francia frankreich finlande finlandia finnland grece grecia griechenland irlande irlanda "
@@ -75,6 +79,13 @@ STOPWORDS = set(
     "slowenien slovenie eslovenia estland estonie lettland letland lettonie lettonia letonia noorwegen zwitserland zweden duitsland frankrijk italie spanje oostenrijk denemarken ierland griekenland polen "
     # Swedish, Finnish, Estonian, Latvian, Norwegian and Slovenian filler words ('number of', 'and', 'how many')
     "och antal av för ja lukumaara maara ning arv un skaits og antall hvor mange hva koliko stevilo podatki "
+    # Icelandic, Croatian, Greek, Macedonian, Romanian and Albanian filler words
+    "hversu margir mikil hvad hvada fjoldi og fra hvernig eru broj za od sto koja koji koje kolika kolike podaci "
+    "αριθμοσ ποσοι ποσεσ ποσο ποια ποιο ποιοσ ποιοι τι ειναι στην στη στο στον και του τησ των για απο σε με "
+    "колку каков каква какво кои која кој што се во на од за и број бројот колкав колкава колкаво според по "
+    # (not the ones that are English words too, Romanian 'care', 'ce', Albanian 'si', 'sa'; but Albanian 'në' = 'in',
+    # in nearly every question)
+    "numarul numar cati eshte numri ne dhe cila cili cilat ishte sipas "
     # question words ('how many people live in …', 'what is …') in those languages, German, Dutch and French
     "hur manga har finns det kuinka monta montako paljonko onko kui palju mitu cik ir je hat haben gibt heeft "
     "hebben combien "
@@ -97,6 +108,14 @@ PLACES = set(
     "ljubljana maribor celje kranj koper velenje ptuj ljubljani ljubljane mariboru maribora celju kranju kopru "
     "zurich genf geneve geneva basel bern berne lausanne winterthur luzern lucerne lugano zurigo ginevra berna "
     "basilea losanna "
+    # Icelandic, Croatian, Cypriot, North Macedonian, Moldovan and Kosovan
+    "reykjavik reykjavikur reykjavikurborg kopavogur kopavogsbaer hafnarfjordur akureyri reykjanesbaer gardabaer "
+    "mosfellsbaer zagreb zagrebu zagreba rijeka rijeci osijek osijeku zadar zadru dubrovnik dubrovniku varazdin "
+    "karlovac sibenik nicosia lefkosia λευκωσια λευκωσιασ limassol lemesos λεμεσοσ λεμεσου larnaca larnaka λαρνακα "
+    "λαρνακασ paphos pafos παφοσ παφου famagusta skopje bitola kumanovo prilep tetovo ohrid veles stip strumica "
+    "gostivar скопје битола куманово прилеп тетово охрид велес штип струмица гостивар chisinau chisinaului balti "
+    "tiraspol cahul orhei comrat soroca ungheni pristina prishtina prishtine prishtines prizren peja pec peje gjakova "
+    "gjakove mitrovica mitrovice ferizaj gjilan vushtrri podujeve lipjan "
     # Dutch municipalities and provinces
     "amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht "
     "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
@@ -184,17 +203,21 @@ COUNTRY_NAMES: dict[str, str] = {
         name: code
         for code, names in {
             "AT": "austria austrian autriche osterreich oostenrijk",
+            "AL": "albania albanian shqiperia shqiperi albanie albanien",
+            "LI": "liechtenstein",
             "BE": "belgium belgian belgique belgie belgien",
             "BG": "bulgaria bulgarian",
-            "HR": "croatia croatian",
-            "CY": "cyprus cypriot",
+            "HR": "croatia croatian hrvatska hrvatske hrvatskoj hrvatsku kroatien croatie croacia croazia kroatie zagreb "
+            "zagrebu zagreba rijeka rijeci osijek osijeku zadar zadru dubrovnik dubrovniku",
+            "CY": "cyprus cypriot kypros kipros cipro chypre zypern cypern κυπροσ κυπρου κυπρο nicosia lefkosia λευκωσια "
+            "limassol lemesos λεμεσοσ larnaca larnaka λαρνακα paphos pafos παφοσ",
             "CZ": "czechia czech",
             "DK": "denmark danish danemark danimarca dinamarca denemarken",
             "EE": "estonia estonian eesti eestis tallinn tallinnas tallinna tartu tartus narva narvas parnu parnus estland estonie",
             "FI": "finland finnish suomi suomessa suomen helsinki helsingissa helsingin espoo espoossa espoon tampere finlande finlandia finnland "
             "tampereella tampereen vantaa vantaalla vantaan oulu oulussa oulun turku turussa turun",
             "FR": "france french francia frankreich frankrijk",
-            "DE": "germany german deutschland deutschlands berlin hamburg munich munchen cologne koln frankfurt stuttgart dusseldorf allemagne germania alemania duitsland",
+            "DE": "germany german deutschland deutschlands bayern bavaria hessen sachsen thuringen niedersachsen brandenburg berlin hamburg munich munchen cologne koln frankfurt stuttgart dusseldorf allemagne germania alemania duitsland",
             "EL": "greece greek grece grecia griechenland griekenland",
             "HU": "hungary hungarian",
             "IE": "ireland irish irlande irlanda irland ierland",
@@ -214,7 +237,12 @@ COUNTRY_NAMES: dict[str, str] = {
             "SE": "sweden swedish sverige sveriges stockholm stockholms gothenburg goteborg goteborgs malmo malmos uppsala suede svezia suecia schweden zweden",
             "NO": "norway norwegian norge norges noreg oslo bergen bergens trondheim trondheims stavanger drammen norvege norvegia noruega norwegen "
             "kristiansand tromso tromsø noorwegen",
-            "IS": "iceland icelandic",
+            "IS": "iceland icelandic islandi islande islanda islandia ijsland reykjavik reykjavikur kopavogur hafnarfjordur "
+            "akureyri",
+            "MK": "macedonia macedonian makedonija macedoine mazedonien nordmazedonien македонија македонски "
+            "македонска skopje скопје bitola битола kumanovo куманово ohrid охрид",
+            "MD": "moldova moldovan moldovei moldavie moldau moldawien moldavia chisinau chisinaului balti tiraspol",
+            "XK": "kosovo kosovar kosova kosove kosoves pristina prishtina prishtine prishtines prizren peja gjakova",
             "CH": "switzerland swiss schweiz schweizer suisse svizzera zurich zurigo genf geneve geneva ginevra basel suiza "
             "basilea bern berne berna lausanne losanna winterthur luzern lucerne lugano zwitserland",
         }.items()
@@ -229,3 +257,43 @@ def countries_in(query: str) -> list[str]:
 
     words = re.findall(r"\w+", fold(query))
     return list(dict.fromkeys(COUNTRY_NAMES[w] for w in words if w in COUNTRY_NAMES))
+
+
+# Languages several countries share, keyed by the country package whose word list detects them: a question
+# written in one of them, with no country named, is asked "which country?" first (find_data).
+SHARED_LANGUAGE: dict[str, tuple[str, ...]] = {
+    "de": ("DE", "AT", "CH", "LI"),
+    "ch": ("DE", "AT", "CH", "LI"),
+    "se": ("SE", "FI"),
+    "md": ("RO", "MD"),
+    "cy": ("GR", "CY"),
+    "xk": ("AL", "XK"),
+    "nl": ("NL", "BE"),
+}
+_DE_NAMES = {"DE": "Deutschland", "AT": "Österreich", "CH": "Schweiz", "LI": "Liechtenstein", "EU": "EU-Vergleich"}
+# package code → Eurostat geo → the country's name in that language (+ "EU"), for the suggested ask_user call
+LOCAL_COUNTRY_NAMES: dict[str, dict[str, str]] = {
+    "de": _DE_NAMES,
+    "ch": _DE_NAMES,
+    "se": {"SE": "Sverige", "FI": "Finland", "EU": "EU-jämförelse"},
+    "md": {"RO": "România", "MD": "Republica Moldova", "EU": "Comparație UE"},
+    "cy": {"GR": "Ελλάδα", "CY": "Κύπρος", "EU": "Σύγκριση ΕΕ"},
+    "xk": {"AL": "Shqipëria", "XK": "Kosova", "EU": "Krahasim BE"},
+    "nl": {"NL": "Nederland", "BE": "België", "EU": "EU-vergelijking"},
+}
+# package code → (ISO 639-1 language, country question, period question, period options)
+ASK_WORDS: dict[str, tuple[str, str, str, tuple[str, str, str]]] = {
+    "de": ("de", "Für welches Land?", "Welcher Zeitraum?", ("aktuell", "letzte 5 Jahre", "letzte 10 Jahre")),
+    "se": ("sv", "För vilket land?", "Vilken period?", ("senaste", "senaste 5 åren", "senaste 10 åren")),
+    "md": ("ro", "Pentru ce țară?", "Ce perioadă?", ("cea mai recentă", "ultimii 5 ani", "ultimii 10 ani")),
+    "cy": ("el", "Για ποια χώρα;", "Ποια περίοδος;", ("τελευταία", "τελευταία 5 έτη", "τελευταία 10 έτη")),
+    "xk": ("sq", "Për cilin vend?", "Cili periudhë?", ("më e fundit", "5 vitet e fundit", "10 vitet e fundit")),
+    "nl": ("nl", "Voor welk land?", "Welke periode?", ("laatste", "laatste 5 jaar", "laatste 10 jaar")),
+}
+ASK_WORDS["ch"] = ASK_WORDS["de"]
+
+
+def template_text(s: object) -> str:
+    """Text inside a single-quoted template expression: no quote, `{{`/`}}`, backslash or line break of its own."""
+    t = str(s).replace("'", "’").replace("{{", "{ {").replace("}}", "} }")
+    return t.replace("\\", "＼").replace("\r", " ").replace("\n", " ")

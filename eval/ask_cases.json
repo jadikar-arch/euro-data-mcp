@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"query": "Arbeitslosenquote", "ask": true, "countries": ["DE", "AT", "CH", "LI"]},
+    {"query": "Arbeitslosenquote Bayern", "ask": false},
+    {"query": "työttömyysaste", "ask": false},
+    {"query": "arbetslöshet", "ask": true, "countries": ["SE", "FI"]},
+    {"query": "populația", "ask": true, "countries": ["RO", "MD"]},
+    {"query": "inflacioni në Kosovë", "ask": false},
+    {"query": "unemployment", "ask": false},
+    {"query": "compare unemployment Norway Sweden", "ask": false}
+  ]
+}

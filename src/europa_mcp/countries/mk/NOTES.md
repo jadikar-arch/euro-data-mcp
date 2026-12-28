@@ -1,0 +1,12 @@
+# MakStat North Macedonia (State Statistical Office) PxWeb v1: probe findings (2026-12-26)
+- Root `https://makstat.stat.gov.mk/PXWeb/api/v1/en` lists one database, `MakStat`; base = `…/en/MakStat`. Keyless JSON, titles really English (variable *codes* are Cyrillic: `Општина`, `Година`; labels English).
+- One-request listing works: `GET <base>?query=*&filter=*` → 1,750 tables in one request, each `{id, path, title, published}`; id is the file (`100_Prirodno_Mk_ml.px`), unique server-wide, `path` the folders (`/Naselenie/Vitalna`). Full id used here = `Naselenie/Vitalna/100_Prirodno_Mk_ml.px`; short file names also resolve.
+- Archive: folders with `Arhiv`/`Arhiva` in the name (and tables whose title says "archived data", e.g. `Ceni/IndeksTrosZivot/DetPod`): 239 of 1,750 hidden by default (`archive` + `closed`), 1,511 current.
+- Page URL: `https://makstat.stat.gov.mk/PXWeb/pxweb/en/MakStat/MakStat__<Folder>__<Folder>/<file>.px/`; 200 for a real table, 500 for an unknown one.
+- Rate limit: the 10th request within ~2 s gets HTTP 429 `Retry-After: 10` (9 × 200 at 0.15 s spacing, then 429s). Set `min_interval=1.1`, `per_minute=50`.
+- Licence: the office's pages (stat.gov.mk, the MakStat table pages) state no licence or reuse terms; free public access, no key. Source is cited as "State Statistical Office of the Republic of North Macedonia (MakStat database)". Treat as: cite the source, no stated open licence.
+- Cell symbols (json-stat `status`): `-` (most common: 8,680 of 12,642 cells in `325_VitStat_Op_UmrDoen_ml.px`), `..`, `...`. No legend on the table pages; printed as "no value"/"no data" without a stronger claim.
+- Month codes look like `2026M10` (Latin M), years in some tables are indexes (`100_Prirodno_Mk_ml.px` Година `0`=2021; GDP `19`=2018): look up with codes.
+- The same sector/age lists differ per table; `Skopje` city (`0019`) is in municipality tables with totals (`0000` = country), but `31122021_Ops_Za_PX.px` has the Skopje municipalities (Centar `0060`) but no Skopje city row; use the region table (`008` Skopje Region) there.
+- Verified: population 31 Dec 2025 = 1,819,074 (`31122021_MKD_Za_PX.px`), Skopje Region 609,573; deaths 2025 = 20,287 (Skopje 5,583); live births 2025 = 15,850; unemployment rate 2025 = 11.5 %; gross wage Oct 2026 = 74,800 denars; CPI Oct 2026 = 103.33 (same month previous year = 100); GDP 2025 = 1,105,239 million denars (current prices).
+- No house price index table (only "average prices of dwellings contracted for construction", 2020). No quarterly unemployment-rate table found.

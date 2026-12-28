@@ -1,0 +1,39 @@
+{
+  "_comment": "Hand-written metadata for Croatia sources, used to build the find_data map. English→Croatian terms live in hr.SYNONYMS; `headline` marks the most-asked tables (see eu/hints.json).",
+  "sources": {
+    "DZS": "Croatia only; ~850 tables in 20 databases (population, prices, labour, national accounts, tourism, trade, agriculture, justice…), many down to towns/municipalities; English table titles and variable labels, Croatian database and folder names"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "DZS": {
+      "Stanovništvo/Procjene stanovništva/SP31_2.px": "population inhabitants towns municipalities cities zagreb sex 31 december estimate",
+      "Stanovništvo/Procjene stanovništva/SP22_2.px": "population inhabitants age sex counties estimate 31 december",
+      "Stanovništvo/Procjene stanovništva/SP21_1.px": "population inhabitants age sex counties estimate 30 june mid-year",
+      "Stanovništvo/Procjene stanovništva/SP34.px": "population structure indicators ageing dependency counties",
+      "Stanovništvo/Vitalna statistika/Rođeni/SV112.px": "births live births month sex",
+      "Stanovništvo/Vitalna statistika/Umrli/SV312.px": "deaths mortality month sex",
+      "Stanovništvo/Vitalna statistika/Brakovi/SV611.px": "marriages weddings age groom bride",
+      "Stanovništvo/Migracije/SM31.px": "migration immigrants emigrants towns municipalities",
+      "Stanovništvo/Demografski pokazatelji/SD812.px": "total fertility rate counties",
+      "Stanovništvo/Demografski pokazatelji/SD818.px": "life expectancy nuts 2",
+      "Cijene/Indeksi potrošačkih cijena/Indeksi potrošačkih cijena – ECOICOP, ver. 2/ME_PS09.px": "inflation consumer prices cpi index ecoicop monthly",
+      "Cijene/Indeksi potrošačkih cijena/Indeksi potrošačkih cijena – ECOICOP, ver. 2/ME_PS10.px": "inflation consumer prices cpi index ecoicop annual",
+      "Cijene/Indeksi potrošačkih cijena/Indeksi potrošačkih cijena – ECOICOP, ver. 2/ME_PS11.px": "inflation harmonised hicp consumer prices monthly",
+      "Cijene/Indeksi cijena stambenih objekata/ME_PS14.px": "house prices dwellings real estate price index quarterly",
+      "Tržište rada/Anketa o radnoj snazi (ARS)/Nezaposlenost/T1_NEZ.px": "unemployment rate unemployed jobless labour force survey age sex",
+      "Tržište rada/Anketa o radnoj snazi (ARS)/Nezaposlenost/T4_NEZ.px": "unemployment rate region counties labour force survey",
+      "Tržište rada/Anketa o radnoj snazi (ARS)/Zaposlenost/T1_ZAP.px": "employment rate employed labour force survey age sex",
+      "Tržište rada/Zaposlenost i plaće - administrativni izvori/Od 2025/T01.px": "wages salaries average monthly gross net earnings paid employment",
+      "Nacionalni racuni/BDP/Godišnji nacionalni računi/T01_BDP_EUR_A.px": "gdp gross domestic product annual million euro economy",
+      "Nacionalni racuni/BDP/Kvartalni nacionalni računi/T01_BDP_EURq.px": "gdp gross domestic product quarterly million euro economy",
+      "Nacionalni racuni/Regionalni nacionalni računi/T02-BDP.px": "gdp regional counties per capita population",
+      "Nacionalni racuni/Statistika deficita i duga/ME_EDP_1.px": "government debt deficit surplus public finance",
+      "Turizam/Dolasci i noćenja turista u komercijalnim smještajnim objektima/BS_TU11.px": "tourism tourist arrivals nights overnight stays monthly",
+      "Turizam/Dolasci i noćenja turista u komercijalnim smještajnim objektima/BS_TU12.px": "tourism tourist arrivals nights counties monthly",
+      "Turizam/Dolasci i noćenja turista u komercijalnim smještajnim objektima/BS_TU13.px": "tourism tourist arrivals nights country of residence foreign",
+      "Građevinarstvo/Stambeni fond/PX3.px": "dwelling stock housing counties"
+    }
+  }
+}

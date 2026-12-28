@@ -1,0 +1,37 @@
+{
+  "_comment": "Hand-written metadata for North Macedonia, used to build the find_data map. English→Macedonian terms live in mk.SYNONYMS; `headline` marks the most-asked tables (see eu/hints.json).",
+  "sources": {
+    "MakStat": "North Macedonia only; ~1,750 tables (MakStat database) with regions, ~80 municipalities and the Census 2021; English titles, Cyrillic variable codes"
+  },
+  "synonyms": {},
+  "keywords": {},
+  "entries": [],
+  "headline": {
+    "MakStat": {
+      "Naselenie/ProcenkiNaselenie/ProcenkiPopis2021/Proceni31Dekemvri/31122021_MKD_Za_PX.px": "population inhabitants age sex total estimated resident population national 31 December annual",
+      "Naselenie/ProcenkiNaselenie/ProcenkiPopis2021/Proceni31Dekemvri/31122021_Reg_Za_PX.px": "population inhabitants age sex region skopje statistical regions 31 December",
+      "Naselenie/ProcenkiNaselenie/ProcenkiPopis2021/Proceni31Dekemvri/31122021_Ops_Za_PX.px": "population inhabitants age sex municipality centar karposh municipalities 31 December",
+      "Popisi/Popis2021/NaselenieVkupno/NaseleniePopis2021/VozrastiPol/T1020P21.px": "census 2021 population age sex municipalities",
+      "Naselenie/Proekcii/125_Popis_Procenki2070_ml.px": "population projections forecast 2070",
+      "Naselenie/Vitalna/100_Prirodno_Mk_ml.px": "natural movement population births deaths natural increase migration region",
+      "Naselenie/Vitalna/175_VitStat_Reg_BrVitNas_ml.px": "births deaths vital events marriages divorces live births region",
+      "Naselenie/Vitalna/275_VitStat_Reg_StVitNas_ml.px": "birth rate death rate natality mortality natural increase rates",
+      "Naselenie/Vitalna/475_VitStat_Reg_StapFert_ml.px": "total fertility rate fertility",
+      "Naselenie/NadvoresniMigracii/176_Migracii_drzavi_VkDosOts_ml.px": "international migration immigrated emigrated citizens country abroad net migration",
+      "PazarNaTrud/PazarTrudRevizija/StapkiDrugiIndikatori/088_PazTrud_Mk_StapNev_ml.px": "unemployment rate unemployed jobless labour force survey annual",
+      "PazarNaTrud/PazarTrudRevizija/StapkiDrugiIndikatori/087_PazTrud_Mk_StapVrab_ml.px": "employment rate employed labour force survey annual",
+      "PazarNaTrud/Plati/MesecnaBrutoNeto/125_PazTrud_Mk_bruto_ml.px": "wages salaries average gross wage per employee monthly earnings pay",
+      "PazarNaTrud/Plati/MesecnaBrutoNeto/175_PazTrud_Mk_neto_ml.px": "wages salaries average net wage per employee monthly earnings pay take-home",
+      "PazarNaTrud/Plati/MesecnaBrutoNeto/225_PazTrud_Mk_GodPros_ml.px": "wages salaries annual average gross net wage sections divisions",
+      "Ceni/IndeksTrosZivot/TrosociZivot/121_CeniTr_Mk_IndTroZi_ecoicop_ml.px": "inflation consumer prices cpi price index cost of living ecoicop monthly",
+      "Ceni/IndeksTrosZivot/TrosociZivot/250_CeniTr_Mk_Hicp_ml.px": "inflation harmonised consumer prices hicp monthly",
+      "BDP/BDPInvesGodisni/GodisniBDPsporedESS2010/124_NacSmA_Mk_03ProGod_ml.px": "gdp gross domestic product annual production approach economy",
+      "BDP/BDPInvesGodisni/GodisniBDPsporedESS2010/325_NacSmA_Mk_06cM2_ml.px": "gdp gross domestic product expenditure approach annual consumption investment",
+      "BDP/BDPTrimesecni/TrimesecniBDPsporedESS2010/125_NacSmA_Mk_01ProKv_ml.px": "gdp gross domestic product quarterly production approach",
+      "TirizamUgostitel/Turizam/TuristiNokevanja/375_Turizam_RM_TurNokMes_ml.px": "tourism tourists arrivals nights overnight stays monthly",
+      "NadvoresnaTrgovija/Indikatori/126_pokrienost_MM_ml.px": "foreign trade exports imports trade balance monthly",
+      "ZivotenStandard/LaekenIndikatorSiromastija/125_ZivStd_Mk_LaekenOPSTI_ml.px": "poverty at risk of poverty rate laeken indicators income inequality",
+      "Gradeznistvo/PodatociZaStanovi/175_GradMkZavrsStan_ml.px": "housing completed dwellings floor area construction"
+    }
+  }
+}

@@ -5,7 +5,7 @@ description: Test every tool of the europa-mcp server (Eurostat-family, agri-foo
 
 # Test the europa-mcp tools
 
-Optional argument: one or more tool names to test only those (e.g. `/test-tools eurostat_data`).
+Optional argument: one or more tool names to test only those (e.g. `/test-tools stats_data`).
 
 ## 1. Offline unit tests (mocked APIs, fast)
 
@@ -44,5 +44,5 @@ Show a compact PASS/FAIL table per tool with timings. For any FAIL:
 - Point to the responsible code in `src/europa_mcp/countries/<cc>/` (e.g. `eu/eurostat.py`, `de/genesis.py`), or `server.py`/`sourcemap.py` for find_data and propose a fix; don't change code
   unless the user asks.
 
-When adding a tool to the server, add cases for it to `CASES` in `scripts/smoke.py` and to
+When adding a tool to the server (a non-statistics source only), add cases for it to `CASES` in `scripts/smoke.py` and to
 `EXPECTED_TOOLS`.

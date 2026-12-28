@@ -68,6 +68,7 @@ def page(table_id: str) -> str:
 
 SRC = PxSource(
     prefix="bfs",
+    code="ch",
     name="BFS",
     agency="Swiss Federal Statistical Office (BFS)",
     country="Switzerland",

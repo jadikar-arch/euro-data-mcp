@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 
-from ...common import READ_ONLY, NotFound, UserError, cell, clip, compact_table, fold, safe, source_line
+from ... import confirm
+from ...common import READ_ONLY, NotFound, UserError, cell, clip, compact_table, fold, safe
 from ...preview import preview
+from ...table import citation_for, tool_call
 from ...web import Memo, fetch_json
 from . import SYNONYMS
 
@@ -174,7 +176,7 @@ async def govdata_search(
                 r.get("organization") or "",
                 clip(fmts, 40),
                 str(r.get("metadata_modified") or "")[:10],
-                f'govdata_table("{tid}")' if tid else "",
+                f'stats_describe("de", "{tid}")' if tid else "",
             ]
         )
     out = compact_table(cols, table, keep_last=False)
@@ -212,7 +214,7 @@ async def govdata_dataset(dataset_id: str, max_files: int = 15) -> str:
         "frequency": ex.get("frequency", "").rsplit("/", 1)[-1],
         "tags": ", ".join(t["name"] for t in (d.get("tags") or [])[:12]),
         "portal": f"{PORTAL}/{d['name']}",
-        "values": f'govdata_table("{tid}")' if tid else "",
+        "values": f'stats_describe("de", "{tid}")' if tid else "",
     }
     out += [f"{k}: {cell(v)}" for k, v in facts.items() if v]
     out.append(f"description: {clip(d.get('notes'), 600)}")
@@ -237,9 +239,18 @@ async def govdata_dataset(dataset_id: str, max_files: int = 15) -> str:
 
 
 @safe
-async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> str:
+async def govdata_preview(
+    dataset_id: str,
+    file: int = 1,
+    limit: int = 20,
+    confirmation: str | None = None,
+    ctx: Context | None = None,
+) -> str:
     """First rows of a CSV or JSON file of a GovData dataset (file = n from govdata_dataset).
-    Use it to see columns before downloading; Destatis tables: use govdata_table."""
+    Use it to see columns before downloading; Destatis tables: use stats_describe('de', id)."""
+    choice, refused = confirm.gate(ctx, confirmation, confirm.tool_scope("govdata_preview", dataset_id))
+    if refused:
+        return refused
     try:
         d = await ckan("package_show", id=dataset_id.strip())
     except NotFound:
@@ -250,10 +261,12 @@ async def govdata_preview(dataset_id: str, file: int = 1, limit: int = 20) -> st
     r = files[file - 1]
     url, fmt = r.get("url") or "", short_format(r.get("format") or "")
     if tid := table_id(url):
-        return f'This is Destatis table {tid}; use govdata_table("{tid}") for its values.'
+        return f'This is Destatis table {tid}; use stats_describe("de", "{tid}") for its values.'
     out = await preview(f"{d['name']} file {file}", url, fmt, limit)
-    licence = r.get("license") or d.get("license_title") or "see dataset"
-    out.append(source_line(url, licence))
+    licence = r.get("license") or d.get("license_title") or ""
+    updated = (extras(d).get("modified") or d.get("metadata_modified", ""))[:10]
+    call = tool_call("govdata_preview", [dataset_id.strip()], {"file": file, "limit": limit if limit != 20 else None})
+    out.append(citation_for("GovData", "Germany", d["name"], d.get("title", ""), updated, url, licence, choice, call))
     return "\n".join(out)
 
 

@@ -1,5 +1,68 @@
 # Changelog
 
+## Unreleased
+
+This release has 23 model-visible tools (plus `record_answer`, which only the question card calls).
+
+- **Round 2 returns exactly what was shown.** Year presets count ONE frequency (annual, else the newest period's; "last 5 years" of a monthly table = 60 months); on tables that mix years, quarters and months the confirmed call names the exact period codes; Eurostat (no period list) offers only "latest" and last N years it can count. The pop-up ends with a "You will get: …" summary of every pinned dimension (Confirm / Decline).
+- **One set of statistics tools for every office (breaking rename).** `stats_search`, `stats_describe`, `stats_codes`
+  and `stats_data` take the country as their first argument (ISO2 or `eu`) and replace the per-office tools:
+
+  | Old | New |
+  |---|---|
+  | `eurostat_search\|describe\|codes\|data` | `stats_*("eu", …)`; `agency=` only with `"eu"` |
+  | `cbs_search\|describe\|codes\|data` | `stats_*("nl", …)` |
+  | `govdata_table(id, query=…)` | `stats_data("de", id, filters={…})`; `stats_describe("de", id)` lists the values |
+  | `scb_search\|describe\|codes\|data` | `stats_*("se", …)` (Sweden) |
+  | `statfin_search\|describe\|codes\|data` | `stats_*("fi", …)` (Finland) |
+  | `statee_search\|describe\|codes\|data` | `stats_*("ee", …)` (Estonia) |
+  | `csb_search\|describe\|codes\|data` | `stats_*("lv", …)` (Latvia) |
+  | `ssb_search\|describe\|codes\|data` | `stats_*("no", …)` (Norway) |
+  | `sistat_search\|describe\|codes\|data` | `stats_*("si", …)` (Slovenia) |
+  | `bfs_search\|describe\|codes\|data` | `stats_*("ch", …)` (Switzerland) |
+  | `hagstofa_search\|describe\|codes\|data` | `stats_*("is", …)` (Iceland) |
+  | `dzs_search\|describe\|codes\|data` | `stats_*("hr", …)` (Croatia) |
+  | `cystat_search\|describe\|codes\|data` | `stats_*("cy", …)` (Cyprus) |
+  | `makstat_search\|describe\|codes\|data` | `stats_*("mk", …)` (North Macedonia) |
+  | `statmd_search\|describe\|codes\|data` | `stats_*("md", …)` (Moldova) |
+  | `ask_search\|describe\|codes\|data` | `stats_*("xk", …)` (Kosovo) |
+  | `ask_user_to_choose` (find_data's picker) | the `pick` argument of `find_data` |
+
+  Parameters follow the new names: `table_id` → `dataset_id`, `variable` → `dimension`. CBS `measures=[…]` →
+  `filters={"Measures": […]}` and `latest=true` → `last_n=1`. `find_data` rows name `stats_describe("<cc>", id)` as the
+  next call. `agri_*`, `ep_*`, `dataeu_*`, `govdata_search|dataset|preview`, `cbs_releases` and `country_guide` keep their names.
+
+- **`ask_user`: ask the user back, in their language.** One to three questions with options, shown as a card in apps
+  with MCP Apps, as a pop-up where the app supports elicitation, else as a numbered list in the chat. The model writes
+  the question; the server writes only the button words (English and German; other languages are machine-written).
+- **`find_data` asks which country first.** New `country` argument; `pick=False` turns the picker off. A question in a
+  language several countries share (German, Swedish, Romanian, Greek, Albanian, Dutch) that names no country gets an
+  "ask first" block with a suggested `ask_user` call; a note warns when EU and national definitions may differ.
+- **Round 2: the user confirms the data, and the server checks it.** `ask_user` with `kind="data"` shows the exact
+  query (dataset, filters, period) for the user to confirm and returns a signed confirmation token. Seven data tools
+  (`stats_data`, `agri_data`, `ep_meps`, `ep_votes`, `ep_query`, `dataeu_preview`, `govdata_preview`) take it as
+  `confirmation`. In an app that can ask the user (card or pop-up), a call without a valid token for exactly that query
+  is refused with a pointer to `ask_user`; a plain client that cannot ask gets the data with the line
+  `dataset choice: not confirmed by the user in the app`. Settings: `EUROPA_REQUIRE_CONFIRMATION=0` turns the check off (no refusal; the
+  citation says `dataset choice: check turned off (developer setting)`); `EUROPA_CONFIRM_KEY` (at least 32 bytes) signs tokens so
+  they survive restarts and work across several server instances, otherwise a random key per process is used. Tokens
+  are valid for 24 hours and bind to the confirmed query.
+- **One data format and a citation block.** Every office prints the same compact table (`fixed:` values, one row per
+  observation, flags kept apart, stated scales) so tables from different offices can be joined, and every data answer ends
+  with a citation block (dataset, official page, licence, retrieval date).
+- **Views on `stats_data`.** In apps with MCP Apps the result also opens an interactive table and chart built by the
+  server from the fetched rows (no generated code).
+- **How this was done.** The server rules ask every data answer to end with a short method summary: datasets (citation
+  blocks), whether the user confirmed them, filters, and any join of tables.
+- **Iceland, Croatia, Cyprus, North Macedonia, Moldova and Kosovo** (`is`, `hr`, `cy`, `mk`, `md`, `xk`): their statistics
+  offices' PxWeb APIs through the shared connector, with find_data rows and headline tables, a term list for questions in
+  Icelandic, Croatian, Greek, Macedonian, Romanian and Albanian, a country skill each, and source lines with each
+  office's reuse terms. Country and city names in those languages (*Íslandi*, *Hrvatskoj*, *Κύπρου*, *Македонија*,
+  *Chișinău*, *Prishtina*) point find_data at the country's own source.
+- An unreadable XML answer from an upstream office (DG EMPL, for example) now reads "`<host>` returned an unreadable
+  response; try again later." instead of "internal failure (ParseError)".
+- Dependency: `fastmcp` 4.2.11 with the `apps` extra; skills load from `fastmcp.skills.provider`.
+
 ## 0.6.1 (2026-12-05)
 
 - **Questions in other languages.** City and country names are recognised in their local and inflected forms

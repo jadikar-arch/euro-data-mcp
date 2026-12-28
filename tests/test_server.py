@@ -11,12 +11,17 @@ async def call(name: str, **args) -> str:
 
 async def test_tools_listed_with_short_docs():
     async with Client(server.mcp) as c:
-        tools = {t.name: t for t in await c.list_tools()}
+        tools = {
+            t.name: t
+            for t in await c.list_tools()
+            if "app" not in ((t.meta or {}).get("ui") or {}).get("visibility", ["model"])
+            or "model" in t.meta["ui"]["visibility"]
+        }
     assert set(tools) == {
-        "eurostat_search",
-        "eurostat_describe",
-        "eurostat_codes",
-        "eurostat_data",
+        "stats_search",
+        "stats_describe",
+        "stats_codes",
+        "stats_data",
         "agri_endpoints",
         "agri_data",
         "ep_meps",
@@ -32,42 +37,10 @@ async def test_tools_listed_with_short_docs():
         "govdata_search",
         "govdata_dataset",
         "govdata_preview",
-        "govdata_table",
-        "cbs_search",
-        "cbs_describe",
-        "cbs_codes",
-        "cbs_data",
         "cbs_releases",
-        "scb_search",
-        "scb_describe",
-        "scb_codes",
-        "scb_data",
-        "statfin_search",
-        "statfin_describe",
-        "statfin_codes",
-        "statfin_data",
-        "statee_search",
-        "statee_describe",
-        "statee_codes",
-        "statee_data",
-        "csb_search",
-        "csb_describe",
-        "csb_codes",
-        "csb_data",
-        "ssb_search",
-        "ssb_describe",
-        "ssb_codes",
-        "ssb_data",
-        "sistat_search",
-        "sistat_describe",
-        "sistat_codes",
-        "sistat_data",
-        "bfs_search",
-        "bfs_describe",
-        "bfs_codes",
-        "bfs_data",
         "find_data",
         "country_guide",
+        "ask_user",
     }
     for t in tools.values():
         assert len(t.description.strip().splitlines()) <= 3
@@ -77,7 +50,7 @@ async def test_tools_listed_with_short_docs():
 
 async def test_instructions_carry_disclaimer_and_citation_rule():
     assert "not affiliated" in server.INSTRUCTIONS
-    assert "source:" in server.INSTRUCTIONS
+    assert "citation block" in server.INSTRUCTIONS
 
 
 async def test_country_guides_served_as_tool_and_skill_resources():
@@ -85,7 +58,7 @@ async def test_country_guides_served_as_tool_and_skill_resources():
     assert out.startswith("# Germany") and "name: de" not in out  # frontmatter dropped
     assert (await call("country_guide", country="EU")).startswith("# EU level")
     out = await call("country_guide", country="Netherlands")
-    assert out.startswith("# Netherlands") and "cbs_search" in out
+    assert out.startswith("# Netherlands") and "stats_search" in out
     out = await call("country_guide", country="fr")
     assert (
         out.startswith("No guide for that country yet. Available: eu")
@@ -101,7 +74,24 @@ async def test_country_guides_served_as_tool_and_skill_resources():
 def test_every_country_has_a_skill_and_hints():
     from europa_mcp.countries import COUNTRIES
 
-    assert [c.CODE for c in COUNTRIES] == ["eu", "de", "nl", "se", "fi", "ee", "lv", "no", "si", "ch"]
+    assert [c.CODE for c in COUNTRIES] == [
+        "eu",
+        "de",
+        "nl",
+        "se",
+        "fi",
+        "ee",
+        "lv",
+        "no",
+        "si",
+        "ch",
+        "is",
+        "hr",
+        "cy",
+        "mk",
+        "md",
+        "xk",
+    ]
     for c in COUNTRIES:
         assert (server.SKILLS_DIR / c.CODE / "SKILL.md").is_file(), c.CODE
         assert set(c.HINTS["sources"]) <= set(server.SOURCES)
@@ -129,12 +119,12 @@ async def test_every_country_skill_has_the_standard_profile_and_names_real_tools
         registered = {t.name for t in await client.list_tools()}
     for c in COUNTRIES:
         text = (server.SKILLS_DIR / c.CODE / "SKILL.md").read_text("utf-8")
-        assert text.startswith(f"---\nname: {c.CODE}\n"), c.CODE
+        assert text.startswith(f"---\nname: {c.CODE}\n") or text.startswith(f'---\nname: "{c.CODE}"\n'), c.CODE
         profile = text.split("## Profile", 1)[1].split("\n## ", 1)[0]
         assert [m for m in PROFILE_ROWS if f"| {m} |" not in profile] == [], c.CODE
         assert f"(`{c.CODE}`)" in profile, c.CODE
         row = profile.split("| Tools |", 1)[1].split("\n", 1)[0]
-        # `a/b/c` shorthand after a prefix: eurostat_search/describe → eurostat_search, eurostat_describe
+        # `a/b/c` shorthand after a prefix: agri_endpoints/data → agri_endpoints, agri_data
         named = set()
         for group in re.findall(r"`([a-z_]+_[a-z_/]+)", row):
             prefix, *rest = group.split("/")
@@ -168,6 +158,12 @@ RULE_PHRASES = (
     "Plot inline.",
     'say "I cannot find data for this."',
     'say "I don\'t know."',
+    "How this was done",
+    "show the citation block unchanged",
+)
+JOIN_PHRASES = (
+    "same definition, unit, scale, price basis, frequency and geo level",
+    "If a check fails and cannot be aligned, say so and do not combine.",
 )
 
 
@@ -185,6 +181,15 @@ def test_answering_rules_are_in_the_instructions_every_skill_and_the_template():
     for name, text in texts.items():
         assert "## Answering rules (official use)" in text, name
         assert [p for p in RULE_PHRASES if p not in text] == [], name
+    assert [p for p in JOIN_PHRASES if p not in texts["overview"]] == []
+    assert not [n for n, t in texts.items() if n != "overview" and "join checklist" in t.lower()]
+    for phrase in ("How this was done", "show the citation block unchanged", "ask_user", "confirmation"):
+        assert phrase in server.INSTRUCTIONS, phrase
+    assert "confirmation=" in server.INSTRUCTIONS and "unless the user named" not in server.INSTRUCTIONS
+    for t in [*texts.values(), server.INSTRUCTIONS]:
+        for old in ("show them the list", "wait for their pick", "ends with a `source:` line", "source: <url>"):
+            assert old not in t, old
+    assert "wait for their choice" not in server.INSTRUCTIONS and "'source:' line" not in server.INSTRUCTIONS
 
 
 def test_the_language_of_a_question_points_only_at_the_country_whose_words_it_uses():
@@ -235,3 +240,34 @@ def test_a_comparison_of_countries_leads_with_the_eu_table_and_compare_is_not_a_
     assert order == ["Eurostat", "CBS", "Destatis", "SSB"]
     assert [r["source"] for r in server.scope_order(rows, "unemployment in the Netherlands")][0] == "CBS"
     assert {"compare", "vergleiche", "vergelijk", "compara"} <= STOPWORDS
+
+
+def test_no_old_tool_name_is_left():
+    """The per-office tools are gone; no doc, skill, script or test may still name them (CHANGELOG and the
+    design docs quote them on purpose)."""
+    import re
+    import subprocess
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    prefixes = "scb|statfin|statee|csb|ssb|sistat|bfs|hagstofa|dzs|cystat|makstat|statmd"
+    old = re.compile(
+        rf"\b(?:(?:{prefixes}|eurostat|cbs|ask)_(?:search|describe|codes|data)|govdata_tabl[e]|stats_cod[e])\b"
+    )
+    files = subprocess.run(
+        ["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    skip = ("docs/superpowers/", ".superpowers/")
+    hits = []
+    for name in files:
+        if name == "CHANGELOG.md" or name.startswith(skip):
+            continue
+        path = root / name
+        if not path.is_file() or name.endswith((".gz", ".lock")):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        hits += [f"{name}: {m.group(0)}" for m in old.finditer(text)]
+    assert not hits, "\n".join(sorted(set(hits)))
