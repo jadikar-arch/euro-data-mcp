@@ -206,9 +206,14 @@ for the latest unreleased code, `uvx --from git+https://github.com/jadikar-arch/
 
 ## Releasing to PyPI
 
-1. Raise `version` in `pyproject.toml` and add a section to `CHANGELOG.md`.
-2. `rm -rf dist && uv build`
-3. `uv publish` (token in `UV_PUBLISH_TOKEN`; never commit it).
+1. Release from an up-to-date `main`, after the branch is merged.
+2. Raise `version` in `pyproject.toml` (this release: 0.7.0, a minor bump, because tools were renamed and added), move
+   the CHANGELOG "Unreleased" section under that version with the date, and commit.
+3. Build and check: `rm -rf dist && uv build && uv run --with twine twine check dist/*`
+4. Publish: `set -a; source .env; set +a; uv publish` (`uv` reads `UV_PUBLISH_TOKEN` from `.env`; never commit it).
+   For a dry run use `--publish-url https://test.pypi.org/legacy/` with that index's own token.
+5. Tag: `git tag vX.Y.Z && git push origin vX.Y.Z`
+6. Check that `uvx europa-mcp@X.Y.Z` starts.
 
 A version number can be published only once.
 
