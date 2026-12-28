@@ -293,6 +293,8 @@ def parens_unit(text: str) -> tuple[str, str]:
     inner = m.group(1).strip()
     scale = scale_of(inner)
     low = inner.lower()
+    if not scale and re.fullmatch(r"['’`]?000['’`]?s?", low):  # "(000's)", "(000s)", "('000)"
+        return "", "thousands"
     if re.search(r"=\s*100\b", low):
         return f"index ({inner})", scale
     rest = re.sub(r"thousands?|tausend|tsd|millions?|mio|mln|billions?|mrd|1\s?000|x", "", low)

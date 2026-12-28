@@ -181,6 +181,14 @@ class Fake:
         required = [v["code"] for v in meta["variables"] if not v.get("elimination") and v["code"] not in sel]
         if required:
             return httpx.Response(400, text="Bad Request")
+        if path == "POP/CODED.px":
+            ps = ["50", "51"] if sel["PERIOD"]["filter"] != "top" else ["51"]
+            ps = [c for c in sel["PERIOD"]["values"] if c in ("50", "51")] if sel["PERIOD"]["filter"] == "item" else ps
+            cols = [{"code": "PERIOD", "text": "Period", "type": "t"}] + [
+                {"code": "x", "text": "x", "type": "c"}
+            ] * len(sel["ContentsCode"]["values"])
+            rows = [{"key": [p], "values": ["9"] * len(sel["ContentsCode"]["values"])} for p in ps]
+            return httpx.Response(200, json={"columns": cols, "comments": [], "data": rows})
         if path == "EMP/UN01":
             months = ["2026M08", "2026M09"]
             top = int(sel["Month"]["values"][0]) if sel["Month"]["filter"] == "top" else None
@@ -1070,3 +1078,61 @@ def test_a_dimension_is_a_geography_by_its_name_as_a_whole_word_not_a_substring(
     assert pxweb.dimension_kind({**var, "code": "Reg", "text": "Region of residence"}) == "geo"
     assert pxweb.dimension_kind({**var, "code": "F", "text": "Area of study"}) == "other"
     assert pxweb.dimension_kind({**var, "code": "G", "text": "Geographical origin of sales"}) == "other"
+
+
+def coded_table(texts: list[str]) -> dict:
+    return {
+        "title": "Coded periods",
+        "variables": [
+            {
+                "code": "ContentsCode",
+                "text": "measure",
+                "values": ["A", "B"],
+                "valueTexts": texts,
+            },
+            {"code": "PERIOD", "text": "Period", "values": ["50", "51"], "valueTexts": ["2024", "2025"], "time": True},
+        ],
+    }
+
+
+async def test_a_time_variable_with_index_codes_shows_its_labels_as_the_period(fake):
+    TABLES["POP/CODED.px"] = coded_table(["Total (000's)", "Males (000's)"])
+    pxweb.META.clear()
+    mcp = FastMCP("t")
+    register_px(mcp, SRC)
+    try:
+        out = await call(mcp, "stats_data", country="tst", dataset_id="POP/CODED.px", filters={"ContentsCode": ["*"]})
+        assert "2025" in out and "51" not in out
+        out = await call(
+            mcp, "stats_data", country="tst", dataset_id="POP/CODED.px", filters={"ContentsCode": ["*"]}, last_n=2
+        )
+        assert "2024" in out and "2025" in out and "50" not in out
+        assert fake.posts[-1]["query"][1]["selection"]["values"] == ["50", "51"]
+        out = await call(
+            mcp, "stats_data", country="tst", dataset_id="POP/CODED.px", filters={"ContentsCode": ["*"]}, since="2025"
+        )
+        assert "2025" in out and "2024" not in out
+        assert fake.posts[-1]["query"][1]["selection"]["values"] == ["51"]
+        assert "thousands" in out
+    finally:
+        del TABLES["POP/CODED.px"]
+
+
+async def test_scale_only_when_every_measure_label_states_it(fake):
+    TABLES["POP/CODED.px"] = coded_table(["Total (000's)", "Males"])
+    pxweb.META.clear()
+    mcp = FastMCP("t")
+    register_px(mcp, SRC)
+    try:
+        out = await call(mcp, "stats_data", country="tst", dataset_id="POP/CODED.px", filters={"ContentsCode": ["*"]})
+        assert "thousands" not in out
+    finally:
+        del TABLES["POP/CODED.px"]
+
+
+def test_parens_unit_reads_thousand_markers():
+    from europa_mcp.table import parens_unit
+
+    for t in ("Total (000's)", "Total (000s)", "Total ('000)", "Total ('000s)"):
+        assert parens_unit(t)[1] == "thousands", t
+    assert parens_unit("Rate (15-64)") == ("", "")

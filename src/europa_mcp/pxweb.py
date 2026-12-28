@@ -483,6 +483,14 @@ async def table_meta(src: PxSource, tid: str) -> dict[str, Any]:
                     "contents": v["code"].lower() == "contentscode",
                 }
             )
+        for v in out:  # codes that are an office's own index ('51') while the labels are the periods ('2025')
+            if v["time"] and not all(PERIOD_CODE.match(x) for x in v["values"]):
+                if (
+                    v["values"]
+                    and all(PERIOD_CODE.match(x) for x in v["texts"])
+                    and len(set(v["texts"])) == len(v["values"])
+                ):
+                    v["period_of"] = dict(zip(v["values"], v["texts"], strict=True))
         if not any(v["time"] for v in out):  # some servers flag no time variable: recognise it by code and values
             for v in out:
                 if v["code"] in src.time_codes and v["values"] and all(PERIOD_CODE.match(x) for x in v["values"]):
@@ -554,12 +562,13 @@ def in_range(code: str, since: str | None, until: str | None) -> bool:
 
 
 def periods_between(var: dict[str, Any], since: str | None, until: str | None) -> list[str]:
-    if any(period_key(c)[0] == 0 for c in var["values"]):
+    of = var.get("period_of") or {}
+    if any(period_key(of.get(c, c))[0] == 0 for c in var["values"]):
         raise UserError(f"{var['code']} does not hold plain periods, so since/until do not apply; use a filter.")
-    out = [c for c in var["values"] if in_range(c, since, until)]
+    out = [c for c in var["values"] if in_range(of.get(c, c), since, until)]
     if not out:
         raise UserError(f"No periods of {var['code']} between {since or 'the start'} and {until or 'the end'}.")
-    return sorted(out, key=period_key)
+    return sorted(out, key=lambda c: period_key(of.get(c, c)))
 
 
 def codes_call(src: PxSource, dimension: str, words: str | None = None) -> str:
@@ -809,9 +818,10 @@ async def px_data(
         elif v["time"]:
             n = max(1, min(last_n or 1, len(v["values"])))
             # 'top' needs a time variable the server knows; an inferred one gets its newest periods by name
+            of = v.get("period_of") or {}
             sel = (
-                {"filter": "item", "values": sorted(v["values"], key=period_key)[-n:]}
-                if v.get("inferred")
+                {"filter": "item", "values": sorted(v["values"], key=lambda c: period_key(of.get(c, c)))[-n:]}
+                if v.get("inferred") or of
                 else {"filter": "top", "values": [str(n)]}
             )
         elif len(v["values"]) == 1 or (v["contents"] and len(v["values"]) <= MAX_DEFAULT_MEASURES):
@@ -888,7 +898,8 @@ async def px_data(
                 total = var_of[d]["total"] == codes[d]
                 names[d] = total_label("T" if total else codes[d], names[d])
         if time_at is not None:
-            period = normalize_period(codes.pop(dim_ids[time_at]))
+            raw = codes.pop(dim_ids[time_at])
+            period = normalize_period((var_of.get(time_code) or {}).get("period_of", {}).get(raw, raw))
             names.pop(dim_ids[time_at])
             codes["period"] = period
         for i, v in enumerate(rec["values"][: len(measures)]):
