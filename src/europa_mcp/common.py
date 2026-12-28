@@ -13,6 +13,8 @@ from typing import Any
 
 from platformdirs import user_cache_dir
 
+from .langdata import COUNTRY_FORMS, EU_QUESTION_WORDS
+
 log = logging.getLogger("europa_mcp")
 
 
@@ -164,7 +166,9 @@ QUESTION_WORDS: dict[str, str] = {
     "ro": "cati cat cum care ce este sunt un o si in la de are au a ultimul ultima",
     "sq": "sa cili cila cilat cfare eshte jane ka nje dhe ne te e i per fundit",
 }
+QUESTION_WORDS = {**QUESTION_WORDS, **EU_QUESTION_WORDS}
 STOPWORDS |= {fold(w) for words in QUESTION_WORDS.values() for w in words.split()}
+STOPWORDS |= {fold(w) for names in COUNTRY_FORMS.values() for w in names.split()}
 TOPIC_STOPWORDS = frozenset(STOPWORDS)  # filler words and country names only
 STOPWORDS |= PLACES
 
@@ -287,6 +291,11 @@ COUNTRY_NAMES: dict[str, str] = {
         for name in names.split()
     },
 }
+
+
+for _code, _names in COUNTRY_FORMS.items():  # country names in their own language (langdata.py)
+    for _name in _names.split():
+        COUNTRY_NAMES.setdefault(fold(_name), _code)
 
 
 def countries_in(query: str) -> list[str]:

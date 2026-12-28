@@ -78,9 +78,13 @@ the national office. Each example below was tested (`eval/run_eval.py --set read
 | Română | *Care este rata șomajului în Moldova?* · *Câți locuitori are Chișinăul?* | NBS Moldova |
 | Shqip | *Popullsia e Prishtinës* · *Inflacioni në Kosovë* · *Norma e papunësisë* | ASK |
 
-**Not supported as question languages:** Polish, Czech, Slovak, Hungarian, Lithuanian, Bulgarian and Portuguese.
-Ask in English instead (Eurostat covers those countries), or use a country whose office is already connected.
-A national office for them is not connected yet, so there are no tables in those languages to match against.
+**Countries without their own office** (French, Italian, Spanish, Portuguese, Polish, Czech, Slovak, Hungarian,
+Lithuanian, Bulgarian, Danish, Greek ...): everyday questions on the main topics (population, unemployment, inflation,
+wages, GDP, house prices, births, life expectancy, tourism nights, exports and imports) are understood and answered from
+Eurostat, e.g. *Quante persone vivono in Italia?*, *Taxa de desemprego em Portugal*, *Ceny bytů v Česku*. Other topics
+and other words: ask in English. Not covered as question languages: Maltese, Finnish-Swedish variants and smaller
+languages not listed above; Estonian, Latvian, Slovenian, Croatian, Romanian, Albanian, Macedonian, Icelandic,
+Norwegian, Swedish, Finnish, Dutch and German questions go to their national office as before.
 
 `find_data(topic, country=…)` takes an ISO2 code or the country's name (`se`, `Sweden`, `Kosovo`) and then lists that
 country's own office plus the EU-wide sources, never another country's national tables. The United Kingdom

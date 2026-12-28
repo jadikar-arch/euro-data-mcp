@@ -10,7 +10,7 @@ from ...common import load_hints
 CODE = "eu"
 NAME = "European Union"
 HINTS = load_hints(__name__)
-SYNONYMS: dict[str, list[str]] = {}  # English titles; EU-specific synonyms are in hints.json
+from .multilingual import PHRASES, SYNONYMS  # noqa: E402,F401 - English titles; more EU synonyms are in hints.json
 
 
 def register(mcp: FastMCP) -> None:
