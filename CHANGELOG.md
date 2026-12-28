@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Fresher find_data index.** The bundled map snapshot now includes 135 more Eurostat tables and 50 more
+  Destatis tables (30388 entries).
+- Dependencies refreshed: fastmcp 4.2.11, mcp 2.4.1, httpx 0.29.0, starlette 1.11.2, uvicorn 0.58.0.
+- `server.json` (MCP registry entry) now reports version 0.6.1, matching the package.
+
 ## 0.6.1 (2026-12-05)
 
 - **Questions in other languages.** City and country names are recognised in their local and inflected forms
