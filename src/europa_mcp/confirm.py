@@ -171,8 +171,8 @@ def is_mixed(dims: list[Dimension]) -> bool:
 
 
 def codes_between(codes: list[str], since: str | None, until: str | None) -> list[str]:
-    lo, hi = (since or "").strip(), (until or "").strip()
-    return [c for c in codes if c >= lo and (not hi or c[: len(hi)] <= hi)]
+    """The codes within since..until, compared as normalised periods (as the connectors do)."""
+    return [c for c in codes if in_period_range(normalize_period(c), since, until)]
 
 
 def pick_periods(dims: list[Dimension], last_n: int | None, since: str | None, until: str | None) -> list[str]:

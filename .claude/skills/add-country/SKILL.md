@@ -48,7 +48,7 @@ cell symbols on real data.
   the titles come in (is English available?).
 - Reuse protocol code when the API family already exists here: SDMX 2.1 / JSON-stat →
   `countries/eu/eurostat.py` (`parse_structure`, `jsonstat_rows`); plain REST/JSON → `countries/de/genesis.py`.
-- Write `NOTES.md`, then **stop and propose the connector and its scope (no new tools) to the user.
+- Write `NOTES.md`, then **stop and propose the connector and its scope (no new tools)** to the user.
 
 ## 2. Implement
 

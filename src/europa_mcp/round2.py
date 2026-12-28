@@ -333,7 +333,8 @@ def fields_for(p: Plan, w: dict[str, str], summary: bool = True) -> list[Fld]:
     dimension the query pins - also those never asked - to confirm or decline."""
     dims = p.dims or []
     labels = years_labels(w)
-    offered = list(preset_counts(dims, freq_pin(dims, [])))
+    f = freq_dim(dims)
+    offered = list(preset_counts(dims, freq_pin(dims, preselected(f, p.ref) if f else [])))
     pre = [labels[k] for k in offered]
     out = [Fld(f"y{p.idx}", f"{w['years']} ({p.title})", pre, {labels[k]: [k] for k in offered})]
     for d in dims:

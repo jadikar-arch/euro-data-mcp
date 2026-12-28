@@ -247,3 +247,30 @@ async def test_popup_confirm_at_the_summary_mints_the_pinned_call(install):
             out = text(await c.call_tool("ask_user", {"questions": qs}, raise_on_error=False))
         (_, _, filters), _, _ = call_of(out)
         assert filters["geo"] == ["R7"] and filters["Measures"] == ["M0"]
+
+
+def monthly_cbs_dims():
+    codes = [(f"{y}MM{m:02d}", f"{y} m{m}") for y in range(2015, 2025) for m in range(1, 13)]
+    return [Dimension("Perioden", "Perioden", codes, "time", None), Dimension("M", "M", [("M1", "x")], "measure", None)]
+
+
+def test_since_until_are_compared_as_normalised_periods():
+    dims = monthly_cbs_dims()
+    confirmed = resolved("nl", dims, {"since": "2018MM01", "until": "2022MM12", "filters": {"M": ["M1"]}})
+    assert (confirmed.since, confirmed.until) == ("2018MM01", "2022MM12")
+    model = confirm.resolve_dims(stats.DataQuery("nl", "x", {"M": ["M1"]}, since="2018-01", until="2023-06"), dims)
+    assert model.until == "2023MM06" and confirm.scope_of(model) != confirm.scope_of(confirmed)
+    same = confirm.resolve_dims(stats.DataQuery("nl", "x", {"M": ["M1"]}, since="2018-01", until="2022-12"), dims)
+    assert confirm.scope_of(same) == confirm.scope_of(confirmed)
+
+
+def test_popup_presets_follow_the_preselected_frequency():
+    w = ask.words("en")
+    ref = DatasetRef(country="eu", dataset_id="x", preselect={"freq": ["W"]})
+    p = Plan(0, ref, "T", eurostat_dims([("A", "Annual"), ("W", "Weekly")]))
+    years = round2.fields_for(p, w)[0]
+    assert years.options == ["Latest", "Last 5 years"]  # 10 years = 520 weeks > 500
+    for label, (key,) in years.values.items():
+        item = round2.item_from(p, {"y0": [key]})
+        want = {"latest": 1, "last_5": 260}[key]
+        assert round2.query_for(item, p.dims).last_n == want, label
