@@ -254,7 +254,7 @@
    "split": "dev"
   },
   {
-   "query": "Kolika je stopa nezaposlenosti?",
+   "query": "Kolika je stopa nezaposlenosti u Hrvatskoj?",
    "expected_source": "DZS",
    "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen",
    "topic": "unemp",

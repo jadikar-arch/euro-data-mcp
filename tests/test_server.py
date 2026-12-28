@@ -299,3 +299,12 @@ async def test_find_data_and_country_guide_handle_names_and_the_uk_alike():
         args = {"query": "x", "pick": False} if tool == "find_data" else {}
         out = await call(tool, country="UK", **args)
         assert out.startswith("Error") and "United Kingdom" in out
+
+
+async def test_the_server_reports_europas_own_version_not_fastmcps():
+    from importlib import metadata
+
+    async with Client(server.mcp) as c:
+        info = c.server_info
+    assert info.name == "europa" and info.version == metadata.version("europa-mcp")
+    assert info.version != metadata.version("fastmcp")

@@ -123,7 +123,7 @@ PLACES = set(
     "mosfellsbaer zagreb zagrebu zagreba rijeka rijeci osijek osijeku zadar zadru dubrovnik dubrovniku varazdin "
     "karlovac sibenik nicosia lefkosia λευκωσια λευκωσιασ limassol lemesos λεμεσοσ λεμεσου larnaca larnaka λαρνακα "
     "λαρνακασ paphos pafos παφοσ παφου famagusta skopje bitola kumanovo prilep tetovo ohrid veles stip strumica "
-    "gostivar скопје битола куманово прилеп тетово охрид велес штип струмица гостивар chisinau chisinaului balti "
+    "gostivar скопје битола куманово прилеп тетово охрид велес штип струмица гостивар chisinau chisinaului chisinaul balti "
     "tiraspol cahul orhei comrat soroca ungheni pristina prishtina prishtine prishtines prizren peja pec peje gjakova "
     "gjakove mitrovica mitrovice ferizaj gjilan vushtrri podujeve lipjan "
     # Dutch municipalities and provinces
@@ -131,7 +131,7 @@ PLACES = set(
     "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
     "limburg brabant overijssel zeeland holland "
     # German cities, and the Greek, Latvian and Albanian forms a question uses
-    "nederland nederlandse berlin hamburg munchen munich koln cologne frankfurt stuttgart dusseldorf daugavpili rigaa λεμεσο λευκωσια "
+    "nederland nederlandse chisinaul berlin hamburg munchen munich koln cologne frankfurt stuttgart dusseldorf daugavpili rigaa λεμεσο λευκωσια "
     "prishtina".split()
 )
 
@@ -151,9 +151,9 @@ QUESTION_WORDS: dict[str, str] = {
     "ein eine einen im ins",
     "nl": "hoog nu er worden wordt geworden gestegen duurder gemiddelde gemiddeld heeft hebben was waar waarom "
     "wanneer wie wat is zijn dit dat deze",
-    "sv": "hur mycket manga vad ar den det ett en har stor stora fods bor finns senaste gick",
+    "sv": "stigit hur mycket manga vad ar den det ett en har stor stora fods bor finns senaste gick",
     "fi": "kuinka paljon monta montako paljonko mika mitka onko on ovat suuri ja etta nyt viimeisin",
-    "et": "kui palju mitu mis mida kas on ja suur praegu viimane kus millal",
+    "et": "tousnud kasvanud kui palju mitu mis mida kas on ja suur praegu viimane kus millal",
     "lv": "cik kads kada kas ir un vai kur kad liels lielais pedejais",
     "no": "hvor mange mye hva er det en et og pa av til for hvem hvilke hvordan stor store har siste fodes bor",
     "sl": "se si koliko kaksna kaksen kaj je so v na za z s ali zadnji kdaj kje kolikšna",
@@ -247,7 +247,7 @@ COUNTRY_NAMES: dict[str, str] = {
             "BG": "bulgaria bulgarian",
             "HR": "croatia croatian hrvatska hrvatske hrvatskoj hrvatsku kroatien croatie croacia croazia kroatie zagreb "
             "zagrebu zagreba rijeka rijeci osijek osijeku zadar zadru dubrovnik dubrovniku",
-            "CY": "cyprus cypriot kypros kipros cipro chypre zypern cypern κυπροσ κυπρου κυπρο nicosia lefkosia λευκωσια "
+            "CY": "cyprus cypriot kypros kipros cipro chypre zypern cypern κυπροσ κυπρου κυπρο nicosia lefkosia λευκωσια λεμεσο "
             "limassol lemesos λεμεσοσ larnaca larnaka λαρνακα paphos pafos παφοσ",
             "CZ": "czechia czech",
             "DK": "denmark danish danemark danimarca dinamarca denemarken",
@@ -279,7 +279,7 @@ COUNTRY_NAMES: dict[str, str] = {
             "akureyri",
             "MK": "macedonia macedonian makedonija macedoine mazedonien nordmazedonien македонија македонски "
             "македонска skopje скопје bitola битола kumanovo куманово ohrid охрид",
-            "MD": "moldova moldovan moldovei moldavie moldau moldawien moldavia chisinau chisinaului balti tiraspol",
+            "MD": "moldova moldovan moldovei moldavie moldau moldawien moldavia chisinau chisinaului chisinaul balti tiraspol",
             "XK": "kosovo kosovar kosova kosove kosoves pristina prishtina prishtine prishtines prizren peja gjakova",
             "CH": "switzerland swiss schweiz schweizer suisse svizzera zurich zurigo genf geneve geneva ginevra basel suiza "
             "basilea bern berne berna lausanne losanna winterthur luzern lucerne lugano zwitserland",

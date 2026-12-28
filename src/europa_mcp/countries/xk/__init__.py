@@ -85,6 +85,9 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "rate": ("norma", "shkalla"),
+        "exports": ("eksportet",),
+        "imports": ("importet",),
         "expectancy": ("jetëgjatësia", "jetëgjatësi"),
         "tourists": ("turistë", "turistët"),
     },

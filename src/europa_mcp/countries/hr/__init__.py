@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "hr"
 NAME = "Croatia"
@@ -80,6 +80,14 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "births": ("djece rodi", "djeca rodi"),
     "life expectancy": ("očekivano trajanje života", "očekivani životni vijek", "životni vijek"),
 }
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "rate": ("stopa", "stope"),
+    },
+)
 
 
 def register(mcp: FastMCP) -> None:

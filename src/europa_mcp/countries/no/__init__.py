@@ -202,6 +202,11 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "exports": ("eksporterer",),
+        "imports": ("importerer",),
+        "prices": ("koster",),
+        "house": ("bolig", "boliger"),
+        "housing": ("bolig", "boliger"),
         "births": ("født", "fødes", "fødte"),
         "wages": ("gjennomsnittslønn", "gjennomsnittslønna"),
         "expectancy": ("levealder", "levealderen"),

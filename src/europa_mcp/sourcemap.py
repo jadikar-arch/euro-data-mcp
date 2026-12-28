@@ -401,6 +401,35 @@ class SourceMap:
         ranked.sort(key=lambda t: t[0])
         return [{**r, "coverage": -k[0] / len(groups)} for k, r in ranked]
 
+    def suggest(self, query: str) -> str | None:
+        """The query with each unknown word replaced by the closest word of the map (edit distance), or None when
+        every word is known or nothing is close: 'unemploymnt germany' → 'unemployment germany'."""
+        import difflib
+
+        try:
+            with self.db:
+                self.db.execute(
+                    "CREATE VIRTUAL TABLE IF NOT EXISTS temp.entries_vocab USING fts5vocab(main, entries_fts, 'row')"
+                )
+            counts = {t: n for t, n in self.db.execute("SELECT term, doc FROM temp.entries_vocab")}
+        except sqlite3.Error:
+            return None
+        known = {*counts, *self.synonyms}
+        fixed, changed = [], False
+        for tok in re.findall(r"\w+", query):
+            f = fold(tok)
+            if len(f) < 5 or f in known or f in STOPWORDS:
+                fixed.append(tok)
+                continue
+            near = [t for t in counts if t[0] == f[0] and abs(len(t) - len(f)) <= 2]
+            best = difflib.get_close_matches(f, near, n=5, cutoff=0.8)
+            if best:
+                fixed.append(max(best, key=lambda t: counts[t]))
+                changed = True
+            else:
+                fixed.append(tok)
+        return " ".join(fixed) if changed else None
+
     def export(self, out: Path) -> int:
         rows = self.db.execute(
             "SELECT source, id, title, path, period, updated, call, detail, keywords FROM entries ORDER BY source, id"

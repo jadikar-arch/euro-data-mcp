@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+**find_data ranking (from the 0.7.0 tester report; scores in `eval/questions/BASELINE.md`):**
+
+- `country=` filters: only that country's own office(s) plus the EU-wide sources are listed; the coverage cut-off is
+  taken separately for national and EU rows (also when a country is named in the question). It accepts country names
+  (`Germany`, `Kosovo`) like `country_guide`; `UK`/`GB` is rejected with a reason in both tools.
+- Missing local words added with inflected forms (average wages, life expectancy, overnight stays, house prices,
+  GDP, live births) and multi-word local terms (`PHRASES`), English terms for Destatis and CBS titles, German sibling
+  words (*Arbeitslosigkeit* finds *Arbeitslose*). GovData catalogue rows rank below matching statistics tables.
+- Full-sentence questions: question words per language are not topic words; "how many people live" (and its
+  translations) is population; babies/born are births. "Did you mean" when a query finds nothing.
+- The server reports europa-mcp's own version. Eval sets run on the packaged snapshot only (no live refresh).
+
 This release has 23 model-visible tools (plus `record_answer`, which only the question card calls).
 
 - **Round 2 returns exactly what was shown.** Year presets count ONE frequency (annual, else the newest period's; "last 5 years" of a monthly table = 60 months); on tables that mix years, quarters and months the confirmed call names the exact period codes; Eurostat (no period list) offers only "latest" and last N years it can count. The pop-up ends with a "You will get: …" summary of every pinned dimension (Confirm / Decline).

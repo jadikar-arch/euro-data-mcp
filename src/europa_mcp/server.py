@@ -17,6 +17,7 @@ import sys
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -167,7 +168,15 @@ async def lifespan(_server: FastMCP) -> AsyncIterator[None]:
             await c.stop()
 
 
-mcp = FastMCP("europa", instructions=INSTRUCTIONS, lifespan=lifespan)
+def own_version() -> str:
+    """europa-mcp's own version (the server would otherwise report FastMCP's)."""
+    try:
+        return metadata.version("europa-mcp")
+    except metadata.PackageNotFoundError:  # run from a source tree that was never installed
+        return "0+unknown"
+
+
+mcp = FastMCP("europa", instructions=INSTRUCTIONS, lifespan=lifespan, version=own_version())
 for _c in COUNTRIES:
     _c.register(mcp)
 ask.register(mcp)
@@ -269,9 +278,9 @@ def ranked_matches(
     # Catalogue rows (a portal's topic listing) rank below the statistics tables that match, and do not set the
     # coverage bar for them: 'population' must show Destatis 12411-0010 before 'Population and society data from ...'.
     ranked = sorted(ranked, key=lambda r: r["source"] in CATALOGUES)
-    # The coverage cut-off is taken separately for EU and national rows when country= scopes the answer: a weaker
+    # The coverage cut-off is taken separately for EU and national rows when a country is given or named: a weaker
     # national match still shows next to a perfect EU table.
-    split = bool(geo and geo != "EU" and not sources)
+    split = bool((geo and geo != "EU" or countries_in(query)) and not sources)
     best_of: dict[Any, float] = {}
     for r in ranked:
         if r["source"] not in CATALOGUES or not best_of.get(bar_key(r, eu, split)):
@@ -738,7 +747,9 @@ async def find_data(
     ]
     fallback = f'# not it? dataeu_search("{query}") searches 1.9M datasets from EU and national portals'
     if not rows:
-        return "\n".join([f"No mapped source matches '{query}'.", *notes, fallback])
+        near = get_map().suggest(query)
+        mean = [f'# did you mean: find_data("{near}")'] if near else []
+        return "\n".join([f"No mapped source matches '{query}'.", *mean, *notes, fallback])
     if reply == CLOSED:
         return "\n".join([*match_table(query, rows), *notes, CLOSED_NOTE, fallback])
     if pick and not asking and len(rows) > 1 and can_elicit(ctx):

@@ -811,3 +811,33 @@ def test_catalogue_rows_do_not_set_the_coverage_bar_for_the_tables(monkeypatch):
     )
     got = [r["source"] for r in server.ranked_matches("unemployment rate", None, 4, 10, country="de")]
     assert got[0] == "Destatis"
+
+
+# ---- 'did you mean' when nothing matches -------------------------------------------------------------------------
+
+
+def test_suggest_corrects_a_misspelt_word_to_the_closest_word_of_the_map():
+    m = px_map()
+    assert m.suggest("unemploymnt germany") == "unemployment germany"
+    assert m.suggest("Unemployment rate") is None  # nothing to correct
+    assert m.suggest("qqqqqqqq") is None  # nothing close
+
+
+async def test_find_data_offers_a_did_you_mean_when_nothing_matches(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", px_map())
+    out = await call(query="unemploymnt germany", pick=False)
+    assert out.startswith("No mapped source matches 'unemploymnt germany'.")
+    assert '# did you mean: find_data("unemployment germany")' in out
+
+
+def test_seaport_cargo_exports_finds_the_cbs_seaport_table(monkeypatch):
+    m = SourceMap(":memory:", synonyms=server.all_synonyms())
+    titles = {
+        "85598NED": "Zeevaart; overgeslagen gewicht, zeehaven, vervoerstroom, soort lading",
+        "84747NED": "Samenstelling ontwikkeling goederenexport: kenmerk exporteur",
+        "85942NED": "Multinationals en niet-multinationals; kerncijfers, bedrijfstak",
+    }
+    m.replace("CBS", [{**ENTRY, "source": "CBS", "id": i, "title": t, "call": "c"} for i, t in titles.items()])
+    monkeypatch.setattr(server, "SOURCE_MAP", m)
+    got = server.ranked_matches("seaport cargo exports", None, 4, 10, country="nl")
+    assert got[0]["id"] == "85598NED"

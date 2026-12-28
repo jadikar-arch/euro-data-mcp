@@ -109,6 +109,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "unemployment": ("tööpuudus", "tööpuuduse"),
         "expectancy": ("eluiga", "eluea"),
         "nights": ("ööbimised", "ööbimine", "ööbimiste", "ööbimisi"),
         "overnight": ("ööbimised", "ööbimine"),

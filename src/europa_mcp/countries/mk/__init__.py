@@ -88,6 +88,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "average": ("просечна", "просечен", "просечно"),
         "births": ("живородени", "живородените"),
     },
 )  # 0.7.1: everyday words found missing, with inflected forms

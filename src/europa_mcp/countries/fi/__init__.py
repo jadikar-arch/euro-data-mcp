@@ -124,9 +124,11 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "gdp": ("bruttokansantuotteen", "bruttokansantuotetta", "bkt"),
+        "growth": ("kasvu",),
         "wages": ("keskipalkka", "keskipalkat", "keskiansio", "keskiansiot"),
         "expectancy": ("elinajanodote", "elinajanodotteen"),
-        "nights": ("yöpymiset", "yöpymisiä", "yöpyminen", "yöpymisten"),
+        "nights": ("yöpymiset", "yöpymisiä", "yöpyminen", "yöpymisten", "hotelliyöpymiset", "hotelliyöpymisten"),
         "overnight": ("yöpymiset", "yöpyminen"),
     },
 )  # 0.7.1: everyday words found missing, with inflected forms

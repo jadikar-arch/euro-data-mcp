@@ -128,12 +128,16 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "exports": ("exporterar",),
+        "imports": ("importerar",),
+        "prices": ("kostar",),
+        "hotels": ("hotell", "hotellen"),
         "births": ("föds", "födas"),
         "wages": ("medellön", "medellönen", "genomsnittslön", "genomsnittslönen"),
         "expectancy": ("medellivslängd", "medellivslängden", "livslängd"),
         "nights": ("gästnätter", "gästnätterna", "övernattningar"),
         "overnight": ("gästnätter", "övernattningar"),
-        "house": ("bostadspriser", "bostadspriserna", "huspriser", "fastighetspriser"),
+        "house": ("hus", "huset", "bostadspriser", "bostadspriserna", "huspriser", "fastighetspriser"),
     },
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).

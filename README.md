@@ -56,7 +56,7 @@ Every number below was fetched through Europa's own MCP tools (no other data), t
 
 Questions work in the languages of the countries covered, not only in English. Europa translates the topic
 words, recognises city and country names in their local forms (*Suomessa*, *Sloveniji*, *Genève*) and leads with
-the national office. Each example below was tested and returns the right table first or second.
+the national office. Each example below was tested (`eval/run_eval.py --set readme`) and returns the right office's table in the first three results. Without a country in the question, the EU-wide Eurostat table may come first.
 
 | Language | Example question | Answered from |
 |---|---|---|
@@ -72,11 +72,20 @@ the national office. Each example below was tested and returns the right table f
 | Latviešu | *Iedzīvotāju skaits Rīgā* · *Inflācija Latvijā* | CSB |
 | Slovenščina | *Število prebivalcev Ljubljane* · *Brezposelnost v Sloveniji* | SiStat |
 | Íslenska | *Hversu margir búa í Reykjavík?* · *Hvað er atvinnuleysi á Íslandi?* | Hagstofa |
-| Hrvatski | *Koliko stanovnika ima Zagreb?* · *Kolika je stopa nezaposlenosti?* · *Inflacija u Hrvatskoj* | DZS |
+| Hrvatski | *Koliko stanovnika ima Zagreb?* · *Kolika je stopa nezaposlenosti u Hrvatskoj?* · *Inflacija u Hrvatskoj* | DZS |
 | Ελληνικά | *Πόσος είναι ο πληθυσμός της Κύπρου;* · *Ποσοστό ανεργίας στην Κύπρο* | CYSTAT |
 | Македонски | *Колку е невработеноста во Македонија?* · *просечна плата* | MakStat |
 | Română | *Care este rata șomajului în Moldova?* · *Câți locuitori are Chișinăul?* | NBS Moldova |
 | Shqip | *Popullsia e Prishtinës* · *Inflacioni në Kosovë* · *Norma e papunësisë* | ASK |
+
+**Not supported as question languages:** Polish, Czech, Slovak, Hungarian, Lithuanian, Bulgarian and Portuguese.
+Ask in English instead (Eurostat covers those countries), or use a country whose office is already connected.
+A national office for them is not connected yet, so there are no tables in those languages to match against.
+
+`find_data(topic, country=…)` takes an ISO2 code or the country's name (`se`, `Sweden`, `Kosovo`) and then lists that
+country's own office plus the EU-wide sources, never another country's national tables. The United Kingdom
+(`UK`/`GB`) is rejected with a reason: it left the EU, so Eurostat has no current UK figures, and no UK office is connected.
+A misspelt word that finds nothing gets a *did you mean* suggestion.
 
 Tables keep the language their office publishes them in (Destatis, CBS and BFS: German or Dutch; the others: English);
 the assistant translates the answer for you.

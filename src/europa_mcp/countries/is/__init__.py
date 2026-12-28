@@ -344,6 +344,8 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "wages": ("meðallaun",),
+        "salaries": ("meðallaun",),
         "expectancy": ("ævilengd", "meðalævilengd"),
         "house": ("íbúðaverð", "fasteignaverð", "húsnæðisverð"),
     },

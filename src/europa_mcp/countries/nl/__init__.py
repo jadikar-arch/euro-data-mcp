@@ -92,6 +92,13 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "exports": ("exporteert", "exporteren"),
+        "imports": ("importeert", "importeren"),
+        "tourists": ("toeristen",),
+        "overnight": ("overnachten", "overnachtingen", "overnachting"),
+        "nights": ("overnachten", "overnachtingen", "overnachting"),
+        "house": ("huis", "huizen"),
+        "prices": ("kost",),
         "births": ("geboren", "baby"),
         "wages": ("loonkosten",),
         "earnings": ("verdiensten", "lonen"),
@@ -99,7 +106,7 @@ add_synonyms(
         "seaport": ("zeehaven", "zeehavens", "zeevaart"),
         "seaports": ("zeehaven", "zeehavens", "zeevaart"),
         "port": ("haven", "zeehaven"),
-        "cargo": ("goederen", "lading", "vervoerstroom"),
+        "cargo": ("lading", "vervoerstroom"),
     },
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).

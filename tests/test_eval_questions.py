@@ -27,3 +27,14 @@ def test_report_split_covers_every_suite():
     for suite in {c["suite"] for c in cases}:
         assert {c["split"] for c in cases if c["suite"] == suite} == {"dev", "holdout"}
     assert all(c["country"] for c in cases if c["suite"].endswith("+country"))
+
+
+def test_every_readme_example_is_in_the_readme_eval_set():
+    import re
+
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text("utf-8")
+    table = readme.split("## Ask in your language", 1)[1].split("\n---", 1)[0]
+    rows = [line for line in table.split("|---|---|---|", 1)[1].splitlines() if line.startswith("|")]
+    examples = {q.strip() for q in re.findall(r"\*([^*]+)\*", "\n".join(rows))}
+    cases = {c["query"] for c in json.loads((Q / "readme_examples.json").read_text("utf-8"))["cases"]}
+    assert examples <= cases, sorted(examples - cases)
