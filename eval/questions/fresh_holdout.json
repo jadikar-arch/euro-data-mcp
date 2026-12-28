@@ -1,0 +1,965 @@
+{
+ "_comment": "Fresh holdout set written independently of the tool's vocabulary. 'country' is always filled; suites native+country and en+country pass it as the country param, others do not. Source names: national office or Eurostat.",
+ "cases": [
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "pop",
+   "query": "Wie groß ist die Einwohnerzahl von Leipzig?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "de",
+   "topic": "infl",
+   "query": "Um wie viel sind die Lebenshaltungskosten in Deutschland zuletzt gestiegen?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "english",
+   "country": "de",
+   "topic": "unemp",
+   "query": "Share of jobless people in the German labour market",
+   "expected_source": "Destatis",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "en+country",
+   "country": "de",
+   "topic": "gdp",
+   "query": "Size of the German economy in terms of annual economic output",
+   "expected_source": "Destatis",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto"
+  },
+  {
+   "suite": "native",
+   "country": "de",
+   "topic": "wage",
+   "query": "Was verdient ein Vollzeitbeschäftigter im Durchschnitt pro Monat?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native+country",
+   "country": "de",
+   "topic": "tour",
+   "query": "Wie viele Hotelgäste übernachteten in Bayern?",
+   "expected_source": "Destatis",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "pop",
+   "query": "Hoeveel inwoners telt Groningen?",
+   "expected_source": "CBS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "nl",
+   "topic": "birth",
+   "query": "Aantal pasgeborenen per jaar in Nederland",
+   "expected_source": "CBS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "english",
+   "country": "nl",
+   "topic": "life",
+   "query": "How long do people live in the Netherlands on average?",
+   "expected_source": "CBS",
+   "expected_title_regex": "life expectancy|lebenserwartung|levensverwachting|mortality|death|sterb"
+  },
+  {
+   "suite": "en+country",
+   "country": "nl",
+   "topic": "infl",
+   "query": "How fast did the prices of everyday goods rise in the Netherlands?",
+   "expected_source": "CBS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "unemp",
+   "query": "Wat is het percentage werklozen onder jongeren?",
+   "expected_source": "CBS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "native",
+   "country": "nl",
+   "topic": "trade",
+   "query": "Waarde van de goederen die Nederland naar het buitenland verkoopt",
+   "expected_source": "CBS",
+   "expected_title_regex": "export|import|trade|handel|ausfuhr|uitvoer"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "pop",
+   "query": "Hur många invånare bor det i Umeå kommun?",
+   "expected_source": "SCB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "se",
+   "topic": "wage",
+   "query": "Hur mycket tjänar en sjuksköterska i månaden?",
+   "expected_source": "SCB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "english",
+   "country": "se",
+   "topic": "unemp",
+   "query": "Jobless rate among young adults in Sweden",
+   "expected_source": "SCB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "en+country",
+   "country": "se",
+   "topic": "birth",
+   "query": "Number of newborns per year in Sweden",
+   "expected_source": "SCB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "tour",
+   "query": "Antal gästnätter på hotell i Dalarna",
+   "expected_source": "SCB",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "native",
+   "country": "se",
+   "topic": "gdp",
+   "query": "Sveriges ekonomiska tillväxt, bruttonationalprodukt",
+   "expected_source": "SCB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "pop",
+   "query": "Kuinka paljon asukkaita Oulussa on?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "fi",
+   "topic": "unemp",
+   "query": "Kuinka moni suomalainen on työttömänä?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "english",
+   "country": "fi",
+   "topic": "infl",
+   "query": "How much have consumer prices climbed in Finland?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "en+country",
+   "country": "fi",
+   "topic": "pop",
+   "query": "Size of the population of Tampere",
+   "expected_source": "StatFin",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native",
+   "country": "fi",
+   "topic": "birth",
+   "query": "Syntyneiden lasten määrä vuodessa",
+   "expected_source": "StatFin",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native+country",
+   "country": "fi",
+   "topic": "life",
+   "query": "Kuinka kauan suomalaiset elävät keskimäärin?",
+   "expected_source": "StatFin",
+   "expected_title_regex": "life expectancy|lebenserwartung|levensverwachting|mortality|death|sterb"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "pop",
+   "query": "Kui palju elanikke on Tartu linnas?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "ee",
+   "topic": "unemp",
+   "query": "Kui suur osa eestimaalastest on tööta?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "english",
+   "country": "ee",
+   "topic": "wage",
+   "query": "How much do workers earn on average in Estonia?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "en+country",
+   "country": "ee",
+   "topic": "birth",
+   "query": "Number of newborns each year in Estonia",
+   "expected_source": "StatEE",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "ee",
+   "topic": "infl",
+   "query": "Kui palju on tarbijahinnad tõusnud?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "native+country",
+   "country": "ee",
+   "topic": "tour",
+   "query": "Mitu ööbimist majutusettevõtetes registreeriti Saaremaal?",
+   "expected_source": "StatEE",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "pop",
+   "query": "Cik iedzīvotāju ir Liepājā?",
+   "expected_source": "CSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "lv",
+   "topic": "unemp",
+   "query": "Cik liels ir bezdarbnieku īpatsvars Latvijā?",
+   "expected_source": "CSB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "english",
+   "country": "lv",
+   "topic": "gdp",
+   "query": "Economic output of Latvia per year",
+   "expected_source": "CSB",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto"
+  },
+  {
+   "suite": "en+country",
+   "country": "lv",
+   "topic": "life",
+   "query": "How long do people live in Latvia?",
+   "expected_source": "CSB",
+   "expected_title_regex": "life expectancy|lebenserwartung|levensverwachting|mortality|death|sterb"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "birth",
+   "query": "Cik bērnu piedzimst Latvijā gadā?",
+   "expected_source": "CSB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "lv",
+   "topic": "wage",
+   "query": "Cik vidēji pelna strādājošie Latvijā?",
+   "expected_source": "CSB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "pop",
+   "query": "Hvor mange innbyggere har Tromsø kommune?",
+   "expected_source": "SSB",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "no",
+   "topic": "infl",
+   "query": "Hvor mye har prisene steget i Norge?",
+   "expected_source": "SSB",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "english",
+   "country": "no",
+   "topic": "unemp",
+   "query": "Share of Norwegians without a job",
+   "expected_source": "SSB",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "en+country",
+   "country": "no",
+   "topic": "wage",
+   "query": "How much do workers earn per month in Norway?",
+   "expected_source": "SSB",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "trade",
+   "query": "Verdien av varer Norge selger til utlandet",
+   "expected_source": "SSB",
+   "expected_title_regex": "export|import|trade|handel|ausfuhr|uitvoer"
+  },
+  {
+   "suite": "native",
+   "country": "no",
+   "topic": "birth",
+   "query": "Hvor mange barn blir født hvert år?",
+   "expected_source": "SSB",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "si",
+   "topic": "pop",
+   "query": "Koliko prebivalcev ima Maribor?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "si",
+   "topic": "unemp",
+   "query": "Koliko je brezposelnih oseb v Sloveniji?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "english",
+   "country": "si",
+   "topic": "tour",
+   "query": "Number of tourist overnight stays in Ljubljana",
+   "expected_source": "SiStat",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "en+country",
+   "country": "si",
+   "topic": "infl",
+   "query": "How fast is the cost of living rising in Slovenia?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "native",
+   "country": "si",
+   "topic": "birth",
+   "query": "Koliko otrok se rodi na leto v Sloveniji?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "si",
+   "topic": "wage",
+   "query": "Kolikšna je povprečna plača v Sloveniji?",
+   "expected_source": "SiStat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "pop",
+   "query": "Wie gross ist die Bevölkerung des Kantons Graubünden?",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native",
+   "country": "ch",
+   "topic": "pop",
+   "query": "Combien d'habitants compte le canton de Neuchâtel ?",
+   "expected_source": "BFS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "english",
+   "country": "ch",
+   "topic": "infl",
+   "query": "Swiss cost of living, annual price increase",
+   "expected_source": "BFS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "en+country",
+   "country": "ch",
+   "topic": "tour",
+   "query": "Hotel guests and overnight stays in Zermatt",
+   "expected_source": "BFS",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "native+country",
+   "country": "ch",
+   "topic": "birth",
+   "query": "Wie viele Neugeborene gab es in der Schweiz pro Jahr?",
+   "expected_source": "BFS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native+country",
+   "country": "ch",
+   "topic": "wage",
+   "query": "Wie viel verdienen Arbeitnehmende in der Schweiz im Monat?",
+   "expected_source": "BFS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "pop",
+   "query": "Hversu margir íbúar eru á Akureyri?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "english",
+   "country": "is",
+   "topic": "gdp",
+   "query": "Size of the Icelandic economy",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto"
+  },
+  {
+   "suite": "en+country",
+   "country": "is",
+   "topic": "tour",
+   "query": "Hotel guests and overnight stays in Iceland",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "native+country",
+   "country": "is",
+   "topic": "birth",
+   "query": "Hversu mörg börn fæðast á Íslandi á ári?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "is",
+   "topic": "infl",
+   "query": "Hver er verðbólgan á Íslandi?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "en+country",
+   "country": "is",
+   "topic": "unemp",
+   "query": "How many jobless people are there in Iceland?",
+   "expected_source": "Hagstofa",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "pop",
+   "query": "Koliko stanovnika ima Split?",
+   "expected_source": "DZS",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "hr",
+   "topic": "unemp",
+   "query": "Koliko je nezaposlenih osoba u Hrvatskoj?",
+   "expected_source": "DZS",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "english",
+   "country": "hr",
+   "topic": "tour",
+   "query": "Tourist overnight stays on the Dalmatian coast",
+   "expected_source": "DZS",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "en+country",
+   "country": "hr",
+   "topic": "wage",
+   "query": "How much do employees earn in Croatia?",
+   "expected_source": "DZS",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "birth",
+   "query": "Koliko se djece rodi godišnje u Hrvatskoj?",
+   "expected_source": "DZS",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "native",
+   "country": "hr",
+   "topic": "infl",
+   "query": "Koliko su porasle cijene za potrošače?",
+   "expected_source": "DZS",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "english",
+   "country": "cy",
+   "topic": "pop",
+   "query": "What is the size of the population of Limassol?",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "en+country",
+   "country": "cy",
+   "topic": "tour",
+   "query": "Hotel guests in Paphos",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "native",
+   "country": "cy",
+   "topic": "pop",
+   "query": "Πόσους κατοίκους έχει η Λάρνακα;",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "cy",
+   "topic": "infl",
+   "query": "Πόσο αυξήθηκε το κόστος ζωής στην Κύπρο;",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "english",
+   "country": "cy",
+   "topic": "unemp",
+   "query": "Jobless rate in Cyprus",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "en+country",
+   "country": "cy",
+   "topic": "trade",
+   "query": "Foreign sales of goods from Cyprus",
+   "expected_source": "CYSTAT",
+   "expected_title_regex": "export|import|trade|handel|ausfuhr|uitvoer"
+  },
+  {
+   "suite": "native",
+   "country": "mk",
+   "topic": "pop",
+   "query": "Колку жители има во Битола?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "mk",
+   "topic": "unemp",
+   "query": "Колку невработени лица има во Македонија?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "pop",
+   "query": "Number of residents in Skopje",
+   "expected_source": "MakStat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "en+country",
+   "country": "mk",
+   "topic": "wage",
+   "query": "How much do workers earn in North Macedonia?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "native",
+   "country": "mk",
+   "topic": "birth",
+   "query": "Колку деца се раѓаат годишно во Македонија?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "english",
+   "country": "mk",
+   "topic": "infl",
+   "query": "How fast is the cost of living rising in North Macedonia?",
+   "expected_source": "MakStat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "pop",
+   "query": "Câți locuitori are municipiul Bălți?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "md",
+   "topic": "birth",
+   "query": "Câți nou-născuți apar în Republica Moldova pe an?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "english",
+   "country": "md",
+   "topic": "wage",
+   "query": "How much do employees earn in Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "en+country",
+   "country": "md",
+   "topic": "unemp",
+   "query": "Number of jobless people in Moldova",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "native",
+   "country": "md",
+   "topic": "infl",
+   "query": "Cât de mult au crescut prețurile de consum în Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "native+country",
+   "country": "md",
+   "topic": "trade",
+   "query": "Care este valoarea exporturilor Republicii Moldova?",
+   "expected_source": "NBS Moldova",
+   "expected_title_regex": "export|import|trade|handel|ausfuhr|uitvoer"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "pop",
+   "query": "Sa banorë ka komuna e Pejës?",
+   "expected_source": "ASK",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "native+country",
+   "country": "xk",
+   "topic": "birth",
+   "query": "Sa fëmijë lindin në Kosovë çdo vit?",
+   "expected_source": "ASK",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "english",
+   "country": "xk",
+   "topic": "pop",
+   "query": "Number of residents in Prizren",
+   "expected_source": "ASK",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "en+country",
+   "country": "xk",
+   "topic": "unemp",
+   "query": "How many jobless people are there in Kosovo?",
+   "expected_source": "ASK",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "native",
+   "country": "xk",
+   "topic": "wage",
+   "query": "Sa fitojnë punëtorët mesatarisht në Kosovë?",
+   "expected_source": "ASK",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "english",
+   "country": "xk",
+   "topic": "trade",
+   "query": "Value of goods Kosovo sells abroad",
+   "expected_source": "ASK",
+   "expected_title_regex": "export|import|trade|handel|ausfuhr|uitvoer"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "fr",
+   "topic": "pop",
+   "query": "Quelle est la taille de la population de Lyon ?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "fr",
+   "topic": "infl",
+   "query": "De combien les prix à la consommation ont-ils augmenté en France ?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "it",
+   "topic": "wage",
+   "query": "Quanto guadagnano in media i lavoratori italiani?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "it",
+   "topic": "birth",
+   "query": "Quanti neonati nascono ogni anno in Italia?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "es",
+   "topic": "unemp",
+   "query": "¿Cuántos parados hay en España?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "es",
+   "topic": "tour",
+   "query": "Pernoctaciones hoteleras en las Islas Baleares",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "pop",
+   "query": "Quantos residentes tem o Porto?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pt",
+   "topic": "gdp",
+   "query": "Qual é a produção económica de Portugal por ano?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "gdp|gross domestic|bruttoinland|bbp|bruto"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "unemp",
+   "query": "Ile osób jest bez pracy w Polsce?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "pl",
+   "topic": "infl",
+   "query": "O ile wzrosły ceny towarów konsumpcyjnych w Polsce?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "pop",
+   "query": "Kolik obyvatel žije v Brně?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "cz",
+   "topic": "wage",
+   "query": "Kolik vydělávají zaměstnanci v Česku?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "at",
+   "topic": "pop",
+   "query": "Wie viele Einwohner hat Graz?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "at",
+   "topic": "tour",
+   "query": "Wie viele Gästenächte gab es in Tirol?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "be",
+   "topic": "pop",
+   "query": "Hoeveel inwoners heeft Antwerpen?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "dk",
+   "topic": "pop",
+   "query": "Hvor mange indbyggere bor der i Aarhus?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "dk",
+   "topic": "birth",
+   "query": "Hvor mange børn bliver født i Danmark om året?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "birth|geburt|geboor|geboren|fertil|vital|born"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "gr",
+   "topic": "unemp",
+   "query": "Πόσοι άνεργοι υπάρχουν στην Ελλάδα;",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "unemploy|arbeitslos|erwerbslos|werkloos|labour status|labour force|unemployed|werklozen"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "gr",
+   "topic": "infl",
+   "query": "Πόσο αυξήθηκαν οι τιμές καταναλωτή στην Ελλάδα;",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "hu",
+   "topic": "pop",
+   "query": "Hány lakosa van Debrecennek?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "hu",
+   "topic": "wage",
+   "query": "Mennyit keresnek átlagosan a munkavállalók Magyarországon?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ie",
+   "topic": "tour",
+   "query": "How many tourists stayed in hotels in Galway?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "touris|overnight|nights|accommodation|übernacht|logies|hotel"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ie",
+   "topic": "infl",
+   "query": "How fast has the cost of living risen in Ireland?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "lt",
+   "topic": "pop",
+   "query": "Kiek gyventojų gyvena Kaune?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ro",
+   "topic": "pop",
+   "query": "Câți locuitori are Cluj-Napoca?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "ro",
+   "topic": "infl",
+   "query": "Cât de mult au crescut prețurile în România?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "consumer price|inflation|cpi|hicp|verbraucherpreis|consumentenprij|konsumentenpreis|landesindex"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "pop",
+   "query": "Koľko obyvateľov má Košice?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "sk",
+   "topic": "trade",
+   "query": "Aká je hodnota tovaru, ktorý Slovensko predáva do zahraničia?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "export|import|trade|handel|ausfuhr|uitvoer"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "bg",
+   "topic": "pop",
+   "query": "Колко души живеят в Пловдив?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "popul|inhabit|bevölker|bevolk|einwohner|inwoner|resident|person"
+  },
+  {
+   "suite": "eurostat-only",
+   "country": "bg",
+   "topic": "wage",
+   "query": "Каква е средната заплата в България?",
+   "expected_source": "Eurostat",
+   "expected_title_regex": "earning|wage|salar|verdienst|lohn|löhne|loon|lön|income|pay"
+  }
+ ]
+}

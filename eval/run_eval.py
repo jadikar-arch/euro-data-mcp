@@ -9,6 +9,7 @@
     uv run python eval/run_eval.py --set report [--show-fails]          # tester's 0.7.0 failures, dev split
     uv run python eval/run_eval.py --set report-holdout                 # same file, holdout split: partly independent (same templates as dev); never tune on it
     uv run python eval/run_eval.py --set readme                         # every README example
+    uv run python eval/run_eval.py --set fresh                          # written without seeing the tool's vocabulary: the honest score; never tune on it
     (these call find_data(query, pick=False[, country=cc]) through fastmcp and score the top 3 rows)
 
 Quote the hit@3 line when you describe search quality, and rerun it after every ranking change.
@@ -34,6 +35,7 @@ TOOL_SETS = {
     "report": ("questions/report_2026-12-28.json", "dev"),
     "report-holdout": ("questions/report_2026-12-28.json", "holdout"),
     "readme": ("questions/readme_examples.json", None),
+    "fresh": ("questions/fresh_holdout.json", None),
 }
 
 
