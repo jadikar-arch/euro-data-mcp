@@ -29,3 +29,20 @@ Câți locuitori are Chișinăul?, Norma e papunësisë, How many people live in
 | kw-native | 81/150 (54%) | {'eurostat_instead': 35, 'empty': 25, 'wrong': 9} |
 | kw-native+country | 115/150 (77%) | {'eurostat_instead': 5, 'empty': 25, 'wrong': 5} |
 | en+country | 124/150 (83%) | {'wrong': 6, 'eurostat_instead': 20} |
+
+## AFTER the 0.7.1 find_data fixes (packaged snapshot, deterministic; branch fix/0.7.1-find-data)
+
+| Set | Before | After |
+|---|---|---|
+| dev (hit@3) | 280/285 | 280/285 (hit@1 228) |
+| holdout (hit@3) | 32/45 | 32/45 (hit@1 20) |
+| ask | 8/8 | 8/8 |
+| report (dev split) | 0/231 | 123/231: native 40/58, english 27/44, eurostat-only 4/36, kw-native 15/47, kw-native+country 21/25, en+country 16/21 |
+| report-holdout (never tuned on) | 0/90 | 31/90: native 15/25, english 5/11, eurostat-only 3/17, kw-native 3/22, kw-native+country 4/10, en+country 1/5 |
+| readme | 44/50 | 50/50 |
+
+Left as failures on purpose or for lack of data: Polish, Czech, Slovak, Hungarian, Lithuanian, Bulgarian and
+Portuguese questions (no office connected; README says so); `eurostat_instead` in suites without `country=` (EU
+comparison first by design); BFS has no GDP, unemployment, house-price or exports table, MakStat/ASK have no
+life-expectancy or house-price table in the map; French, Italian and Spanish sentence questions for Eurostat-only
+countries (no stop/question words for them yet).
