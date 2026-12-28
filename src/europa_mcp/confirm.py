@@ -226,9 +226,13 @@ def resolve_dims(q: DataQuery, dims: list[Dimension]) -> DataQuery:
     return with_periods(q, dims, picked) if picked else q
 
 
+DEFAULT_AGENCY = {"estat", "eurostat"}
+
+
 def scope_of(q: DataQuery) -> str:
     """The dataset a statistics query reads: country and table id (and the agency, where it picks another table)."""
-    agency = f":{_fold(q.agency)}" if q.agency else ""
+    ag = _fold(q.agency or "")
+    agency = f":{ag}" if ag and ag not in DEFAULT_AGENCY else ""  # the default office (Eurostat) is no agency
     return f"stats:{_fold(q.country)}:{_fold(q.dataset_id)}{agency}"
 
 

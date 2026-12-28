@@ -106,6 +106,16 @@ def test_scope_is_the_dataset_not_the_query():
     assert a != confirm.scope_of(DataQuery("yy", "ds1", {}))  # another country's table with the same id
 
 
+def test_default_agency_is_no_agency():
+    base = confirm.scope_of(DataQuery("eu", "t1", {}))
+    for ag in (None, "", "ESTAT", "estat", "Eurostat"):
+        assert confirm.scope_of(DataQuery("eu", "t1", {}, agency=ag)) == base
+    assert confirm.scope_of(DataQuery("eu", "t1", {}, agency="EMPL")) != base
+    assert confirm.scope_of(DataQuery("eu", "t1", {}, agency="empl")) == confirm.scope_of(
+        DataQuery("eu", "t1", {}, agency="EMPL")
+    )
+
+
 async def test_token_covers_other_years_filters_and_limit(office):
     tok = confirm.issue(confirm.scope_of(q({"geo": ["Austria"]}, last_n=2)), "card")
     for other in (q({"GEO": ["at"]}, since="2024", until="2025"), q({"geo": ["DE"]}, last_n=9), q(limit=7)):
