@@ -145,6 +145,14 @@ a connector with your `https://<your-server>/mcp` URL and authentication **None*
 
 ---
 
+## What it does
+
+- `find_data` ranks datasets across all sources and asks which country first when the question does not say.
+- `ask_user` asks you back (card, pop-up or chat) and, before numbers are shown, lets you confirm the exact data.
+- `stats_search`, `stats_describe`, `stats_codes` and `stats_data` take a country first (`eu`, `de`, `nl`, `se`, …) and work the same for every statistics office; other tools cover agri-food, the European Parliament, data.europa.eu and GovData.
+- Every answer carries a citation block and ends with a "How this was done" summary.
+- Settings (for people who run their own server): `EUROPA_REQUIRE_CONFIRMATION=0` turns the confirmation check off; `EUROPA_CONFIRM_KEY` (32+ characters) signs confirmations so they survive restarts. See [DEVELOPMENT.md](https://github.com/jadikar-arch/euro-data-mcp/blob/main/DEVELOPMENT.md).
+
 ## Tips
 
 - The first question works at once: Europa ships a snapshot of its table index (dated in the answer) and refreshes it
@@ -152,6 +160,13 @@ a connector with your `https://<your-server>/mcp` URL and authentication **None*
   the first time; until then the snapshot is used.
 - If the assistant doesn't use the tools, add *"use the europa tools"* to your question.
 - Mac: if the app can't find `uvx`, replace `"uvx"` with the full path from `which uvx`.
+
+## Known limits
+
+- The question card and the table/chart views are not yet verified in every MCP Apps host; where a host shows neither, the pop-up or a numbered list in the chat is used.
+- Hiding the app-only `record_answer` tool from the model depends on the host; the one-time code on each card is a second line of defence.
+- Chart points do not show quality flags (provisional, estimate); the table does.
+- Button words beyond English and German are machine-written.
 
 ## Developers
 

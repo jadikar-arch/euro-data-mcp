@@ -144,6 +144,13 @@ def test_parse_structure_orders_dims_and_reads_annotations():
     assert (st.obs_count, st.oldest, st.time_id) == (1000, "2005-Q1", "TIME_PERIOD")
 
 
+def test_unparsable_sdmx_reads_like_other_upstream_errors():
+    with pytest.raises(eurostat.UserError, match="ec.europa.eu returned an unreadable response; try again later"):
+        eurostat.parse_structure(b"<html><body>oops", "eurostat", "ec.europa.eu")
+    with pytest.raises(eurostat.UserError, match="unreadable response"):
+        eurostat.parse_dataflows(b"", "ec.europa.eu")
+
+
 def test_jsonstat_rows_decodes_sparse_values():
     cols, rows, ids = eurostat.jsonstat_rows(JSONSTAT)
     assert cols == ["Unit of measure", "Geopolitical entity", "Time"]

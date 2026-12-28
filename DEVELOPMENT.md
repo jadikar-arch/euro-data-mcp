@@ -42,6 +42,7 @@ resources to the model.
 | Tool | Purpose |
 |---|---|
 | `find_data(query, sources=None, per_source=4, limit=10, pick=True, country=None)` | **Start here.** Ranks the best datasets/endpoints across all sources (rank, match %, source, id, title, period, breakdowns, next call) and **lets the user choose**: in apps that support MCP elicitation a picker opens with the ranked options; elsewhere the assistant shows the list and asks. `country` (ISO2 or `eu`) orders that country first and stops the "ask first" block, which otherwise asks which country when the question is in a language several countries share. `pick=False` turns the picker off. |
+| `ask_user(questions, language="en", title=None)` | Ask the user 1-3 questions in their language (card, pop-up or numbered chat list). With `kind="data"` (or `"dataset"`) it asks the user to confirm the exact query and returns a confirmation token for the data tools. Backed by the app-only `record_answer` (hidden from the model; the card calls it). |
 | `country_guide(country)` | The country's skill text: sources, workflow, codes, pitfalls. |
 | `stats_search(country, query, agency=None, limit=10)` | Find tables of any statistics office: `eu` Eurostat (English; `agency` only here: `eurostat`, `empl`, `grow` or `taxud`), `de` Destatis, `nl` CBS (Dutch keywords, English translated; catalogue cached) or one of the 13 PxWeb offices. |
 | `stats_describe(country, dataset_id, agency=None)` | Dimensions with the codes in use, period range, size (Eurostat: SDMX `referencepartial`; PxWeb: required or optional variables, measures; the id may be the last path segment). |
@@ -180,6 +181,8 @@ stats_data("eu", "une_rt_m", {"geo": ["DE"], "sex": ["T"], "age": ["TOTAL"], "un
 | `EUROPA_USAGE_LOG` | unset | Path of the anonymous JSONL usage log |
 | `EUROPA_HOST` / `PORT` | `127.0.0.1` / `8000` | HTTP bind address |
 | `EUROPA_LOG_LEVEL` | `INFO` | Logs go to stderr only |
+| `EUROPA_REQUIRE_CONFIRMATION` | on | `0` turns the confirmation check off (no refusal for apps that can ask). A client that cannot ask (plain stdio) always gets data with the "not confirmed" line. Offline tests set it per test; live tests set `0`; smoke uses a plain client, so it sees the "not confirmed" line |
+| `EUROPA_CONFIRM_KEY` | random per process | At least 32 bytes; signs confirmation tokens (HMAC-SHA256, valid 24 h) so they survive restarts and are shared by several instances |
 
 ## Development
 
@@ -188,7 +191,8 @@ uv sync
 uv run prek install      # git hook: ruff lint + format, file checks, unit tests on every commit
 uv run prek run --all-files
 uv run pytest            # mocked HTTP (respx)
-uv run pytest -m live    # end-to-end smoke tests against the real APIs
+uv run pytest -m live    # end-to-end smoke tests against the real APIs (check off: EUROPA_REQUIRE_CONFIRMATION=0)
+.venv/bin/python .claude/skills/test-tools/scripts/smoke.py   # every tool over stdio (~10 min); a plain client gets data with the "not confirmed" line
 uv run python eval/run_eval.py   # find_data search quality (hit@1 / hit@3)
 npx @modelcontextprotocol/inspector uv run europa-mcp
 ```

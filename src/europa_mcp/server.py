@@ -23,7 +23,7 @@ from typing import Any
 
 import mcp.types as mcp_types
 from fastmcp import Context, FastMCP
-from fastmcp.server.providers.skills import SkillsDirectoryProvider
+from fastmcp.skills.provider import SkillsDirectoryProvider
 
 from . import ask, confirm, round2, stats
 from .ask import can_elicit, can_show_card, modern_protocol

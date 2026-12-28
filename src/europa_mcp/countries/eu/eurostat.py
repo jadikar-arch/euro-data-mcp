@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote as urlquote
+from urllib.parse import urlsplit
 
 from fastmcp import FastMCP
 
@@ -105,8 +106,16 @@ def parse_toc(text: str) -> list[dict[str, str]]:
     return rows
 
 
-def parse_dataflows(xml: bytes) -> list[dict[str, str]]:
-    root = ET.fromstring(xml)
+def _root(xml: bytes, host: str) -> ET.Element:
+    """Parse SDMX XML; an HTML/empty error page becomes a plain upstream error."""
+    try:
+        return ET.fromstring(xml)
+    except ET.ParseError:
+        raise UserError(f"{host} returned an unreadable response; try again later.") from None
+
+
+def parse_dataflows(xml: bytes, host: str = "the server") -> list[dict[str, str]]:
+    root = _root(xml, host)
     rows = []
     for df in root.iter(S + "Dataflow"):
         ann = _annotations(df)
@@ -130,7 +139,7 @@ async def catalog(key: str) -> list[dict[str, str]]:
             resp = await fetch(f"{base}/catalogue/toc/txt", {"lang": "en"})
             return parse_toc(resp.text)
         resp = await fetch(f"{base}/sdmx/2.1/dataflow/{ag}/all/latest")
-        return parse_dataflows(resp.content)
+        return parse_dataflows(resp.content, urlsplit(base).netloc)
 
     return await CATALOGS.get(key, load)
 
@@ -199,8 +208,8 @@ class Structure:
         raise UserError(f"Unknown dimension '{name}'. Valid: {valid}")
 
 
-def parse_structure(xml: bytes, agency_key: str) -> Structure:
-    root = ET.fromstring(xml)
+def parse_structure(xml: bytes, agency_key: str, host: str = "the server") -> Structure:
+    root = _root(xml, host)
     flow = next(root.iter(S + "Dataflow"), None)
     if flow is None:
         raise UserError("No dataflow in structure response.")
@@ -259,7 +268,7 @@ async def structure(dataset_id: str, agency_name: str | None) -> Structure:
             raise UserError(
                 f"Unknown dataset '{dataset_id}' at {key}. Use stats_search('eu', query, agency)."
             ) from None
-        return parse_structure(resp.content, key)
+        return parse_structure(resp.content, key, urlsplit(base).netloc)
 
     return await STRUCTURES.get((key, ds), load)
 
