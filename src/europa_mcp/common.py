@@ -38,6 +38,10 @@ class UserError(Exception):
     """A user-facing error: the message is safe to return to the model."""
 
 
+class UnsupportedCountry(UserError):
+    """A country that is known but deliberately not covered (the United Kingdom)."""
+
+
 class NotFound(UserError):
     pass
 
@@ -257,6 +261,36 @@ def countries_in(query: str) -> list[str]:
 
     words = re.findall(r"\w+", fold(query))
     return list(dict.fromkeys(COUNTRY_NAMES[w] for w in words if w in COUNTRY_NAMES))
+
+
+COUNTRY_FILLER = frozenset("the of republic north".split())  # 'the Netherlands', 'Czech Republic', 'North Macedonia'
+UK_NAMES = frozenset({"uk", "gb", "united kingdom", "great britain", "britain", "england", "scotland", "wales"})
+
+
+def resolve_country(text: str) -> str:
+    """The Eurostat geo code ('DE', 'EL', 'EU' ...) of a `country` argument: an ISO2 code in any case ('gr' is
+    Greece's 'EL') or a country name in English or its own language. UserError when unknown. The United Kingdom
+    is rejected on purpose: it left the EU, Eurostat has no current figures and no national source is connected."""
+    raw = fold(text).strip()
+    if raw in UK_NAMES:
+        raise UnsupportedCountry(
+            f"'{text}': the United Kingdom is not covered (it left the EU, so Eurostat has no current UK figures, "
+            "and no UK statistics office is connected). Use data.europa.eu: dataeu_search(query)."
+        )
+    code = {"gr": "el"}.get(raw, raw).upper()
+    if code == "EU" or raw == "european union":
+        return "EU"
+    if code in set(COUNTRY_NAMES.values()):
+        return code
+    import re
+
+    tokens = [t for t in re.findall(r"\w+", raw) if t not in COUNTRY_FILLER]
+    geos = {COUNTRY_NAMES.get(t) for t in tokens}
+    if tokens and len(geos) == 1 and None not in geos:
+        return geos.pop()  # type: ignore[return-value]
+    raise UserError(
+        f"Unknown country '{text}'. Use an ISO2 code such as de, at, se, nl, ch, a country name, or 'eu' for EU-wide."
+    )
 
 
 # Languages several countries share, keyed by the country package whose word list detects them: a question

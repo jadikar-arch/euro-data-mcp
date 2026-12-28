@@ -34,11 +34,13 @@ from .common import (
     LOCAL_COUNTRY_NAMES,
     READ_ONLY,
     SHARED_LANGUAGE,
+    UnsupportedCountry,
     UserError,
     cell,
     clip,
     countries_in,
     fold,
+    resolve_country,
     safe,
     setting,
 )
@@ -202,14 +204,8 @@ def snapshot_note(rows: list[dict[str, Any]]) -> list[str]:
 
 
 def country_geo(country: str) -> str:
-    """The Eurostat geo code of a `country` argument (ISO2 in any case, or 'eu'); UserError when unknown."""
-    code = country.strip().upper()
-    code = {"GR": "EL", "UK": "GB"}.get(code, code)
-    if code != "EU" and code not in set(COUNTRY_NAMES.values()):
-        raise UserError(
-            f"Unknown country '{country}'. Use an ISO2 code such as de, at, se, nl, ch, or 'eu' for EU-wide."
-        )
-    return code
+    """The Eurostat geo code of a `country` argument (ISO2 or a name, 'eu'); UserError when unknown."""
+    return resolve_country(country)
 
 
 def as_named(query: str, geo: str | None) -> str:
@@ -233,13 +229,22 @@ def ranked_matches(
         if not wanted:
             raise UserError(f"Unknown sources {sources}. Valid: {', '.join(names)}")
     ranked = scope_order(smap.search(query, wanted), as_named(query, geo))
+    eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
     if geo == "EU":
-        eu = set(next((c.HINTS["sources"] for c in COUNTRIES if c.CODE == "eu"), {}))
         ranked = sorted(ranked, key=lambda r: r["source"] not in eu)
-    best = max((r["coverage"] for r in ranked), default=0)
+    elif geo and not sources:  # country= filters: that country's own office(s) and the EU-wide sources only
+        own = next((c for c in COUNTRIES if c.CODE.upper() == geo), None)
+        ranked = [r for r in ranked if r["source"] in eu or (own and r["source"] in own.HINTS["sources"])]
+    # The coverage cut-off is taken separately for EU and national rows: a weaker national match still shows
+    # next to a perfect EU table (and the other way round) when country= scopes the answer.
+    split = bool(geo and geo != "EU" and not sources)
+    best_of = {}
+    for r in ranked:
+        k = (r["source"] in eu) if split else True
+        best_of[k] = max(best_of.get(k, 0), r["coverage"])
     picked, per = [], {}
     for r in ranked:
-        if r["coverage"] < best - 0.34 or len(picked) >= limit:
+        if r["coverage"] < best_of[(r["source"] in eu) if split else True] - 0.34 or len(picked) >= limit:
             continue
         if per.get(r["source"], 0) < per_source:
             per[r["source"]] = per.get(r["source"], 0) + 1
@@ -738,7 +743,15 @@ async def country_guide(country: str = "") -> str:
     key = fold(country).strip()
     if not key:
         return coverage_overview()
-    match = next((c for c in COUNTRIES if key in (c.CODE, fold(c.NAME))), None)
+    match = None
+    if key != "overview":
+        try:
+            geo = resolve_country(country)
+            match = next((c for c in COUNTRIES if c.CODE.upper() == geo), None)
+        except UnsupportedCountry:
+            raise
+        except UserError:
+            pass
     path = SKILLS_DIR / (match.CODE if match else key) / "SKILL.md"
     if key == "overview":  # the index skill, for clients that cannot read skill:// resources
         path, match = SKILLS_DIR / "overview" / "SKILL.md", True

@@ -667,7 +667,54 @@ def test_country_parameter_orders_like_a_named_country(monkeypatch):
     got = server.ranked_matches("unemployment rate", None, 4, 10, country="de")
     assert got[0]["source"] == "Destatis"
     assert server.ranked_matches("unemployment rate", None, 4, 10, country="SE")[0]["source"] == "SCB"
-    assert len(got) == 3  # nothing filtered out
+    assert {r["source"] for r in got} == {"Destatis", "Eurostat"}  # country= filters: no Swedish row for Germany
+
+
+def tourism_map() -> SourceMap:
+    m = SourceMap(":memory:", synonyms=server.all_synonyms())
+    rows = {
+        "Eurostat": [("tour_occ_nim", "Nights spent at tourist accommodation establishments")],
+        "SCB": [("TU0001", "Guest nights at accommodation, Sweden")],
+        "SiStat": [("2164", "Tourist overnight stays by month, Slovenia")],
+        "DZS": [("T1", "Tourist overnight stays by county, Croatia")],
+        "BFS": [("px-x-1", "BIP pro Kopf, Schweiz")],
+        "Destatis": [("45412-0001", "BIP, Deutschland")],
+    }
+    for source, items in rows.items():
+        m.replace(
+            source,
+            [{**ENTRY, "source": source, "id": i, "title": t, "call": f'stats_describe("x", "{i}")'} for i, t in items],
+        )
+    return m
+
+
+def test_country_filter_drops_other_countries_national_tables(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", tourism_map())
+    got = {r["source"] for r in server.ranked_matches("tourist overnight stays", None, 4, 10, country="se")}
+    assert got <= {"SCB", "Eurostat"} and "SiStat" not in got and "DZS" not in got
+
+
+def test_country_filter_ch_bip_gives_bfs_plus_eu_and_no_german_table(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", tourism_map())
+    got = [r["source"] for r in server.ranked_matches("BIP", None, 4, 10, country="ch")]
+    assert "BFS" in got and "Destatis" not in got
+
+
+def test_country_filter_keeps_a_weaker_national_match_next_to_a_perfect_eu_one(monkeypatch):
+    m = SourceMap(":memory:", synonyms=server.all_synonyms())
+    m.replace("Eurostat", [{**ENTRY, "source": "Eurostat", "id": "e", "title": "Tourist overnight stays", "call": "c"}])
+    m.replace("SCB", [{**ENTRY, "source": "SCB", "id": "s", "title": "Tourist accommodation", "call": "c"}])
+    monkeypatch.setattr(server, "SOURCE_MAP", m)
+    assert {r["source"] for r in server.ranked_matches("tourist overnight stays", None, 4, 10, country="se")} == {
+        "Eurostat",
+        "SCB",
+    }
+
+
+def test_explicit_sources_are_not_filtered_by_country(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", tourism_map())
+    got = server.ranked_matches("tourist overnight stays", ["SiStat"], 4, 10, country="se")
+    assert [r["source"] for r in got] == ["SiStat"]
 
 
 async def test_country_parameter_validates_and_adds_coverage_note(monkeypatch):

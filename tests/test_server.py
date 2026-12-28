@@ -1,6 +1,8 @@
+import pytest
 from fastmcp import Client
 
 from europa_mcp import server
+from europa_mcp.common import UserError
 
 
 async def call(name: str, **args) -> str:
@@ -271,3 +273,29 @@ def test_no_old_tool_name_is_left():
             continue
         hits += [f"{name}: {m.group(0)}" for m in old.finditer(text)]
     assert not hits, "\n".join(sorted(set(hits)))
+
+
+# ---- country names in `country` (one resolver for find_data and country_guide) --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "geo"),
+    [("se", "SE"), ("Germany", "DE"), (" netherlands ", "NL"), ("Kosovo", "XK"), ("North Macedonia", "MK"),
+     ("Greece", "EL"), ("gr", "EL"), ("eu", "EU"), ("Switzerland", "CH")],
+)  # fmt: skip
+def test_country_geo_accepts_codes_and_names(text, geo):
+    assert server.country_geo(text) == geo
+
+
+@pytest.mark.parametrize("text", ["UK", "gb", "United Kingdom"])
+def test_country_geo_rejects_the_uk_with_a_reason(text):
+    with pytest.raises(UserError, match="United Kingdom"):
+        server.country_geo(text)
+
+
+async def test_find_data_and_country_guide_handle_names_and_the_uk_alike():
+    assert not (await call("find_data", query="population", country="Germany", pick=False)).startswith("Error")
+    for tool in ("find_data", "country_guide"):
+        args = {"query": "x", "pick": False} if tool == "find_data" else {}
+        out = await call(tool, country="UK", **args)
+        assert out.startswith("Error") and "United Kingdom" in out
