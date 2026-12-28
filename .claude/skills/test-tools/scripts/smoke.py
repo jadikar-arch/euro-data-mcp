@@ -91,15 +91,21 @@ def no_error(out: str) -> str | None:
 
 def max_rows(n: int) -> Check:
     def check(out: str) -> str | None:
-        rows = [line for line in out.splitlines()[1:] if not line.startswith(("#", "source:"))]
+        rows = [
+            line
+            for line in out.splitlines()[1:]
+            if not line.startswith(("#", "source:", "        ·", "dataset choice:", "query:"))
+        ]
         return None if len(rows) <= n else f"{len(rows)} rows > limit {n}"
 
     return check
 
 
 def cites_source(out: str) -> str | None:
+    """The citation block (source, retrieval date, link, licence) is in the answer."""
+    ok = "\nsource: " in "\n" + out and "licence: " in out and " · retrieved " in out
     last = out.strip().splitlines()[-1] if out.strip() else ""
-    return None if last.startswith("source: http") and " · licence: " in last else f"no source line: {last[:80]!r}"
+    return None if ok else f"no citation block: {last[:80]!r}"
 
 
 def cites_citation(out: str) -> str | None:
@@ -136,7 +142,7 @@ def first_row_id(*ids: str) -> Check:
 
 
 def ranked(out: str) -> str | None:
-    lines = out.splitlines()
+    lines = [ln for ln in out.splitlines() if not ln.startswith("# ")]  # skip the "# ask first" block
     ok = len(lines) > 2 and lines[1] == "rank|match|source|id|title|period|breakdowns|next call"
     return None if ok else "not a ranked list"
 
@@ -330,7 +336,7 @@ CASES: list[tuple[str, str, dict, list[Check]]] = [
     (
         "find_data",
         "German query",
-        {"query": "Bevölkerung Bundesländer"},
+        {"query": "Bevölkerung Bundesländer", "country": "de"},
         [no_error, ranked, contains("|Destatis|", 'stats_describe("de", "12411-0010")')],
     ),
     (
@@ -1164,7 +1170,7 @@ async def main(only: set[str], country: str | None = None) -> int:
                 else f"PASS  list_tools ({country}): {len(COUNTRY_TOOLS[country])} tools"
             )
         elif not only:
-            ok = tools == EXPECTED_TOOLS
+            ok = tools - {"record_answer"} == EXPECTED_TOOLS  # record_answer is app-only: listed, hidden from the model
             failures += not ok
             print(f"{'PASS' if ok else 'FAIL'}  list_tools: {sorted(tools)}")
         for tool, label, args, checks in CASES:
