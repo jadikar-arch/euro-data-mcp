@@ -91,6 +91,8 @@ add_synonyms(
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
 PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("njerëz jetojnë", "njerëz banojnë"),
+    "births": ("fëmijë lindin",),
     "life expectancy": ("jetëgjatësia", "jetëgjatësia e pritshme", "jetëgjatësi"),
     "house price": ("çmimet e banesave", "çmimi i banesave", "çmimet e shtëpive"),
     "dwelling price": ("çmimet e banesave", "çmimi i banesave"),

@@ -76,6 +76,8 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
 PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("oameni trăiesc", "oameni locuiesc"),
+    "births": ("copii se nasc", "copii nasc"),
     "life expectancy": ("speranța de viață", "speranță de viață", "speranta de viata"),
     "house price": ("prețul locuințelor", "prețurile locuințelor", "prețuri locuințe"),
     "dwelling price": ("prețul locuințelor", "prețurile locuințelor"),

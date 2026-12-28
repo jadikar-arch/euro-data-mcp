@@ -132,6 +132,8 @@ add_synonyms(
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
 PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("ihmistä asuu", "ihmisiä asuu"),
+    "births": ("lasta syntyy", "lapsia syntyy", "lasta syntyi"),
     "life expectancy": ("elinajanodote", "elinajanodotteen"),
 }
 

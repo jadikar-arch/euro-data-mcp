@@ -76,10 +76,10 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "province": ("provincie",),
     "neighbourhood": ("wijken", "buurten"),
     "neighborhood": ("wijken", "buurten"),
-    "monthly": ("maand",),
-    "quarterly": ("kwartaal",),
-    "yearly": ("jaar",),
-    "annual": ("jaar",),
+    "monthly": ("maand", "maandelijks"),
+    "quarterly": ("kwartaal", "driemaandelijks"),
+    "yearly": ("jaar", "jaarlijks"),
+    "annual": ("jaar", "jaarlijks"),
     "social": ("sociale",),
     "benefits": ("uitkeringen",),
     "pensions": ("pensioen",),
@@ -92,6 +92,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "births": ("geboren", "baby"),
         "wages": ("loonkosten",),
         "earnings": ("verdiensten", "lonen"),
         "goods": ("goederen",),
@@ -103,6 +104,7 @@ add_synonyms(
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
 PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("mensen wonen", "mensen leven"),
     "gross domestic product": ("bruto binnenlands product", "bbp"),
 }
 

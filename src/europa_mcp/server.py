@@ -97,11 +97,31 @@ SOURCE_MAP: SourceMap | None = None
 _map_task: asyncio.Task | None = None
 
 
+# English wordings that name a concept of the tables: key → the English word whose synonyms it also gets
+ALIASES = {
+    "people live": "population",
+    "people living": "population",
+    "babies": "births",
+    "baby": "births",
+    "born": "births",
+    "newborns": "births",
+}
+
+
 def all_synonyms() -> dict[str, list[str]]:
     tables = [t for c in COUNTRIES for t in (getattr(c, "SYNONYMS", {}), getattr(c, "PHRASES", {}))]
     # offices with titles in their own language: a word also finds its sibling words ('Arbeitslosigkeit' → 'Arbeitslose')
     sib = [siblings(c.SYNONYMS, getattr(c, "PHRASES", {})) for c in COUNTRIES if getattr(c, "SIBLINGS", False)]
-    return merge_synonyms(tables, [*(c.HINTS["synonyms"] for c in COUNTRIES), *sib])
+    syn = merge_synonyms(tables, [*(c.HINTS["synonyms"] for c in COUNTRIES), *sib])
+    for c in COUNTRIES:  # a local phrase ('menschen leben') finds the title words of its concept in that language
+        for concept, phrases in getattr(c, "PHRASES", {}).items():
+            own = [*getattr(c, "SYNONYMS", {}).get(concept, ()), *phrases]
+            for phrase in phrases:
+                if " " in phrase:
+                    syn.setdefault(fold(phrase), []).extend(w for w in own if w != phrase)
+    for alias, concept in ALIASES.items():
+        syn[alias] = [concept, *syn.get(concept, ())]
+    return syn
 
 
 def get_map() -> SourceMap:

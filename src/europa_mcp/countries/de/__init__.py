@@ -104,6 +104,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "births": ("geboren", "babys", "baby"),
         "earnings": ("bruttoverdienste", "bruttomonatsverdienste", "bruttostundenverdienste", "bruttojahresverdienste"),
         "wages": ("durchschnittslohn", "durchschnittslöhne", "durchschnittsverdienst", "bruttomonatsverdienst"),
         "average": ("durchschnittlich", "durchschnitt"),
@@ -117,6 +118,7 @@ add_synonyms(
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
 PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("menschen leben", "menschen wohnen", "leute leben"),
     "house price": ("hauspreise", "häuserpreise", "immobilienpreise", "wohnimmobilienpreise", "wohnungspreise"),
     "life expectancy": ("lebenserwartung", "sterbetafel", "sterbetafeln"),
     "gross domestic product": ("bruttoinlandsprodukt", "bip"),

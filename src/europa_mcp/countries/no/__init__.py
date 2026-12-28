@@ -202,6 +202,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "births": ("født", "fødes", "fødte"),
         "wages": ("gjennomsnittslønn", "gjennomsnittslønna"),
         "expectancy": ("levealder", "levealderen"),
         "nights": ("overnattinger", "overnatting", "overnattingene", "gjestedøgn"),
@@ -210,6 +211,8 @@ add_synonyms(
 )  # 0.7.1: everyday words found missing, with inflected forms
 # Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
 PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("mange bor", "folk bor", "mennesker bor"),
+    "births": ("barn fødes", "barn blir født"),
     "life expectancy": ("forventet levealder", "levealder", "levealderen"),
     "average wage": ("gjennomsnittlig lønn",),
 }

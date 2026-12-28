@@ -83,6 +83,11 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 }
 
 
+PHRASES: dict[str, tuple[str, ...]] = {
+    "population": ("άνθρωποι ζουν",),
+}
+
+
 def register(mcp: FastMCP) -> None:
     from ... import pxweb, stats
     from .source import SRC

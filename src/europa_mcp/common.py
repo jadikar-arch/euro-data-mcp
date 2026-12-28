@@ -129,16 +129,44 @@ PLACES = set(
     # Dutch municipalities and provinces
     "amsterdam rotterdam utrecht eindhoven groningen tilburg almere breda nijmegen haarlem maastricht "
     "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
-    "limburg brabant overijssel zeeland holland".split()
+    "limburg brabant overijssel zeeland holland "
+    # German cities, and the Greek, Latvian and Albanian forms a question uses
+    "nederland nederlandse berlin hamburg munchen munich koln cologne frankfurt stuttgart dusseldorf daugavpili rigaa λεμεσο λευκωσια "
+    "prishtina".split()
 )
-TOPIC_STOPWORDS = frozenset(STOPWORDS)  # filler words and country names only
-STOPWORDS |= PLACES
 
 
 def fold(s: str) -> str:
     """Lowercase and strip accents (matches the FTS `remove_diacritics` tokenizer)."""
     s = unicodedata.normalize("NFKD", s or "")
     return "".join(c for c in s if not unicodedata.combining(c)).casefold()
+
+
+# Question and filler words per language, so 'Hoe hoog is de werkloosheid in Nederland nu?' is reduced to its
+# topic. Only words that are never a topic: no 'people', 'children', 'price' (those are topics; see PHRASES).
+QUESTION_WORDS: dict[str, str] = {
+    "en": "does do did has have there was were be been it this that these those can will you your me my we our "
+    "about live lives living born show tell give please",
+    "de": "werden wird wurde sind ist gerade aktuell jetzt hoch stark gestiegen heute wieviel wieviele gibt es "
+    "ein eine einen im ins",
+    "nl": "hoog nu er worden wordt geworden gestegen duurder gemiddelde gemiddeld heeft hebben was waar waarom "
+    "wanneer wie wat is zijn dit dat deze",
+    "sv": "hur mycket manga vad ar den det ett en har stor stora fods bor finns senaste gick",
+    "fi": "kuinka paljon monta montako paljonko mika mitka onko on ovat suuri ja etta nyt viimeisin",
+    "et": "kui palju mitu mis mida kas on ja suur praegu viimane kus millal",
+    "lv": "cik kads kada kas ir un vai kur kad liels lielais pedejais",
+    "no": "hvor mange mye hva er det en et og pa av til for hvem hvilke hvordan stor store har siste fodes bor",
+    "sl": "se si koliko kaksna kaksen kaj je so v na za z s ali zadnji kdaj kje kolikšna",
+    "is": "hversu margir hvað er hver hvernig mikið í á og síðasta",
+    "hr": "se koliko kolika koja koje sto je su tko kako gdje zadnji",
+    "el": "ποσοι ποσες ποσα ποσο ποια ποιο ποιος τι ειναι ο η το οι τα την του της στο στη στην σε και τελευταια",
+    "mk": "колку колкав кој која кои што е се во на за и последен",
+    "ro": "cati cat cum care ce este sunt un o si in la de are au a ultimul ultima",
+    "sq": "sa cili cila cilat cfare eshte jane ka nje dhe ne te e i per fundit",
+}
+STOPWORDS |= {fold(w) for words in QUESTION_WORDS.values() for w in words.split()}
+TOPIC_STOPWORDS = frozenset(STOPWORDS)  # filler words and country names only
+STOPWORDS |= PLACES
 
 
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": True}
