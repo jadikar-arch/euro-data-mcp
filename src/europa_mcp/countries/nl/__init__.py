@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "nl"
 NAME = "Netherlands"
@@ -86,6 +86,25 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "religion": ("religie",),
     "elections": ("verkiezingen",),
     "construction": ("bouw",),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "wages": ("loonkosten",),
+        "average": ("gemiddeld", "gemiddelde"),
+        "earnings": ("verdiensten", "lonen", "inkomen"),
+        "goods": ("goederen",),
+        "seaport": ("zeehaven", "zeehavens", "zeevaart"),
+        "seaports": ("zeehaven", "zeehavens", "zeevaart"),
+        "port": ("haven", "zeehaven"),
+        "cargo": ("goederen", "lading", "vervoerstroom"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "gross domestic product": ("bruto binnenlands product", "bbp"),
 }
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "mk"
 NAME = "North Macedonia"
@@ -82,6 +82,18 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "age": ("возраст", "возраста"),
     "expectancy": ("очекуван",),
     "life": ("живот", "животен"),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "births": ("живородени", "живородените"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "life expectancy": ("животен век", "очекуван животен век", "очекувано траење на животот"),
 }
 
 

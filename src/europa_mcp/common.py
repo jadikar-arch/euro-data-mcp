@@ -21,6 +21,12 @@ def setting(name: str, default: str = "") -> str:
     return os.environ.get(f"EUROPA_{name}") or default
 
 
+def add_synonyms(table: dict[str, tuple[str, ...]], extra: dict[str, tuple[str, ...]]) -> None:
+    """Add words to a country's SYNONYMS (English term → local words), keeping what is already listed."""
+    for key, words in extra.items():
+        table[key] = tuple(dict.fromkeys((*table.get(key, ()), *words)))
+
+
 def load_hints(package: str) -> dict[str, Any]:
     """A country package's hand-written hints.json (sources, synonyms, keywords, headline, entries)."""
     data = json.loads(files(package).joinpath("hints.json").read_text("utf-8"))

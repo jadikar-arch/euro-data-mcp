@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "se"
 NAME = "Sweden"
@@ -122,6 +122,25 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "elections": ("val",),
     "pensions": ("pensioner",),
     "construction": ("byggande",),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "wages": ("medellön", "medellönen", "genomsnittslön", "genomsnittslönen"),
+        "expectancy": ("medellivslängd", "medellivslängden", "livslängd"),
+        "nights": ("gästnätter", "gästnätterna", "övernattningar"),
+        "overnight": ("gästnätter", "övernattningar"),
+        "house": ("bostadspriser", "bostadspriserna", "huspriser", "fastighetspriser"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "life expectancy": ("medellivslängd", "medellivslängden", "livslängd", "förväntad livslängd"),
+    "house price": ("bostadspriser", "bostadspriserna", "huspriser", "fastighetspriser"),
+    "dwelling price": ("bostadspriser", "huspriser"),
+    "property price": ("fastighetspriser", "bostadspriser"),
 }
 
 

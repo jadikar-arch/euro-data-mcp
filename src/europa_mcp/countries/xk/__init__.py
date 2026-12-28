@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "xk"
 NAME = "Kosovo"
@@ -79,6 +79,21 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "waste": ("mbetjet", "mbetje", "otpad"),
     "internet": ("internet", "interneti"),
     "remittances": ("remitencat", "dërgesat", "doznake"),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "expectancy": ("jetëgjatësia", "jetëgjatësi"),
+        "tourists": ("turistë", "turistët"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "life expectancy": ("jetëgjatësia", "jetëgjatësia e pritshme", "jetëgjatësi"),
+    "house price": ("çmimet e banesave", "çmimi i banesave", "çmimet e shtëpive"),
+    "dwelling price": ("çmimet e banesave", "çmimi i banesave"),
 }
 
 

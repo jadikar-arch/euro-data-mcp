@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "is"
 NAME = "Iceland"
@@ -338,6 +338,22 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
         "gjaldþrot",
         "gjaldþrota",
     ),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "expectancy": ("ævilengd", "meðalævilengd"),
+        "house": ("íbúðaverð", "fasteignaverð", "húsnæðisverð"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "life expectancy": ("ævilengd", "meðalævilengd", "lífslíkur"),
+    "house price": ("íbúðaverð", "fasteignaverð", "húsnæðisverð"),
+    "dwelling price": ("íbúðaverð", "húsnæðisverð"),
+    "property price": ("fasteignaverð", "íbúðaverð"),
 }
 
 

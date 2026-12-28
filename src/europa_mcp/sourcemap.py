@@ -154,7 +154,7 @@ def merge_synonyms(
     to_local: Iterable[dict[str, Iterable[str]]], extra: Iterable[dict[str, Iterable[str]]]
 ) -> dict[str, list[str]]:
     """English → local-language lists apply both ways (a Dutch query also finds English titles);
-    `extra` (hints.json synonyms) apply as written."""
+    `extra` (hints.json synonyms, `siblings`) apply as written."""
     syn: dict[str, list[str]] = {}
     for table in to_local:
         for en, local in table.items():
@@ -165,6 +165,17 @@ def merge_synonyms(
         for k, v in table.items():
             syn.setdefault(fold(k), []).extend(v)
     return syn
+
+
+def siblings(*tables: dict[str, Iterable[str]]) -> dict[str, list[str]]:
+    """Each local word → the other words listed for the same English term ('arbeitslosigkeit' → 'arbeitslose'), for
+    offices whose titles are in the local language: the question's word and the table's word can differ."""
+    out: dict[str, list[str]] = {}
+    for local in (v for t in tables for v in t.values()):
+        words = list(local)
+        for w in words:
+            out.setdefault(w, []).extend(x for x in words if x != w)
+    return out
 
 
 CALLS_VERSION = 2  # bump when the `call` strings of cached rows change (2: stats_* tools)

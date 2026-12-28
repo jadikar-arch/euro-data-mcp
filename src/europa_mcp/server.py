@@ -46,7 +46,7 @@ from .common import (
 )
 from .countries import COUNTRIES
 from .countries.de import genesis
-from .sourcemap import SourceMap, merge_synonyms
+from .sourcemap import SourceMap, merge_synonyms, siblings
 
 log = logging.getLogger("europa_mcp")
 
@@ -98,7 +98,10 @@ _map_task: asyncio.Task | None = None
 
 
 def all_synonyms() -> dict[str, list[str]]:
-    return merge_synonyms((getattr(c, "SYNONYMS", {}) for c in COUNTRIES), (c.HINTS["synonyms"] for c in COUNTRIES))
+    tables = [t for c in COUNTRIES for t in (getattr(c, "SYNONYMS", {}), getattr(c, "PHRASES", {}))]
+    # offices with titles in their own language: a word also finds its sibling words ('Arbeitslosigkeit' → 'Arbeitslose')
+    sib = [siblings(c.SYNONYMS, getattr(c, "PHRASES", {})) for c in COUNTRIES if getattr(c, "SIBLINGS", False)]
+    return merge_synonyms(tables, [*(c.HINTS["synonyms"] for c in COUNTRIES), *sib])
 
 
 def get_map() -> SourceMap:

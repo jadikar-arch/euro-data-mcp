@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "de"
 NAME = "Germany"
@@ -12,6 +12,7 @@ HINTS = load_hints(__name__)
 
 # English → German terms; govdata_search ORs them into the query and find_data applies them in
 # both directions, so English questions find German titles.
+SIBLINGS = True  # titles are German only: a word also finds its sibling words (sourcemap.siblings)
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "population": ("bevölkerung", "einwohner"),
     "inhabitants": ("einwohner", "bevölkerung"),
@@ -97,6 +98,27 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "cycling": ("radverkehr", "fahrrad"),
     "monuments": ("denkmal", "denkmäler"),
     "geodata": ("geodaten",),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "wages": ("durchschnittslohn", "durchschnittslöhne", "durchschnittsverdienst", "bruttomonatsverdienst"),
+        "average": ("durchschnittlich", "durchschnitt"),
+        "house": ("hauspreise", "häuserpreise", "immobilienpreise", "wohnimmobilienpreise", "wohnungspreise"),
+        "expectancy": ("lebenserwartung", "sterbetafel", "sterbetafeln"),
+        "gdp": ("bip",),
+        "consumer": ("verbraucherpreisindex", "verbraucherpreise"),
+        "index": ("preisindex", "verbraucherpreisindex"),
+        "goods": ("waren", "güter", "außenhandel"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "house price": ("hauspreise", "häuserpreise", "immobilienpreise", "wohnimmobilienpreise", "wohnungspreise"),
+    "life expectancy": ("lebenserwartung", "sterbetafel", "sterbetafeln"),
+    "gross domestic product": ("bruttoinlandsprodukt", "bip"),
 }
 
 

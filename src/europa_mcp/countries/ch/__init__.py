@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
+from ..de import PHRASES as GERMAN_PHRASES
 from ..de import SYNONYMS as GERMAN
 
 CODE = "ch"
@@ -63,6 +64,7 @@ SWISS: dict[str, tuple[str, ...]] = {
     "commune": ("gemeinde",),
     "communes": ("gemeinde", "gemeinden"),
 }
+SIBLINGS = True  # titles are German only: a word also finds its sibling words (sourcemap.siblings)
 SYNONYMS: dict[str, tuple[str, ...]] = {
     k: tuple(dict.fromkeys((*GERMAN.get(k, ()), *SWISS.get(k, ())))) for k in (*GERMAN, *SWISS)
 }
@@ -79,6 +81,23 @@ LANGUAGE_WORDS: tuple[str, ...] = (
     "nationalratswahlen",
     "schliessungen",
     "strassenverkehrsunfälle",
+)
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "house": ("immobilienpreise", "hauspreise", "wohnungspreise", "liegenschaftspreise"),
+        "expectancy": ("lebenserwartung", "sterbetafel", "sterbetafeln"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+PHRASES: dict[str, tuple[str, ...]] = {**GERMAN_PHRASES}
+add_synonyms(
+    PHRASES,
+    {
+        "house price": ("immobilienpreise", "hauspreise", "wohnungspreise", "liegenschaftspreise"),
+        "life expectancy": ("lebenserwartung", "sterbetafel", "sterbetafeln"),
+    },
 )
 
 

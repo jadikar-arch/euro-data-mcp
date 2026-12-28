@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from ...common import load_hints
+from ...common import add_synonyms, load_hints
 
 CODE = "ee"
 NAME = "Estonia"
@@ -103,6 +103,24 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "elections": ("valimised",),
     "pensions": ("pensionid",),
     "construction": ("ehitus",),
+}
+
+
+add_synonyms(
+    SYNONYMS,
+    {
+        "expectancy": ("eluiga", "eluea"),
+        "nights": ("ööbimised", "ööbimine", "ööbimiste", "ööbimisi"),
+        "overnight": ("ööbimised", "ööbimine"),
+        "house": ("kinnisvarahinnad", "eluasemehinnad"),
+    },
+)  # 0.7.1: everyday words found missing, with inflected forms
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "life expectancy": ("oodatav eluiga", "oodatava eluea", "eluiga", "eluea"),
+    "house price": ("korterite hinnad", "kinnisvara hinnad", "kinnisvarahinnad", "eluasemehinnad"),
+    "dwelling price": ("korterite hinnad", "eluasemehinnad"),
+    "property price": ("kinnisvarahinnad", "kinnisvara hinnad"),
 }
 
 

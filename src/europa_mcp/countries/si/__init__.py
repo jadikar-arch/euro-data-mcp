@@ -167,6 +167,12 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 }
 
 
+# Multi-word terms (find_data matches them as one phrase; SYNONYMS keeps single words for the table searches).
+PHRASES: dict[str, tuple[str, ...]] = {
+    "life expectancy": ("pričakovano trajanje življenja", "pričakovana življenjska doba", "življenjska doba"),
+}
+
+
 def register(mcp: FastMCP) -> None:
     from ... import pxweb, stats
     from .source import SRC
