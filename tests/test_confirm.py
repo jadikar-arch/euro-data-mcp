@@ -341,8 +341,9 @@ def answer_by_message(rules):
         spec = params.requested_schema["properties"]["value"]
         opts = spec.get("enum") or [o["const"] for o in spec.get("oneOf", [])]
         asked.append((message, opts))
+        closing = message.lower().startswith("you will get")  # the summary names dimensions; only its own rule applies
         for word, pick in rules:
-            if word.lower() in message.lower():
+            if word.lower() in message.lower() and closing == (word.lower() == "you will get"):
                 return {"value": next(o for o in opts if o.startswith(pick))}
         return {"value": opts[0]}
 

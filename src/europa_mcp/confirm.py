@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 from .common import UserError, setting
 from .stats import DataQuery, Dimension, get
+from .table import frequency_of, in_period_range, normalize_period, one_frequency
 
 VALID_FOR = timedelta(hours=24)
 MIN_KEY_BYTES = 32
@@ -150,14 +151,50 @@ def period_codes(dims: list[Dimension]) -> list[str]:
     return sorted(c for c, _ in t.codes) if t else []
 
 
-def pick_periods(codes: list[str], last_n: int | None, since: str | None, until: str | None) -> list[str]:
-    """The periods a query selects: last N, else since..until, else the latest."""
-    if last_n is not None:
-        return codes[-max(int(last_n), 1) :]
-    if not since and not until:
-        return codes[-1:]
+def _time_dim(dims: list[Dimension]) -> Dimension | None:
+    return next((d for d in dims if d.kind == "time"), None)
+
+
+def freq_codes(dims: list[Dimension]) -> list[str]:
+    """The time codes of ONE frequency, oldest first: annual if the table has annual periods, else the newest
+    period's frequency (the rule `last_n` and the default period follow). Every code when none is recognised."""
+    codes = period_codes(dims)
+    by = {normalize_period(c): c for c in codes}
+    same, _ = one_frequency(list(by))
+    return sorted(by[p] for p in same) or codes
+
+
+def is_mixed(dims: list[Dimension]) -> bool:
+    """Does the time dimension mix frequencies (years, quarters, months)? Then since/until span them all."""
+    norm = {normalize_period(c) for c in period_codes(dims)}
+    return len(one_frequency(list(norm))[0]) < len({p for p in norm if frequency_of(p)})
+
+
+def codes_between(codes: list[str], since: str | None, until: str | None) -> list[str]:
     lo, hi = (since or "").strip(), (until or "").strip()
     return [c for c in codes if c >= lo and (not hi or c[: len(hi)] <= hi)]
+
+
+def pick_periods(dims: list[Dimension], last_n: int | None, since: str | None, until: str | None) -> list[str]:
+    """The periods a data call selects: last N (of one frequency), else since..until (every frequency in the
+    range when the table mixes them, as the office's connector does), else the latest."""
+    one = freq_codes(dims)
+    if last_n is not None:
+        return one[-max(int(last_n), 1) :]
+    if not since and not until:
+        return one[-1:]
+    if is_mixed(dims):
+        return [c for c in period_codes(dims) if in_period_range(normalize_period(c), since, until)]
+    return codes_between(one, since, until)
+
+
+def with_periods(q: DataQuery, dims: list[Dimension], picked: list[str]) -> DataQuery:
+    """`q` selecting exactly `picked`: since/until, or - where the table mixes frequencies, so that since/until
+    would also return the others - the time dimension's own filter."""
+    t = _time_dim(dims)
+    if t is not None and is_mixed(dims):
+        return replace(q, filters={**q.filters, t.id: sorted(picked)}, last_n=None, since=None, until=None)
+    return replace(q, last_n=None, since=picked[0], until=picked[-1])
 
 
 def resolve_dims(q: DataQuery, dims: list[Dimension]) -> DataQuery:
@@ -178,10 +215,12 @@ def resolve_dims(q: DataQuery, dims: list[Dimension]) -> DataQuery:
         got = {str(v) if v == "*" else codes.get(_fold(v)) or labels.get(_fold(v)) or str(v).strip() for v in values}
         if got:
             filters[d.id] = sorted(got)
-    picked = pick_periods(period_codes(dims), q.last_n, q.since, q.until)
-    if picked:
-        return replace(q, filters=filters, last_n=None, since=picked[0], until=picked[-1])
-    return replace(q, filters=filters)
+    q = replace(q, filters=filters)
+    t = _time_dim(dims)
+    if t is not None and t.id in filters:  # the periods are named as a filter already
+        return replace(q, last_n=None, since=None, until=None)
+    picked = pick_periods(dims, q.last_n, q.since, q.until)
+    return with_periods(q, dims, picked) if picked else q
 
 
 async def resolve(q: DataQuery) -> DataQuery:

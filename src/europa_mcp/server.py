@@ -638,7 +638,8 @@ async def modern_round_two(ctx: Context | None, query: str) -> mcp_types.InputRe
         return f"{state['text']}\n{await round2.mint('dataset', [item], 'pop-up')}"
     if isinstance(state, dict) and "r2" in state:  # the form's answers
         try:
-            return f"{state['text']}\n{await round2.modern(ctx, 'data', [round2.DatasetRef(**state['r2'])], False, w)}"
+            got = await round2.modern(ctx, "data", [round2.DatasetRef(**state["r2"])], False, w)
+            return got if not isinstance(got, str) else f"{state['text']}\n{got}"  # a further question, or the call
         except round2.Declined:
             return f"{state['text']}\n# The user did not confirm the data: ask them in chat before fetching."
     res = responses.get(PICK)
