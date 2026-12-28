@@ -4,17 +4,23 @@
 
 - **The data confirmation is once per dataset, not per query.** A token now covers the dataset (`stats:<country>:<table>`; ep_votes: the sitting day; ep_query: the path), so other years, filters, measures or paging on a confirmed dataset need no new card or pop-up; another dataset, or another country's table with the same id, still does. Round 2 still shows years/filters as a starting suggestion and the citation's `query:` line shows what was fetched. Tokens carry a version; older per-query tokens are refused.
 
-**find_data ranking (from the 0.7.0 tester report; scores in `eval/questions/BASELINE.md`):**
+**find_data ranking and fixes (from the 0.7.0 tester report; scores in `eval/questions/BASELINE.md`):**
 
-- `country=` filters: only that country's own office(s) plus the EU-wide sources are listed; the coverage cut-off is
-  taken separately for national and EU rows (also when a country is named in the question). It accepts country names
-  (`Germany`, `Kosovo`) like `country_guide`; `UK`/`GB` is rejected with a reason in both tools.
-- Missing local words added with inflected forms (average wages, life expectancy, overnight stays, house prices,
-  GDP, live births) and multi-word local terms (`PHRASES`), English terms for Destatis and CBS titles, German sibling
+- `country=` keeps only that country's own office(s) plus the EU-wide sources; the coverage cut-off is taken separately
+  for national and EU rows (also when a country is named in the question). It accepts country names (`Germany`,
+  `Kosovo`) like `country_guide`; `UK`/`GB` is rejected with a reason in both tools.
+- Missing local words and multi-word phrases added with inflected forms (average wages, life expectancy, overnight
+  stays, house prices, GDP, live births, seaport cargo); English terms for German and Dutch table titles; German sibling
   words (*Arbeitslosigkeit* finds *Arbeitslose*). GovData catalogue rows rank below matching statistics tables.
-- Full-sentence questions: question words per language are not topic words; "how many people live" (and its
+- One multilingual layer for countries without an office (fr, it, es, pt, pl, cs, sk, hu, lt, bg, da, el).
+- Full-sentence questions: question and stop words per language are not topic words; "how many people live" (and its
   translations) is population; babies/born are births. "Did you mean" when a query finds nothing.
-- The server reports europa-mcp's own version. Eval sets run on the packaged snapshot only (no live refresh).
+- The server reports europa-mcp's own version in `serverInfo`.
+- Eval sets `report`, `report-holdout`, `readme` and `fresh` (written without the tool's vocabulary); all run on the
+  packaged snapshot only (no live refresh).
+- PxWeb: when the time codes are an office index (CYSTAT), the period column shows the year label; "(000's)" is read
+  as thousands.
+- Confirmation: the default agency (ESTAT/Eurostat) counts as no agency in the dataset scope.
 
 This release has 23 model-visible tools (plus `record_answer`, which only the question card calls).
 

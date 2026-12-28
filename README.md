@@ -121,11 +121,13 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
   "mcpServers": {
     "europa": {
       "command": "uvx",
-      "args": ["europa-mcp"]
+      "args": ["europa-mcp@latest"]
     }
   }
 }
 ```
+
+Use `europa-mcp@latest`: plain `uvx europa-mcp` keeps running an old cached version.
 
 **Cursor**: put the same JSON in `~/.cursor/mcp.json`.
 
@@ -134,7 +136,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```json
 {
   "servers": {
-    "europa": { "type": "stdio", "command": "uvx", "args": ["europa-mcp"] }
+    "europa": { "type": "stdio", "command": "uvx", "args": ["europa-mcp@latest"] }
   }
 }
 ```
@@ -142,10 +144,10 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 **Claude Code**:
 
 ```bash
-claude mcp add europa -- uvx europa-mcp
+claude mcp add europa -- uvx europa-mcp@latest
 ```
 
-**Any other MCP app**: run the command `uvx europa-mcp` (stdio).
+**Any other MCP app**: run the command `uvx europa-mcp@latest` (stdio).
 
 ### Web apps
 
@@ -155,6 +157,8 @@ claude mcp add europa -- uvx europa-mcp
 **ChatGPT**: **Settings → Apps → Advanced settings**, turn on **Developer mode**, then **Create**
 a connector with your `https://<your-server>/mcp` URL and authentication **None**. Enable it in a chat.
 (Custom connectors are not available on every ChatGPT plan.)
+
+Running the hosted connector yourself: redeploy with 0.7.x and set the confirmation key once, `cd deploy/cloudflare && npx wrangler secret put EUROPA_CONFIRM_KEY` (32+ characters), so confirmations survive restarts.
 
 ---
 

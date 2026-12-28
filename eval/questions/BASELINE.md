@@ -50,3 +50,21 @@ countries (no stop/question words for them yet).
 Note: report-holdout shares its question templates with the dev split, and some local phrases added later (e.g. the
 "how many people live" wordings) match its inflected forms. Treat it as partly independent, not as a fresh holdout.
 After the review fixes (second pass included): report 155/231, report-holdout 41/90, dev 280 (hit@1 230), holdout 33, readme 50/50.
+
+## After (fix/0.7.1-find-data)
+
+Final numbers after the review fixes (packaged snapshot, deterministic).
+
+| Set | Before | After |
+|---|---|---|
+| dev (hit@3) | 280/285 | 280/285 (hit@1 229 -> 230) |
+| holdout (hit@3) | 32/45 | 33/45 |
+| ask | 8/8 | 8/8 |
+| readme | 44/50 | 50/50 |
+| report (dev split) | 0/231 | 155/231: native 41/58, english 27/44, eurostat-only 36/36, kw-native 14/47, kw-native+country 21/25, en+country 16/21 |
+| report-holdout (partly independent) | 0/90 | 41/90: native 13/25, english 5/11, eurostat-only 13/17, kw-native 4/22, kw-native+country 4/10, en+country 2/5 |
+| fresh (independent, never tuned on) | 40/120 (33%) at 0.7.0 | 56/120 (47%): native 12 -> 19/35, native+country 8 -> 7/20, english 7 -> 8/18, en+country 7 -> 8/17, eurostat-only 6 -> 14/30 |
+
+**fresh is the honest number.** The report sets share templates with what was tuned on, so their scores overstate
+quality. On fresh, 47% still fails more than half. What still fails: single local keywords without a country often
+rank Eurostat first, by design; some offices have no matching table; native+country is slightly down (8 -> 7).

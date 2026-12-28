@@ -201,7 +201,7 @@ Put the server command first. The Inspector parses flags such as `uvx --from .` 
 API findings are in each `countries/<cc>/NOTES.md`; core notes in [NOTES.md](NOTES.md).
 
 The package is on PyPI as [`europa-mcp`](https://pypi.org/project/europa-mcp/), so users run
-`uvx europa-mcp`. To run your own checkout instead, use `uvx --from /path/to/checkout europa-mcp`;
+`uvx europa-mcp@latest` (plain `uvx europa-mcp` keeps a cached old version). To run your own checkout instead, use `uvx --from /path/to/checkout europa-mcp`;
 for the latest unreleased code, `uvx --from git+https://github.com/jadikar-arch/euro-data-mcp europa-mcp`.
 
 ## Releasing to PyPI
