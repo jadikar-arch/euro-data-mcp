@@ -4,6 +4,7 @@
 
 This release has 23 model-visible tools (plus `record_answer`, which only the question card calls).
 
+- **Round 2 returns exactly what was shown.** Year presets count ONE frequency (annual, else the newest period's; "last 5 years" of a monthly table = 60 months); on tables that mix years, quarters and months the confirmed call names the exact period codes; Eurostat (no period list) offers only "latest" and last N years it can count. The pop-up ends with a "You will get: …" summary of every pinned dimension (Confirm / Decline).
 - **One set of statistics tools for every office (breaking rename).** `stats_search`, `stats_describe`, `stats_codes`
   and `stats_data` take the country as their first argument (ISO2 or `eu`) and replace the per-office tools:
 
