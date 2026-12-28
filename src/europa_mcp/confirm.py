@@ -1,9 +1,9 @@
 """Confirmation tokens: proof that the user chose the data, checked by the server.
 
-A token is `base64url(json{scope, channel, at}).hex-hmac-sha256[:32]`, valid 24 h. The scope is the query the
-user confirmed (`canonical`: codes resolved through the office's own dimensions, periods as real time codes,
-so equal queries agree whatever the order, case, labels or `last_n` vs `since/until`) or `"<tool>:<id>"` for a
-dataset picked in a non-statistics source.
+A token is `base64url(json{version, scope, channel, at}).hex-hmac-sha256[:32]`, valid 24 h. The scope is the
+DATASET the user confirmed: `stats:<country>:<dataset id>` for a statistics table, `<tool>:<id>` in another
+source. Years, filters, measures and paging are not part of it: one confirmation covers every call on that
+dataset. Tokens of another payload version (the older per-query ones) are refused.
 """
 
 from __future__ import annotations
@@ -19,10 +19,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from .common import UserError, setting
-from .stats import DataQuery, Dimension, get
+from .stats import DataQuery, Dimension
 from .table import frequency_of, in_period_range, normalize_period, one_frequency
 
 VALID_FOR = timedelta(hours=24)
+TOKEN_VERSION = 2  # 1 = per-query scopes (no longer accepted)
 MIN_KEY_BYTES = 32
 Channel = Literal["card", "pop-up"]
 _random_key = secrets.token_bytes(32)
@@ -32,7 +33,7 @@ _random_key = secrets.token_bytes(32)
 class Confirmed:
     channel: Channel
     at: datetime
-    scope: str  # DataQuery canonical form, or "<tool>:<id>"
+    scope: str  # "stats:<country>:<dataset>" or "<tool>:<id>"
 
 
 def required() -> bool:
@@ -112,13 +113,15 @@ def use_nonce(nonce: str | None, kind: str, targets: list[str], now: datetime | 
 
 def issue(scope: str, channel: str, now: datetime | None = None) -> str:
     at = (now or datetime.now(UTC)).astimezone(UTC)
-    return _seal({"s": scope, "c": channel, "t": int(at.timestamp())})
+    return _seal({"v": TOKEN_VERSION, "s": scope, "c": channel, "t": int(at.timestamp())})
 
 
 def check(token: str | None, scope: str, now: datetime | None = None) -> Confirmed | None:
-    """The confirmation if the token is genuine, fresh and for exactly this scope; else None."""
+    """The confirmation if the token is genuine, fresh and for exactly this dataset scope; else None."""
     data = _open(token)
     try:
+        if data["v"] != TOKEN_VERSION:
+            return None
         at = datetime.fromtimestamp(int(data["t"]), UTC)
         found, channel = str(data["s"]), str(data["c"])
     except (ValueError, KeyError, TypeError):
@@ -138,7 +141,7 @@ def choice_line(c: Confirmed | None) -> str:
     return f"dataset choice: confirmed by the user ({c.channel}), {c.at.astimezone(UTC):%Y-%m-%d %H:%M}"
 
 
-# --- the query the user confirmed, in one normal form --------------------------------------------
+# --- the periods and values a query selects (round 2's presets and summary) --------------------------------------------
 
 
 def _fold(s: object) -> str:
@@ -223,26 +226,10 @@ def resolve_dims(q: DataQuery, dims: list[Dimension]) -> DataQuery:
     return with_periods(q, dims, picked) if picked else q
 
 
-async def resolve(q: DataQuery) -> DataQuery:
-    """Resolve through the office's dimensions (loaded on demand, never for a dataset nobody confirms)."""
-    _, dims = await get(q.country).dimensions(q.dataset_id, q.agency)
-    return resolve_dims(q, dims)
-
-
 def scope_of(q: DataQuery) -> str:
-    q = replace(q, country=_fold(q.country), dataset_id=_fold(q.dataset_id))
-    return q.canonical() + (f"|agency={_fold(q.agency)}" if q.agency else "")
-
-
-async def canonical(q: DataQuery) -> str:
-    return scope_of(await resolve(q))
-
-
-async def verify(token: str | None, q: DataQuery) -> Confirmed | None:
-    """Is `token` the user's confirmation of exactly this query?"""
-    if not token:
-        return None
-    return check(token, await canonical(q))
+    """The dataset a statistics query reads: country and table id (and the agency, where it picks another table)."""
+    agency = f":{_fold(q.agency)}" if q.agency else ""
+    return f"stats:{_fold(q.country)}:{_fold(q.dataset_id)}{agency}"
 
 
 # --- the check on the data tools -----------------------------------------------------------------
@@ -295,6 +282,6 @@ def gate(ctx: Any, token: str | None, scope: str) -> tuple[str, str | None]:
     return (choice_line(None), None) if not required() else _decide(ctx, check(token, scope))
 
 
-async def gate_query(ctx: Any, token: str | None, q: DataQuery) -> tuple[str, str | None]:
-    """The same for a statistics query (the token must be for this query once resolved)."""
-    return (choice_line(None), None) if not required() else _decide(ctx, await verify(token, q))
+def gate_query(ctx: Any, token: str | None, q: DataQuery) -> tuple[str, str | None]:
+    """The same for a statistics query (the token must be for this query's dataset)."""
+    return gate(ctx, token, scope_of(q))

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The data confirmation is once per dataset, not per query.** A token now covers the dataset (`stats:<country>:<table>`; ep_votes: the sitting day; ep_query: the path), so other years, filters, measures or paging on a confirmed dataset need no new card or pop-up; another dataset, or another country's table with the same id, still does. Round 2 still shows years/filters as a starting suggestion and the citation's `query:` line shows what was fetched. Tokens carry a version; older per-query tokens are refused.
+
 **find_data ranking (from the 0.7.0 tester report; scores in `eval/questions/BASELINE.md`):**
 
 - `country=` filters: only that country's own office(s) plus the EU-wide sources are listed; the coverage cut-off is

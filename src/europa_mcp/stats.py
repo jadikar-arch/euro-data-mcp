@@ -136,7 +136,7 @@ def register(mcp: FastMCP) -> None:
             min(limit, 5000),
             agency,
         )
-        choice, refused = await confirm.gate_query(ctx, confirmation, q)
+        choice, refused = confirm.gate_query(ctx, confirmation, q)
         if refused:
             return refused
         t = await c.data(q)

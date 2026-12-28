@@ -64,8 +64,9 @@ INSTRUCTIONS = (
     "1. Every data request starts with find_data(topic); when it says to ask first, call ask_user with its "
     "suggested questions. Every request then goes through the user's confirmation; a dataset the user names "
     'goes straight to it (ask_user kind="data" with that dataset): round 2 is never skipped. Pass '
-    "confirmation=<token> unchanged on exactly the confirmed call (stats_data, agri_data, dataeu_preview, "
-    "govdata_preview, ep_votes, ep_meps, ep_query); other years, filters or datasets need a new confirmation. "
+    "confirmation=<token> unchanged on every call on that dataset (stats_data, agri_data, dataeu_preview, "
+    "govdata_preview, ep_votes, ep_meps, ep_query): other years, filters, measures or paging need no new "
+    "confirmation; another dataset needs its own. "
     'On "Dataset not confirmed by the user." call ask_user with that dataset and let the user choose; never '
     "retry blindly or invent a token. In an app with no card or pop-up the numbers come back labelled "
     '"dataset choice: not confirmed by the user in the app": pass that label on. ask_user: max 3 questions, '

@@ -92,16 +92,14 @@ def test_mixed_cbs_table_stays_on_one_frequency():
 
 
 def test_a_models_since_until_on_a_mixed_table_is_not_the_one_frequency_scope():
-    """since/until returns every frequency in range, so it must not verify against the annual-only token."""
+    """since/until returns every frequency in range, so it resolves to another query than the annual-only one."""
     dims = mixed_dims()
     confirmed = resolved("nl", dims, {"since": "2023JJ00", "until": "2024JJ00", "filters": {"Measures": ["M1"]}})
     model = confirm.resolve_dims(stats.DataQuery("nl", "x", {"Measures": ["M1"]}, since="2023", until="2024"), dims)
-    assert confirm.scope_of(confirmed) != confirm.scope_of(model)
+    assert confirmed != model
     # last_n (one frequency) and the equivalent exact periods agree
     a = confirm.resolve_dims(stats.DataQuery("nl", "x", {"Measures": ["M1"]}, last_n=2), dims)
-    assert confirm.scope_of(a) == confirm.scope_of(
-        resolved("nl", dims, {"since": "2023JJ00", "until": "2024JJ00", "filters": {"Measures": ["M1"]}})
-    )
+    assert a == resolved("nl", dims, {"since": "2023JJ00", "until": "2024JJ00", "filters": {"Measures": ["M1"]}})
 
 
 def test_eurostat_without_time_codes_maps_presets_to_last_n_with_the_frequency():
@@ -259,9 +257,9 @@ def test_since_until_are_compared_as_normalised_periods():
     confirmed = resolved("nl", dims, {"since": "2018MM01", "until": "2022MM12", "filters": {"M": ["M1"]}})
     assert (confirmed.since, confirmed.until) == ("2018MM01", "2022MM12")
     model = confirm.resolve_dims(stats.DataQuery("nl", "x", {"M": ["M1"]}, since="2018-01", until="2023-06"), dims)
-    assert model.until == "2023MM06" and confirm.scope_of(model) != confirm.scope_of(confirmed)
+    assert model.until == "2023MM06" and model != confirmed
     same = confirm.resolve_dims(stats.DataQuery("nl", "x", {"M": ["M1"]}, since="2018-01", until="2022-12"), dims)
-    assert confirm.scope_of(same) == confirm.scope_of(confirmed)
+    assert same == confirmed
 
 
 def test_popup_presets_follow_the_preselected_frequency():

@@ -98,24 +98,33 @@ def test_required_and_choice_lines(monkeypatch):
     assert confirm.choice_line(c) == "dataset choice: confirmed by the user (pop-up), 2026-12-27 09:05"
 
 
-async def test_canonical_query_ignores_order_and_case(office):
-    a = await confirm.canonical(q({"sex": ["m", "F"], "geo": ["at", "DE"]}, since="2023", until="2025"))
-    b = await confirm.canonical(q({"GEO": ["DE", "AT"], "Sex": ["f", "M"]}, since="2023", until="2025"))
-    assert a == b
-    assert a == await confirm.canonical(q({"geo": ["Austria", "Germany"], "sex": ["Men", "Women"]}, last_n=3))
-    assert a != await confirm.canonical(q({"geo": ["AT", "DE"], "sex": ["M", "F"]}, since="2022", until="2025"))
-    assert a != await confirm.canonical(q({"geo": ["AT"], "sex": ["M", "F"]}, since="2023", until="2025"))
-    # time defaults to the latest period; last_n=1 and the same single period agree
+def test_scope_is_the_dataset_not_the_query():
+    a = confirm.scope_of(q({"sex": ["m"]}, since="2023", until="2025"))
+    assert a == confirm.scope_of(q({"geo": ["DE"]}, last_n=9, limit=5)) == confirm.scope_of(q())
+    assert a == confirm.scope_of(DataQuery("XX", " DS1 ", {}))  # case and spaces fold
+    assert a != confirm.scope_of(DataQuery("xx", "ds2", {}))
+    assert a != confirm.scope_of(DataQuery("yy", "ds1", {}))  # another country's table with the same id
+
+
+async def test_token_covers_other_years_filters_and_limit(office):
+    tok = confirm.issue(confirm.scope_of(q({"geo": ["Austria"]}, last_n=2)), "card")
+    for other in (q({"GEO": ["at"]}, since="2024", until="2025"), q({"geo": ["DE"]}, last_n=9), q(limit=7)):
+        assert confirm.check(tok, confirm.scope_of(other)).channel == "card"
+    assert confirm.check(tok, confirm.scope_of(DataQuery("xx", "ds2", {}))) is None
+    assert confirm.check(tok, confirm.scope_of(DataQuery("yy", "ds1", {}))) is None
+    assert confirm.check(None, confirm.scope_of(q())) is None
+
+
+def test_old_per_query_token_is_refused():
+    now = datetime(2026, 12, 27, 10, 0, tzinfo=UTC)
+    old = confirm._seal({"s": "stats:xx:ds1", "c": "card", "t": int(now.timestamp())})  # version 1: no "v"
+    assert confirm.check(old, "stats:xx:ds1", now) is None
     assert (
-        await confirm.canonical(q()) == await confirm.canonical(q(last_n=1)) == await confirm.canonical(q(since="2025"))
+        confirm.check(
+            confirm._seal({"v": 1, "s": "stats:xx:ds1", "c": "card", "t": int(now.timestamp())}), "stats:xx:ds1", now
+        )
+        is None
     )
-
-
-async def test_verify_uses_the_resolved_query(office):
-    tok = confirm.issue(await confirm.canonical(q({"geo": ["Austria"]}, last_n=2)), "card")
-    assert (await confirm.verify(tok, q({"GEO": ["at"]}, since="2024", until="2025"))).channel == "card"
-    assert await confirm.verify(tok, q({"geo": ["DE"]}, last_n=2)) is None
-    assert await confirm.verify(None, q()) is None
 
 
 # --- the data card --------------------------------------------------------------------------------
@@ -198,7 +207,7 @@ async def test_combine_confirms_every_dataset_at_once(office):
     assert 'since="2021", until="2025"' in lines[0] and '{"geo": ["AT"]}' in lines[0]
     for line, ds in zip(lines, ("ds1", "ds2"), strict=True):
         tok = line.rsplit(" confirmation=", 1)[1]
-        got = await confirm.verify(tok, DataQuery("xx", ds, {"geo": ["AT"]}, last_n=5 if ds == "ds1" else 1))
+        got = confirm.check(tok, confirm.scope_of(DataQuery("xx", ds, {"geo": ["AT"]}, last_n=5)))
         assert got and got.channel == "card"
 
 
@@ -305,11 +314,6 @@ def test_non_ascii_and_edited_tokens_are_refused():
     assert confirm.unseal(state, "pick") is None  # another step's state
 
 
-async def test_canonical_folds_dataset_id_and_empty_filters(office):
-    base = await confirm.canonical(q({"geo": ["AT"]}))
-    assert base == await confirm.canonical(DataQuery("xx", "DS1", {"geo": ["AT"], "sex": []}))
-
-
 def test_frequency_names_every_period_form():
     from europa_mcp import round2
 
@@ -360,7 +364,7 @@ async def test_popup_round_2_returns_confirmed_call_and_token(office):
     assert '"unit": ["THS"]' in line and '"sex": ["M"]' in line and '"geo": ["AT"]' in line
     assert 'since="2021", until="2025"' in line
     tok = line.rsplit(" confirmation=", 1)[1]
-    assert (await confirm.verify(tok, q({"geo": ["AT"], "unit": ["THS"], "sex": ["M"]}, last_n=5))).channel == "pop-up"
+    assert confirm.check(tok, confirm.scope_of(q({"geo": ["DE"]}, last_n=1))).channel == "pop-up"  # the dataset
     asked = " ".join(m for m, _ in h.asked).lower()
     assert "years" in asked and "unit" in asked and "sex" in asked
 
@@ -371,7 +375,7 @@ async def test_popup_round_2_in_the_new_protocol(office):
         out = text(await c.call_tool("ask_user", {"questions": DATA_Q}, raise_on_error=False))
     line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
     tok = line.rsplit(" confirmation=", 1)[1]
-    assert await confirm.verify(tok, q({"geo": ["AT"], "unit": ["PC"], "sex": ["T"]}, last_n=1))
+    assert confirm.check(tok, confirm.scope_of(q()))
 
 
 async def test_popup_declined_mints_nothing(office):
@@ -459,9 +463,8 @@ async def test_find_data_pick_round_2_in_the_new_protocol(smap, office):  # noqa
     line = next(x for x in out.splitlines() if x.startswith("confirmed: stats_data("))
     tok = line.rsplit(" confirmation=", 1)[1]
     ds = line.split('"')[3]
-    assert (await confirm.verify(tok, DataQuery("eu", ds, {"geo": ["AT"]}, last_n=1))) is None  # not what was confirmed
-    confirmed = DataQuery("eu", ds, {"unit": ["PC"], "sex": ["T"]}, last_n=1)
-    assert (await confirm.verify(tok, confirmed)).channel == "pop-up"
+    assert confirm.check(tok, confirm.scope_of(DataQuery("eu", ds, {"geo": ["AT"]}, last_n=1))).channel == "pop-up"
+    assert confirm.check(tok, confirm.scope_of(DataQuery("eu", "other", {}))) is None  # not the confirmed dataset
     assert out.startswith("The user chose rank 1 of ") and "Next call: " in out
 
 

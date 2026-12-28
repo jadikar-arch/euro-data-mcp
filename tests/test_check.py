@@ -120,22 +120,23 @@ async def test_no_token_labelled_for_a_plain_client(office):
 
 
 async def test_valid_token_shows_who_confirmed(office):
-    tok = confirm.issue(await confirm.canonical(q()), "card")
+    tok = confirm.issue(confirm.scope_of(q()), "card")
     out = await run(apps_client(), "stats_data", {**STATS, "confirmation": tok})
     assert CONFIRMED.search(out) and "(card)" in out
     assert tok not in out  # the proof is never printed
     assert "query: stats_data(" in out and "confirmation" not in out.split("query:")[1]
 
 
-async def test_equal_query_in_another_form_passes(office):
-    tok = confirm.issue(await confirm.canonical(q()), "card")
-    out = await run(apps_client(), "stats_data", {**STATS, "filters": {"GEO": ["at"]}, "confirmation": tok})
-    assert CONFIRMED.search(out)
+async def test_same_dataset_with_other_filters_years_and_paging_passes(office):
+    tok = confirm.issue(confirm.scope_of(q()), "card")
+    for change in ({"filters": {"GEO": ["de"]}}, {"last_n": 3}, {"since": "2020", "until": "2024"}, {"limit": 10}):
+        out = await run(apps_client(), "stats_data", {**STATS, **change, "confirmation": tok})
+        assert CONFIRMED.search(out), change
 
 
-async def test_changed_filters_after_confirmation_are_refused(office):
-    tok = confirm.issue(await confirm.canonical(q()), "card")
-    for change in ({"filters": {"geo": ["DE"]}}, {"dataset_id": "ds2"}, {"last_n": 3}):
+async def test_another_dataset_or_country_after_confirmation_is_refused(office):
+    tok = confirm.issue(confirm.scope_of(q()), "card")
+    for change in ({"dataset_id": "ds2"}, {"country": "de"}):
         out = await run(apps_client(), "stats_data", {**STATS, **change, "confirmation": tok})
         assert out.startswith(REFUSED), change
 
