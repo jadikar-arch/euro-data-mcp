@@ -1,7 +1,7 @@
-"""Score find_data against eval/find_data_cases.json using the live source map.
+"""Score find_data against eval/find_data_cases.json using the packaged map snapshot.
 
-    uv run python eval/run_eval.py          # build the map if needed, print misses and hit@1/hit@3
-    uv run python eval/run_eval.py --fresh  # rebuild the map first
+    uv run python eval/run_eval.py          # packaged snapshot only (no network), print misses and hit@1/hit@3
+    uv run python eval/run_eval.py --fresh  # live rebuild of the map first (not reproducible)
     uv run python eval/run_eval.py --set holdout  # questions never used for tuning (the honest score)
 
     uv run python eval/run_eval.py --set ask      # asks / does not ask: must be 100%
@@ -19,8 +19,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -98,11 +100,11 @@ async def tool_eval(which: str, show_fails: bool) -> int:
 
 
 async def main(fresh: bool, min_hit3: float, which: str, show_fails: bool = False) -> int:
-    smap = server.get_map()
+    if not fresh:
+        server.ensure_map_task = lambda: None  # the server's background refresh would hit the live APIs
+    smap = server.get_map()  # fresh temp cache: seeded from the packaged snapshot only, no network
     if fresh:
         await smap.build()
-    else:
-        await smap.ensure()
     if which in TOOL_SETS:
         return await tool_eval(which, show_fails)
     cases = json.loads(Path(__file__).with_name(SETS[which]).read_text("utf-8"))["cases"]
@@ -126,6 +128,10 @@ async def main(fresh: bool, min_hit3: float, which: str, show_fails: bool = Fals
 
 
 if __name__ == "__main__":
+    # Deterministic: a throw-away cache dir, so the map is exactly the packaged snapshot (never a local
+    # cache, never a live refresh). --fresh opts into a live rebuild.
+    if "--fresh" not in sys.argv:
+        os.environ["EUROPA_CACHE_DIR"] = tempfile.mkdtemp(prefix="europa-eval-")
     p = argparse.ArgumentParser()
     p.add_argument("--fresh", action="store_true")
     p.add_argument("--set", choices=[*SETS, *TOOL_SETS], default="dev", help="dev: tuned on; holdout: never tuned on")
