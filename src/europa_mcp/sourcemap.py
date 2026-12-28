@@ -63,6 +63,7 @@ def keyword_hint(kw: dict[str, str], source: str, ident: str) -> str:
 # ---- the map ----------------------------------------------------------------------------
 
 
+REFLEXIVE = frozenset({"se", "si", "се"})  # Slavic/Romance reflexive particles, skipped inside phrases
 RND = re.compile(r"\br\s*&\s*d\b")  # 'R&D' would tokenise into the useless letters r and d
 
 
@@ -70,8 +71,11 @@ def expand(query: str, synonyms: dict[str, list[str]]) -> list[list[str]]:
     """Query → OR-groups of terms, each the query word plus its synonyms (see merge_synonyms).
     Multi-word synonym keys ('air quality', 'per capita') are matched as one phrase first."""
     q = " " + " ".join(re.findall(r"\w+", RND.sub(" research development ", fold(query)))) + " "
+    q = " " + " ".join(t for t in q.split() if t not in REFLEXIVE) + " "  # 'koliko se djece rodi' = 'djece rodi'
     for phrase in sorted((k for k in synonyms if " " in k), key=len, reverse=True):
-        q = q.replace(f" {phrase} ", f" {phrase.replace(' ', '_')} ")
+        bare = " ".join(t for t in phrase.split() if t not in REFLEXIVE)
+        if bare:
+            q = q.replace(f" {bare} ", f" {phrase.replace(' ', '_')} ")
     groups = []
     for tok in q.split():
         if "_" in tok:  # a phrase
@@ -391,8 +395,8 @@ class SourceMap:
                 -headline,
                 demoted(r, this_year),
                 fresh and last_year(r) < this_year - 1,  # price/latest questions: ended over a year ago
-                -hits(text, own),
                 -hits(r["title"]),
+                -hits(text, own),
                 -main_table,
                 -hits(r["title"], own),
                 r["score"],
@@ -403,7 +407,7 @@ class SourceMap:
 
     def suggest(self, query: str) -> str | None:
         """The query with each unknown word replaced by the closest word of the map (edit distance), or None when
-        every word is known or nothing is close: 'unemploymnt germany' → 'unemployment germany'."""
+        every word is known, nothing is close or more than one word would change: 'unemploymnt germany' → 'unemployment germany'."""
         import difflib
 
         try:
@@ -415,20 +419,20 @@ class SourceMap:
         except sqlite3.Error:
             return None
         known = {*counts, *self.synonyms}
-        fixed, changed = [], False
+        fixed, changed = [], 0
         for tok in re.findall(r"\w+", query):
             f = fold(tok)
             if len(f) < 5 or f in known or f in STOPWORDS:
                 fixed.append(tok)
                 continue
             near = [t for t in counts if t[0] == f[0] and abs(len(t) - len(f)) <= 2]
-            best = difflib.get_close_matches(f, near, n=5, cutoff=0.8)
+            best = difflib.get_close_matches(f, near, n=5, cutoff=0.85)
             if best:
                 fixed.append(max(best, key=lambda t: counts[t]))
-                changed = True
+                changed += 1
             else:
                 fixed.append(tok)
-        return " ".join(fixed) if changed else None
+        return " ".join(fixed) if changed == 1 else None
 
     def export(self, out: Path) -> int:
         rows = self.db.execute(

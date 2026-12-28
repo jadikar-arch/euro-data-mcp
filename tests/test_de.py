@@ -327,8 +327,7 @@ async def test_table_symbols_truncation_and_errors(fake):
 def test_solr_query_translates_and_boosts_titles():
     q = govdata.solr_query("Population Berlin")
     assert q == (
-        "text:(population OR bevölkerung OR einwohner) AND text:(berlin) AND "
-        "(title:(population OR bevölkerung OR einwohner OR berlin)^5 OR *:*)"
+        "text:(population OR bevölkerung) AND text:(berlin) AND (title:(population OR bevölkerung OR berlin)^5 OR *:*)"
     )
     assert govdata.solr_query("  ") == "*:*"
 

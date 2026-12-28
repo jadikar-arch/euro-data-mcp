@@ -96,7 +96,6 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
-        "expectancy": ("ilgums",),
         "nights": ("nakšņojumi", "nakšņojumu", "nakšņojums"),
         "overnight": ("nakšņojumi", "nakšņojums"),
         "gdp": ("ikp",),

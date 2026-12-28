@@ -308,3 +308,23 @@ async def test_the_server_reports_europas_own_version_not_fastmcps():
         info = c.server_info
     assert info.name == "europa" and info.version == metadata.version("europa-mcp")
     assert info.version != metadata.version("fastmcp")
+
+
+def test_unemployment_and_population_questions_lead_with_the_matching_destatis_tables(monkeypatch, tmp_path):
+    """Real packaged map: 'Arbeitslosigkeit' is not the debt-counselling table; 'population' is not births per 1000."""
+    from europa_mcp.sourcemap import SourceMap
+
+    monkeypatch.setattr(
+        server,
+        "SOURCE_MAP",
+        SourceMap(
+            tmp_path / "m.db",
+            synonyms=server.all_synonyms(),
+            builders={n: fn for c in server.COUNTRIES for n, fn in c.map_builders().items()},
+        ),
+    )
+    server.get_map().seed(server.SNAPSHOT)
+    top = [r["id"] for r in server.ranked_matches("Arbeitslosigkeit", None, 4, 10, "de")[:3]]
+    assert all(i.startswith("13211-") for i in top), top
+    top = [r["id"] for r in server.ranked_matches("population", None, 4, 10, "de")[:3]]
+    assert top[0] == "12411-0010" and "12612-0019" not in top, top

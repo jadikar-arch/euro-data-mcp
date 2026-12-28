@@ -14,7 +14,7 @@ HINTS = load_hints(__name__)
 # both directions, so English questions find German titles.
 SIBLINGS = True  # titles are German only: a word also finds its sibling words (sourcemap.siblings)
 SYNONYMS: dict[str, tuple[str, ...]] = {
-    "population": ("bevölkerung", "einwohner"),
+    "population": ("bevölkerung",),
     "inhabitants": ("einwohner", "bevölkerung"),
     "residents": ("einwohner",),
     "births": ("geburten", "geborene"),

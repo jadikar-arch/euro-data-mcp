@@ -841,3 +841,13 @@ def test_seaport_cargo_exports_finds_the_cbs_seaport_table(monkeypatch):
     monkeypatch.setattr(server, "SOURCE_MAP", m)
     got = server.ranked_matches("seaport cargo exports", None, 4, 10, country="nl")
     assert got[0]["id"] == "85598NED"
+
+
+def test_suggest_changes_only_one_word():
+    assert px_map().suggest("unemploymnt ratee germany") is None
+
+
+def test_a_reflexive_particle_does_not_break_a_phrase():
+    syn = server.all_synonyms()
+    assert any("births" in g for g in expand("Koliko se djece rodi u Hrvatskoj?", syn))
+    assert any("births" in g for g in expand("djece se rodi", syn))

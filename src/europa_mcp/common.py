@@ -133,7 +133,7 @@ PLACES = set(
     "arnhem zwolle leiden dordrecht hague haag gravenhage drenthe flevoland friesland fryslan gelderland "
     "limburg brabant overijssel zeeland holland "
     # German cities, and the Greek, Latvian and Albanian forms a question uses
-    "nederland nederlandse chisinaul berlin hamburg munchen munich koln cologne frankfurt stuttgart dusseldorf daugavpili rigaa λεμεσο λευκωσια "
+    "nederland nederlandse chisinaul berlin hamburg munchen munich koln cologne frankfurt stuttgart dusseldorf daugavpili λεμεσο λευκωσια "
     "prishtina".split()
 )
 
@@ -151,8 +151,7 @@ QUESTION_WORDS: dict[str, str] = {
     "about live lives living born show tell give please",
     "de": "werden wird wurde sind ist gerade aktuell jetzt hoch stark gestiegen heute wieviel wieviele gibt es "
     "ein eine einen im ins",
-    "nl": "hoog nu er worden wordt geworden gestegen duurder gemiddelde gemiddeld heeft hebben was waar waarom "
-    "wanneer wie wat is zijn dit dat deze",
+    "nl": "hoog nu er worden wordt geworden gestegen heeft hebben was waar waarom wanneer wie wat is zijn dit dat deze",
     "sv": "stigit hur mycket manga vad ar den det ett en har stor stora fods bor finns senaste gick",
     "fi": "kuinka paljon monta montako paljonko mika mitka onko on ovat suuri ja etta nyt viimeisin",
     "et": "tousnud kasvanud kui palju mitu mis mida kas on ja suur praegu viimane kus millal",

@@ -7,7 +7,7 @@
     uv run python eval/run_eval.py --set ask      # asks / does not ask: must be 100%
 
     uv run python eval/run_eval.py --set report [--show-fails]          # tester's 0.7.0 failures, dev split
-    uv run python eval/run_eval.py --set report-holdout                 # same file, holdout split: never tune on it
+    uv run python eval/run_eval.py --set report-holdout                 # same file, holdout split: partly independent (same templates as dev); never tune on it
     uv run python eval/run_eval.py --set readme                         # every README example
     (these call find_data(query, pick=False[, country=cc]) through fastmcp and score the top 3 rows)
 

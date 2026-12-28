@@ -8,7 +8,7 @@ Date 2026-12-28, commit c0dd4b7 (0.7.0 + 1), packaged index. Run: `uv run python
 | holdout (hit@3, existing) | 32/45 (71%), hit@1 20/45 (44%) |
 | ask | 8/8 |
 | report (dev split of tester failures) | 0/231: native 0/58, english 0/44, eurostat-only 0/36, kw-native 0/47, kw-native+country 0/25, en+country 0/21 |
-| report-holdout (never tune on it) | 0/90: native 0/25, english 0/11, eurostat-only 0/17, kw-native 0/22, kw-native+country 0/10, en+country 0/5 |
+| report-holdout (partly independent: same templates as dev; never tune on it) | 0/90: native 0/25, english 0/11, eurostat-only 0/17, kw-native 0/22, kw-native+country 0/10, en+country 0/5 |
 | readme | 44/50 (88%) |
 
 The report file holds only the questions that FAILED at 0.7.0, so 0 passes is true by construction; it measures
@@ -38,7 +38,7 @@ Câți locuitori are Chișinăul?, Norma e papunësisë, How many people live in
 | holdout (hit@3) | 32/45 | 32/45 (hit@1 20) |
 | ask | 8/8 | 8/8 |
 | report (dev split) | 0/231 | 123/231: native 40/58, english 27/44, eurostat-only 4/36, kw-native 15/47, kw-native+country 21/25, en+country 16/21 |
-| report-holdout (never tuned on) | 0/90 | 31/90: native 15/25, english 5/11, eurostat-only 3/17, kw-native 3/22, kw-native+country 4/10, en+country 1/5 |
+| report-holdout (partly independent: same templates as dev) | 0/90 | 31/90: native 15/25, english 5/11, eurostat-only 3/17, kw-native 3/22, kw-native+country 4/10, en+country 1/5 |
 | readme | 44/50 | 50/50 |
 
 Left as failures on purpose or for lack of data: Polish, Czech, Slovak, Hungarian, Lithuanian, Bulgarian and
@@ -46,3 +46,7 @@ Portuguese questions (no office connected; README says so); `eurostat_instead` i
 comparison first by design); BFS has no GDP, unemployment, house-price or exports table, MakStat/ASK have no
 life-expectancy or house-price table in the map; French, Italian and Spanish sentence questions for Eurostat-only
 countries (no stop/question words for them yet).
+
+Note: report-holdout shares its question templates with the dev split, and some local phrases added later (e.g. the
+"how many people live" wordings) match its inflected forms. Treat it as partly independent, not as a fresh holdout.
+After the review fixes (second pass included): report 155/231, report-holdout 41/90, dev 280 (hit@1 230), holdout 33, readme 50/50.
