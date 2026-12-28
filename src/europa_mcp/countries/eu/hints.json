@@ -788,6 +788,12 @@
     ],
     "crecimiento": [
       "growth"
+    ],
+    "overnight": [
+      "nights"
+    ],
+    "nights": [
+      "overnight"
     ]
   },
   "keywords": {

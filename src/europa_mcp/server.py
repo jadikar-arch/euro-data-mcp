@@ -217,6 +217,14 @@ def as_named(query: str, geo: str | None) -> str:
     return f"{query} {word}".strip()
 
 
+CATALOGUES = frozenset({"GovData"})  # the topic listings of the German portal, not statistics tables
+
+
+def bar_key(r: dict[str, Any], eu: set[str], split: bool) -> bool:
+    """Which coverage cut-off a row belongs to: EU rows and national rows have their own when `country` is given."""
+    return r["source"] in eu if split else True
+
+
 def ranked_matches(
     query: str, sources: list[str] | None, per_source: int, limit: int, country: str | None = None
 ) -> list[dict[str, Any]]:
@@ -238,16 +246,20 @@ def ranked_matches(
     elif geo and not sources:  # country= filters: that country's own office(s) and the EU-wide sources only
         own = next((c for c in COUNTRIES if c.CODE.upper() == geo), None)
         ranked = [r for r in ranked if r["source"] in eu or (own and r["source"] in own.HINTS["sources"])]
-    # The coverage cut-off is taken separately for EU and national rows: a weaker national match still shows
-    # next to a perfect EU table (and the other way round) when country= scopes the answer.
+    # Catalogue rows (a portal's topic listing) rank below the statistics tables that match, and do not set the
+    # coverage bar for them: 'population' must show Destatis 12411-0010 before 'Population and society data from ...'.
+    ranked = sorted(ranked, key=lambda r: r["source"] in CATALOGUES)
+    # The coverage cut-off is taken separately for EU and national rows when country= scopes the answer: a weaker
+    # national match still shows next to a perfect EU table.
     split = bool(geo and geo != "EU" and not sources)
-    best_of = {}
+    best_of: dict[Any, float] = {}
     for r in ranked:
-        k = (r["source"] in eu) if split else True
-        best_of[k] = max(best_of.get(k, 0), r["coverage"])
+        if r["source"] not in CATALOGUES or not best_of.get(bar_key(r, eu, split)):
+            k = bar_key(r, eu, split)
+            best_of[k] = max(best_of.get(k, 0), r["coverage"])
     picked, per = [], {}
     for r in ranked:
-        if r["coverage"] < best_of[(r["source"] in eu) if split else True] - 0.34 or len(picked) >= limit:
+        if r["coverage"] < best_of.get(bar_key(r, eu, split), 0) - 0.34 or len(picked) >= limit:
             continue
         if per.get(r["source"], 0) < per_source:
             per[r["source"]] = per.get(r["source"], 0) + 1

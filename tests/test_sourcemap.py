@@ -769,3 +769,45 @@ def test_english_and_foreign_words_do_not_start_a_language_ask(monkeypatch, quer
 def test_real_local_words_still_ask(monkeypatch, query, lang):
     out = server.ask_first(query, None, ask_rows(monkeypatch))
     assert out and out[1].endswith(f'language="{lang}")')
+
+
+# ---- catalogue rows rank below actual statistics tables ----------------------------------------------------------
+
+
+def catalogue_map() -> SourceMap:
+    m = SourceMap(":memory:", synonyms=server.all_synonyms())
+    rows = {
+        "GovData": [("soci/x", "Population and society data from Open Data X: 209 datasets")],
+        "Destatis": [("12411-0010", "Bevölkerung: Bundesländer, Stichtag")],
+        "Eurostat": [("demo_pjan", "Population on 1 January by age and sex")],
+    }
+    for source, items in rows.items():
+        m.replace(source, [{**ENTRY, "source": source, "id": i, "title": t, "call": "c"} for i, t in items])
+    return m
+
+
+def test_a_govdata_catalogue_row_ranks_below_statistics_tables_that_match(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", catalogue_map())
+    got = [r["source"] for r in server.ranked_matches("population", None, 4, 10, country="de")]
+    assert got == ["Destatis", "Eurostat", "GovData"]
+    assert [r["source"] for r in server.ranked_matches("population Germany", None, 4, 10)][-1] == "GovData"
+
+
+def test_a_catalogue_row_alone_still_answers(monkeypatch):
+    monkeypatch.setattr(server, "SOURCE_MAP", catalogue_map())
+    got = server.ranked_matches("open data society", ["GovData"], 4, 10)
+    assert [r["source"] for r in got] == ["GovData"]
+
+
+def test_catalogue_rows_do_not_set_the_coverage_bar_for_the_tables(monkeypatch):
+    m = catalogue_map()
+    m.replace(
+        "Destatis", [{**ENTRY, "source": "Destatis", "id": "13211-0005", "title": "Arbeitslosenquote", "call": "c"}]
+    )
+    monkeypatch.setattr(server, "SOURCE_MAP", m)
+    m.replace(
+        "GovData",
+        [{**ENTRY, "source": "GovData", "id": "g", "title": "Unemployment rate data: 3 datasets", "call": "c"}],
+    )
+    got = [r["source"] for r in server.ranked_matches("unemployment rate", None, 4, 10, country="de")]
+    assert got[0] == "Destatis"

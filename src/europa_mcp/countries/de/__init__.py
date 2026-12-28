@@ -104,6 +104,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 add_synonyms(
     SYNONYMS,
     {
+        "earnings": ("bruttoverdienste", "bruttomonatsverdienste", "bruttostundenverdienste", "bruttojahresverdienste"),
         "wages": ("durchschnittslohn", "durchschnittslöhne", "durchschnittsverdienst", "bruttomonatsverdienst"),
         "average": ("durchschnittlich", "durchschnitt"),
         "house": ("hauspreise", "häuserpreise", "immobilienpreise", "wohnimmobilienpreise", "wohnungspreise"),

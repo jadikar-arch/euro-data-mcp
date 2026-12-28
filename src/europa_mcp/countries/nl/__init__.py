@@ -93,8 +93,7 @@ add_synonyms(
     SYNONYMS,
     {
         "wages": ("loonkosten",),
-        "average": ("gemiddeld", "gemiddelde"),
-        "earnings": ("verdiensten", "lonen", "inkomen"),
+        "earnings": ("verdiensten", "lonen"),
         "goods": ("goederen",),
         "seaport": ("zeehaven", "zeehavens", "zeevaart"),
         "seaports": ("zeehaven", "zeehavens", "zeevaart"),
