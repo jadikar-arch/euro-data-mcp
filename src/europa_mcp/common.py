@@ -291,3 +291,9 @@ ASK_WORDS: dict[str, tuple[str, str, str, tuple[str, str, str]]] = {
     "nl": ("nl", "Voor welk land?", "Welke periode?", ("laatste", "laatste 5 jaar", "laatste 10 jaar")),
 }
 ASK_WORDS["ch"] = ASK_WORDS["de"]
+
+
+def template_text(s: object) -> str:
+    """Text inside a single-quoted template expression: no quote, `{{`/`}}`, backslash or line break of its own."""
+    t = str(s).replace("'", "’").replace("{{", "{ {").replace("}}", "} }")
+    return t.replace("\\", "＼").replace("\r", " ").replace("\n", " ")

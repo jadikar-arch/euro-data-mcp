@@ -33,7 +33,7 @@ from prefab_ui.components import (
 from pydantic import BaseModel, Field
 
 from . import confirm
-from .common import UserError
+from .common import UserError, template_text
 from .stats import DataQuery, Dimension, get
 from .table import frequency_of, normalize_period, query_call, tool_call
 
@@ -565,7 +565,7 @@ async def modern(
 
 
 def tx(s: str) -> str:
-    return str(s).replace("'", "’").replace("{{", "{ {")
+    return template_text(s)
 
 
 def lookup_expr(var: str, pairs: list[tuple[str, str]]) -> str:

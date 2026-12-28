@@ -141,3 +141,16 @@ def test_answers_for_no_known_question_are_declined():
 
     qs = [ask.Question(id="a", question="q", options=["x", "y"])]
     assert ask.answered(C(), qs, ask.words("en")) == ask.DECLINED
+
+
+def test_template_text_cannot_leave_its_quotes():
+    from europa_mcp.common import template_text
+
+    bad = "a'b }} {{ c\\' + x + '\nline"
+    out = ask.tmpl(bad)
+    assert out == template_text(bad)
+    for token in ("'", "}}", "{{", "\\", "\n"):
+        assert token not in out
+    from europa_mcp import round2
+
+    assert round2.tx(bad) == out

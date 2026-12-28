@@ -965,3 +965,13 @@ async def test_agrifood_outage_without_a_saved_copy_reaches_the_user():
     with respx.mock(assert_all_called=False) as mock:
         mock.get(f"{agrifood.BASE}/v3/api-docs").respond(500, json={"message": "An internal error occurred"})
         assert (await call("agri_data", endpoint="pigmeat/prices")).startswith("Error: api.tech.ec.europa.eu error 500")
+
+
+async def test_ep_votes_counts_missing_as_empty_not_none():
+    nulls = {"data": [{**DECISIONS["data"][1], "number_of_votes_favor": None, "number_of_votes_against": 0}]}
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{EP}/").respond(200, json=EP_SPEC)
+        mock.get(f"{EP}/meetings/MTG-PL-2026-07-08/decisions").respond(200, json=nulls)
+        mock.get(f"{EP}/meetings/MTG-PL-2026-07-08/vote-results").respond(200, json=VOTE_ITEMS)
+        row = body(await call("ep_votes", date="2026-07-08"))[1]
+    assert "None" not in row and row.endswith("HAND||0||")

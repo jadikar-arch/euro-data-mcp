@@ -42,7 +42,7 @@ tool `country_guide("<code>")` for clients that cannot read resources.
    topic in the query (any language); places and years are filters applied later. The user confirms the
    dataset (card, pop-up or chat via `ask_user`); pass `confirmation=<token>` to the data call.
 3. Read the country guide once before its first tool call: languages, codes, pitfalls.
-4. Describe, look up codes, fetch: `stats_describe`, `stats_codes`, `stats_data` (with `country`).
+4. Describe and look up codes if needed, then run exactly the confirmed call (`stats_data` with `country`, filters and periods as confirmed, plus its `confirmation`).
 5. **Check before answering.** Dataset title and the `fixed:` line (unit, period, region, sex,
    age) must match the question; if not, try the next candidate or say what the data covers.
 6. **Cite.** Pass on the citation block unchanged, with the dataset id.

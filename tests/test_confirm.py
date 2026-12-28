@@ -490,3 +490,12 @@ async def test_a_total_that_is_not_among_the_codes_counts_as_eliminated(office):
     sex = Dimension("sex", "Sex", [("M", "Men"), ("F", "Women")], "other", "T")
     flat, _ = await card_for(office, [sex, DIMS[1], time_dim()])
     assert "Sex: total (eliminated by the office)" in flat and '"T"' not in flat
+
+
+async def test_find_data_for_apps_clients_suggests_the_dataset_card_for_other_sources(smap, office):  # noqa: F811
+    async with ui_client() as c:
+        r = await c.call_tool("find_data", {"query": "pigmeat prices"}, raise_on_error=False)
+    out = text(r)
+    note = next(x for x in out.splitlines() if x.startswith("# next: ask_user("))
+    assert '"kind": "dataset"' in note and '"tool": "agri_data"' in note and '"dataset_id": "' in note
+    assert '"country"' not in note  # not a statistics table: no stats_data card for it

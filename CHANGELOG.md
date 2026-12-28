@@ -42,8 +42,8 @@ This release has 23 model-visible tools (plus `record_answer`, which only the qu
   (`stats_data`, `agri_data`, `ep_meps`, `ep_votes`, `ep_query`, `dataeu_preview`, `govdata_preview`) take it as
   `confirmation`. In an app that can ask the user (card or pop-up), a call without a valid token for exactly that query
   is refused with a pointer to `ask_user`; a plain client that cannot ask gets the data with the line
-  `dataset choice: not confirmed by the user in the app`. Settings: `EUROPA_REQUIRE_CONFIRMATION=0` turns the check off (the
-  "not confirmed" line stays; no refusal); `EUROPA_CONFIRM_KEY` (at least 32 bytes) signs tokens so
+  `dataset choice: not confirmed by the user in the app`. Settings: `EUROPA_REQUIRE_CONFIRMATION=0` turns the check off (no refusal; the
+  citation says `dataset choice: check turned off (developer setting)`); `EUROPA_CONFIRM_KEY` (at least 32 bytes) signs tokens so
   they survive restarts and work across several server instances, otherwise a random key per process is used. Tokens
   are valid for 24 hours and bind to the confirmed query.
 - **One data format and a citation block.** Every office prints the same compact table (`fixed:` values, one row per

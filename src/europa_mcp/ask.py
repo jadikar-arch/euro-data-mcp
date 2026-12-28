@@ -34,7 +34,7 @@ from prefab_ui.components import (
 from pydantic import BaseModel, Field
 
 from . import confirm, round2
-from .common import READ_ONLY, UserError, safe
+from .common import READ_ONLY, UserError, safe, template_text
 from .round2 import AnswerItem, DatasetRef, Declined
 
 log = logging.getLogger("europa_mcp")
@@ -282,7 +282,7 @@ def answered(ctx: Context | None, questions: list[Question], w: dict[str, str]) 
 
 
 def tmpl(s: str) -> str:
-    return s.replace("'", "’").replace("{{", "{ {")  # keep option text out of the expression syntax
+    return template_text(s)
 
 
 def card(questions: list[Question], w: dict[str, str], title: str | None) -> PrefabApp:

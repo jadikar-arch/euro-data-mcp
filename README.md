@@ -165,6 +165,7 @@ a connector with your `https://<your-server>/mcp` URL and authentication **None*
 
 - The question card and the table/chart views are not yet verified in every MCP Apps host; where a host shows neither, the pop-up or a numbered list in the chat is used.
 - Hiding the app-only `record_answer` tool from the model depends on the host; the one-time code on each card is a second line of defence.
+- The hand check in a real MCP Apps host is still to do. The security of the card path assumes the host hides app-only tools (`record_answer`) and does not pass `structuredContent` to the model.
 - Chart points do not show quality flags (provisional, estimate); the table does.
 - Button words beyond English and German are machine-written.
 

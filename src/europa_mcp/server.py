@@ -708,10 +708,11 @@ async def find_data(
             return picked
     note = [ASK_USER_NOTE] if len(rows) > 1 and not asking else []
     if can_show_card(ctx) and not asking:
-        refs = [r for r in (dataset_ref(x) for x in rows) if r and not r.tool][: round2.MAX_DATASETS]
-        if refs:
+        found = [r for r in (dataset_ref(x) for x in rows) if r]
+        refs = [r for r in found if bool(r.tool) == bool(found[0].tool)][: round2.MAX_DATASETS] if found else []
+        if refs:  # statistics tables (kind "data") or, when the best matches are other sources, their datasets
             kept = [r.model_dump(exclude_defaults=True) for r in refs]
-            q = [{"id": "data", "kind": "data", "datasets": kept}]
+            q = [{"id": "data", "kind": "dataset" if refs[0].tool else "data", "datasets": kept}]
             note.append(f"# next: ask_user(questions={json.dumps(q, ensure_ascii=False)})")
     return "\n".join([*asking, *match_table(query, rows), *notes, *note, fallback])
 

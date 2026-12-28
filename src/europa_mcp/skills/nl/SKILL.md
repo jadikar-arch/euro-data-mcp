@@ -47,6 +47,7 @@ neighbourhood) or Dutch-specific topics. For comparisons between EU countries us
    Use `dimension="Measures"` to search measures.
 4. `stats_data("nl", dataset_id, filters, last_n=1)` (measure codes go in `filters["Measures"]`; `since`/`until` filter periods, e.g. `since="2020"`): values, with the citation block (show it unchanged).
    Filter every large dimension.
+   A table that mixes frequencies (`JJ` years, `KW` quarters, `MM` months): `since`/`until` return every frequency in the range, so name the period codes of one frequency in `filters["Perioden"]` instead (`last_n` already counts one).
 
 `cbs_releases(days)` lists tables getting new data soon.
 

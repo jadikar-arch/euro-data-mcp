@@ -396,9 +396,9 @@ async def ep_votes(
             vote_label(label),
             short(d.get("decision_outcome", "")).replace("statuses/", ""),
             short(d.get("decision_method", "")).replace("decision-methods/VOTE_", ""),
-            str(d.get("number_of_votes_favor", "")),
-            str(d.get("number_of_votes_against", "")),
-            str(d.get("number_of_votes_abstention", "")),
+            "" if d.get("number_of_votes_favor") is None else str(d["number_of_votes_favor"]),
+            "" if d.get("number_of_votes_against") is None else str(d["number_of_votes_against"]),
+            "" if d.get("number_of_votes_abstention") is None else str(d["number_of_votes_abstention"]),
             str(d.get("notation_votingId", "")),
         ]
         if person:
