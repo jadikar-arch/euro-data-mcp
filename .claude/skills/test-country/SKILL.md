@@ -29,7 +29,7 @@ uv run pytest -m live tests/test_live.py -k <source>     # e.g. -k cbs
 
 `--country` checks that the country's tools are registered, then runs its cases: the tools
 named by its prefix (`COUNTRY_TOOLS` in `smoke.py`) plus its `find_data` / `country_guide`
-cases (`COUNTRY_LABELS`). A new country needs an entry in both dicts and in `EXPECTED_TOOLS`.
+cases (`COUNTRY_LABELS`). A new country needs an entry in both dicts (it adds no tools, so `EXPECTED_TOOLS` stays as it is).
 Each response must stay under ~2k tokens; data answers end with a `source:` line.
 
 An upstream 5xx (e.g. `api.tech.ec.europa.eu error 500`) is a network problem, not a code bug:
