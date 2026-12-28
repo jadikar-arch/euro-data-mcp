@@ -272,3 +272,8 @@ def test_popup_presets_follow_the_preselected_frequency():
         item = round2.item_from(p, {"y0": [key]})
         want = {"latest": 1, "last_5": 260}[key]
         assert round2.query_for(item, p.dims).last_n == want, label
+
+
+async def test_round_2_does_not_tell_the_model_to_confirm_again_for_other_years(install):
+    assert "confirm again" not in round2.PASS_NOTE
+    assert "every call on that dataset" in round2.PASS_NOTE

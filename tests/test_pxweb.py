@@ -183,7 +183,7 @@ class Fake:
             return httpx.Response(400, text="Bad Request")
         if path == "POP/CODED.px":
             ps = ["50", "51"] if sel["PERIOD"]["filter"] != "top" else ["51"]
-            ps = [c for c in sel["PERIOD"]["values"] if c in ("50", "51")] if sel["PERIOD"]["filter"] == "item" else ps
+            ps = list(sel["PERIOD"]["values"]) if sel["PERIOD"]["filter"] == "item" else ps
             cols = [{"code": "PERIOD", "text": "Period", "type": "t"}] + [
                 {"code": "x", "text": "x", "type": "c"}
             ] * len(sel["ContentsCode"]["values"])
@@ -1080,7 +1080,9 @@ def test_a_dimension_is_a_geography_by_its_name_as_a_whole_word_not_a_substring(
     assert pxweb.dimension_kind({**var, "code": "G", "text": "Geographical origin of sales"}) == "other"
 
 
-def coded_table(texts: list[str]) -> dict:
+def coded_table(
+    texts: list[str], codes: tuple[str, ...] = ("50", "51"), years: tuple[str, ...] = ("2024", "2025")
+) -> dict:
     return {
         "title": "Coded periods",
         "variables": [
@@ -1090,7 +1092,7 @@ def coded_table(texts: list[str]) -> dict:
                 "values": ["A", "B"],
                 "valueTexts": texts,
             },
-            {"code": "PERIOD", "text": "Period", "values": ["50", "51"], "valueTexts": ["2024", "2025"], "time": True},
+            {"code": "PERIOD", "text": "Period", "values": list(codes), "valueTexts": list(years), "time": True},
         ],
     }
 
@@ -1114,6 +1116,43 @@ async def test_a_time_variable_with_index_codes_shows_its_labels_as_the_period(f
         assert "2025" in out and "2024" not in out
         assert fake.posts[-1]["query"][1]["selection"]["values"] == ["51"]
         assert "thousands" in out
+    finally:
+        del TABLES["POP/CODED.px"]
+
+
+async def test_round_2_on_index_coded_periods_confirms_the_newest_year(fake):
+    from europa_mcp import confirm, round2
+
+    TABLES["POP/CODED.px"] = coded_table(
+        ["Total (000's)", "Males"], ("8", "9", "10", "51"), ("2022", "2023", "2024", "2025")
+    )
+    pxweb.META.clear()
+    mcp = FastMCP("t")
+    register_px(mcp, SRC)
+    try:
+        _, dims = await stats.CONNECTORS["tst"].dimensions("POP/CODED.px", None)
+        assert confirm.period_codes(dims) == ["2022", "2023", "2024", "2025"]
+        for years, want in (("latest", ["2025"]), ("last_5", ["2022", "2023", "2024", "2025"])):
+            item = round2.AnswerItem(
+                country="tst", dataset_id="POP/CODED.px", years=years, filters={"ContentsCode": ["*"]}
+            )
+            q = confirm.resolve_dims(round2.query_for(item, dims), dims)
+            out = await call(
+                mcp,
+                "stats_data",
+                country="tst",
+                dataset_id="POP/CODED.px",
+                filters=q.filters,
+                since=q.since,
+                until=q.until,
+                last_n=q.last_n,
+            )
+            assert out and "Bad Request" not in out and want[-1] in out, (years, out)
+            assert want[0] in out
+        desc = await call(mcp, "stats_describe", country="tst", dataset_id="POP/CODED.px")
+        assert "2022…2025" in desc
+        codes = await call(mcp, "stats_codes", country="tst", dataset_id="POP/CODED.px", dimension="PERIOD")
+        assert codes.splitlines()[1].startswith("51|2025")
     finally:
         del TABLES["POP/CODED.px"]
 

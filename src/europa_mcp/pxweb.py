@@ -583,7 +583,7 @@ def heading(t: dict[str, str], title: str) -> str:
 
 
 def span(var: dict[str, Any]) -> str:
-    vals = var["values"]
+    vals = sorted(var["texts"], key=period_key) if var.get("period_of") else var["values"]
     return f"{vals[0]}…{vals[-1]}" if len(vals) > 3 else ", ".join(vals)
 
 
@@ -766,7 +766,7 @@ async def px_codes(src: PxSource, table_id: str, variable: str, query: str | Non
     var = pick_var((await table_meta(src, t["id"]))["vars"], variable)
     items = list(zip(var["values"], var["texts"], strict=True))
     if var["time"]:
-        items.sort(reverse=True)  # newest first
+        items.sort(key=lambda i: period_key(i[1] if var.get("period_of") else i[0]), reverse=True)  # newest first
     if query:
         q = src.aliases.get(fold(query).strip(), query)
         words = plain(q).split()
@@ -1023,7 +1023,10 @@ class PxConnector:
             Dimension(
                 id=v["code"],
                 label=v["text"],
-                codes=list(zip(v["values"], v["texts"], strict=True)),
+                # index time codes ('51') stand for their labels ('2025'): the labels are the codes the tools take
+                codes=list(zip(v["texts"], v["texts"], strict=True))
+                if v.get("period_of")
+                else list(zip(v["values"], v["texts"], strict=True)),
                 kind=dimension_kind(v),
                 total=v["total"],
                 eliminable=bool(v.get("elim")),

@@ -30,14 +30,6 @@ class DataQuery:
     limit: int = 500
     agency: str | None = None
 
-    def canonical(self) -> str:
-        """The query as one stable line: sorted dimensions and codes, then the period spec."""
-        dims = ";".join(f"{d}={','.join(sorted(map(str, c)))}" for d, c in sorted(self.filters.items()))
-        period = (
-            f"last_n={self.last_n}" if self.last_n is not None else f"since={self.since or ''} until={self.until or ''}"
-        )
-        return f"{self.country}:{self.dataset_id}|{dims}|{period}"
-
 
 @dataclass
 class Dimension:

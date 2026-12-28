@@ -43,8 +43,8 @@ MAX_CARD_VALUES = 60
 MAX_CARD_PERIODS = 200
 PRESETS = {"latest": 1, "last_5": 5, "last_10": 10, "all": None}
 PASS_NOTE = (
-    "# Pass each confirmation unchanged on exactly that call. Other years, filters or another dataset: "
-    "the user must confirm again."
+    "# Pass the same confirmation on every call on that dataset (other years, filters, measures, paging); "
+    "another dataset needs its own confirmation."
 )
 
 

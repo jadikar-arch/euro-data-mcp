@@ -293,3 +293,12 @@ async def test_card_with_an_empty_day_keeps_its_nonce():
         out = text(await c.call_tool("record_answer", call, raise_on_error=False))
         tok = re.search(r"confirmation=(\S+)", out)[1]
         assert confirm.check(tok, "ep_votes:2026-07-08").channel == "card"
+
+
+async def test_agency_goes_through_the_gate(office):
+    tok = confirm.issue(confirm.scope_of(DataQuery("eu", "empl_x", {}, agency="DG")), "card")
+    args = {"country": "eu", "dataset_id": "empl_x", "filters": {"geo": ["AT"]}}
+    ok = await run(apps_client(), "stats_data", {**args, "agency": "DG", "confirmation": tok})
+    assert CONFIRMED.search(ok)
+    no = await run(apps_client(), "stats_data", {**args, "confirmation": tok})
+    assert no.startswith(REFUSED)

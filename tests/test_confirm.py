@@ -106,6 +106,12 @@ def test_scope_is_the_dataset_not_the_query():
     assert a != confirm.scope_of(DataQuery("yy", "ds1", {}))  # another country's table with the same id
 
 
+def test_agency_cannot_be_confused_with_the_id():
+    a = confirm.scope_of(DataQuery("eu", "X:empl", {}))
+    b = confirm.scope_of(DataQuery("eu", "X", {}, agency="empl"))
+    assert a != b
+
+
 def test_default_agency_is_no_agency():
     base = confirm.scope_of(DataQuery("eu", "t1", {}))
     for ag in (None, "", "ESTAT", "estat", "Eurostat"):

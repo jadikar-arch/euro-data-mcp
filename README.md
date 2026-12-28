@@ -165,7 +165,7 @@ Running the hosted connector yourself: redeploy with 0.7.x and set the confirmat
 ## What it does
 
 - `find_data` ranks datasets across all sources and asks which country first when the question does not say.
-- `ask_user` asks you back (card, pop-up or chat) and, before numbers are shown, lets you confirm the exact data.
+- `ask_user` asks you back (card, pop-up or chat) and, before numbers are shown, lets you confirm each dataset once.
 - `stats_search`, `stats_describe`, `stats_codes` and `stats_data` take a country first (`eu`, `de`, `nl`, `se`, …) and work the same for every statistics office; other tools cover agri-food, the European Parliament, data.europa.eu and GovData.
 - Every answer carries a citation block and ends with a "How this was done" summary.
 - Settings (for people who run their own server): `EUROPA_REQUIRE_CONFIRMATION=0` turns the confirmation check off; `EUROPA_CONFIRM_KEY` (32+ characters) signs confirmations so they survive restarts. See [DEVELOPMENT.md](https://github.com/jadikar-arch/euro-data-mcp/blob/main/DEVELOPMENT.md).

@@ -18,8 +18,8 @@
 - The server reports europa-mcp's own version in `serverInfo`.
 - Eval sets `report`, `report-holdout`, `readme` and `fresh` (written without the tool's vocabulary); all run on the
   packaged snapshot only (no live refresh).
-- PxWeb: when the time codes are an office index (CYSTAT), the period column shows the year label; "(000's)" is read
-  as thousands.
+- PxWeb: when the time codes are an office index (CYSTAT), the period column, stats_codes, stats_describe and round 2 (latest, last_5,
+  the minted call) use the year label, not the index; "(000's)" is read as thousands.
 - Confirmation: the default agency (ESTAT/Eurostat) counts as no agency in the dataset scope.
 
 This release has 23 model-visible tools (plus `record_answer`, which only the question card calls).

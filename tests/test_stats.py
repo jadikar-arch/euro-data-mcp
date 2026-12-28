@@ -96,12 +96,6 @@ async def test_the_px_connector_describes_its_dimensions(fake):  # noqa: F811
     }
 
 
-def test_the_canonical_query_is_stable_under_order():
-    a = stats.DataQuery("se", "T1", {"B": ["2", "1"], "A": ["x"]}, last_n=3)
-    b = stats.DataQuery("se", "T1", {"A": ["x"], "B": ["1", "2"]}, last_n=3)
-    assert a.canonical() == b.canonical() == "se:T1|A=x;B=1,2|last_n=3"
-
-
 def test_every_real_pxweb_source_carries_its_country_code():
     import importlib
 
